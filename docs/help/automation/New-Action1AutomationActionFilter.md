@@ -39,10 +39,13 @@ There is no existing-object parameter. Reconstruct a stored filter by explicitly
 passing its name, values, and operator. Enclosing definition builders can also
 inherit the existing actions and filters without reconstructing them.
 
-The examples use API 4.0 and the configured default test organization.
+Unless stated otherwise, the examples use the API version supporting ETP and
+the configured default test organization. Configure credentials first, then
+select the region with `Set-Action1Region -ETP`. Builder examples use
+`-ApiVersion Auto` to follow the configured session.
 The endpoint and Automation getters contact Action1 and require an authenticated
 session; the builders themselves only construct objects locally. Configure
-**Set-Action1Sign** before submitting an API 4.0 definition. See the related
+**Set-Action1Sign** before submitting a definition for ETP. See the related
 submission command for the complete create/read/cleanup flow.
 
 ## EXAMPLES
@@ -66,7 +69,7 @@ $target = New-Action1AutomationTarget -Id $endpoints[0].id -Type Endpoint
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationDefinition -Name $runName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -ApiVersion '4.0' -OrganizationId (Get-Action1DefaultOrgId) `
+    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 ```
 
@@ -97,7 +100,7 @@ $parameters.filters = @($filter)
 $rebuiltAction = New-Action1AutomationAction -Name $sourceAction.name `
     -TemplateId $sourceAction.template_id -Parameters $parameters
 $definition = New-Action1AutomationScheduleDefinition -ExistingSchedule $source `
-    -Actions @($rebuiltAction) -Settings DISABLED -ApiVersion '4.0'
+    -Actions @($rebuiltAction) -Settings DISABLED -ApiVersion Auto
 ```
 
 There is no ExistingFilter parameter. This example passes the retrieved filter

@@ -19,8 +19,9 @@ function Get-Action1Region {
         return
     }
 
+    $baseUri = $Script:Action1_BaseURI -replace '/(3\.0|4\.0)/?$', ''
     foreach ($region in $Script:Action1_Hosts.GetEnumerator()) {
-        if ($region.Value -eq $Script:Action1_BaseURI) {
+        if ($region.Value -eq $baseUri) {
             return $region.Key
         }
     }

@@ -33,11 +33,11 @@ from an existing instance, schedule, or prepared request, then applies only
 parameters explicitly supplied by the caller. It does not decide whether the
 result will be submitted through POST or PATCH.
 
-API 3.0 output is flat. API 4.0 output contains configuration and root-level
-endpoints. Nested API 4.0 sources use their configuration object; a flat instance
+Output without ETP is flat. Output for ETP contains configuration and root-level
+endpoints. Nested sources for ETP use their configuration object; a flat instance
 response supplies its available definition fields. Result pages and JSON strings
-are rejected. The selected API version controls the output format; nested API 4.0
-sources are not accepted as API 3.0 inputs.
+are rejected. The selected API version controls the output format; nested sources
+for ETP are not accepted as inputs without ETP.
 
 Existing configuration fields, IDs, action IDs, start times, schedule settings,
 and additional fields are retained unless explicitly overridden. Known response
@@ -47,10 +47,10 @@ is not used as the configuration type. The caller is responsible for choosing
 identities and timestamps appropriate to the intended request.
 
 FromAutomation does not generate configuration IDs, action IDs, organization IDs,
-or start times. Missing or invalid required API 4.0 identities must be supplied
+or start times. Missing or invalid required identities for ETP must be supplied
 explicitly using ConfigurationId and OrganizationId. In particular, a flat
 AutomationInstance.id may contain an execution timestamp and cannot be used as
-an API 4.0 configuration GUID without an explicit caller override.
+an ETP configuration GUID without an explicit caller override.
 
 Name, Actions, Endpoints, and RetryMinutes are mandatory only for Create.
 FromAutomation inherits them; explicit parameters replace the corresponding
@@ -73,7 +73,7 @@ Automation instance with **Start-Action1Automation**. There is no separate publi
 Automation Instance Definition builder: this command supplies that role. The
 instance is the execution resource returned by the service and read with
 **Get-Action1AutomationInstance**. Its resource ID is used by
-**Stop-Action1Automation**, while the API 4.0 `configuration.id` identifies the
+**Stop-Action1Automation**, while the ETP `configuration.id` identifies the
 signed configuration. Do not interchange those IDs.
 
 The construction flow is filter -> action -> real target reference -> unsigned
@@ -82,10 +82,13 @@ instance, retrieve its details first, then use ExistingAutomation and supply
 missing actions or targets. For a separate run, explicitly choose a fresh
 configuration GUID and current start time. See the complete examples below.
 
-The examples use API 4.0 and the configured default test organization.
+Unless stated otherwise, the examples use the API version supporting ETP and
+the configured default test organization. Configure credentials first, then
+select the region with `Set-Action1Region -ETP`. Builder examples use
+`-ApiVersion Auto` to follow the configured session.
 The endpoint and Automation getters contact Action1 and require an authenticated
 session; the builders themselves only construct objects locally. Configure
-**Set-Action1Sign** before submitting an API 4.0 definition. See the related
+**Set-Action1Sign** before submitting a definition for ETP. See the related
 submission command for the complete create/read/cleanup flow.
 
 ## EXAMPLES
@@ -109,7 +112,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationDefinition -Name $runName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -ApiVersion '4.0' -OrganizationId (Get-Action1DefaultOrgId) `
+    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 
 $definition | ConvertTo-Json -Depth 100
@@ -134,7 +137,7 @@ $source = Get-Action1AutomationInstance `
 $runName = 'Documentation cloned run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationDefinition -ExistingAutomation $source `
     -Name $runName -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -ApiVersion '4.0' -OrganizationId (Get-Action1DefaultOrgId) `
+    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
     -StartTime ([DateTimeOffset]::UtcNow)
 ```
@@ -193,23 +196,26 @@ $saved = Get-Content -LiteralPath '.\AutomationDefinition.json' -Raw | ConvertFr
 $definition = New-Action1AutomationDefinition -ExistingAutomation $saved `
     -Name ('Rebuilt run ' + [guid]::NewGuid().ToString('N')) -RetryMinutes 11 `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
-    -StartTime ([DateTimeOffset]::UtcNow) -ApiVersion '4.0'
+    -StartTime ([DateTimeOffset]::UtcNow) -ApiVersion Auto
 ```
 
-Requires a saved API 4.0 definition with usable actions, targets, and organization ID.
+Requires a saved definition for ETP with usable actions, targets, and organization ID.
 A new configuration identity and timestamp are explicit caller choices. The builder
 returns an unsigned object; submission signs the final configuration again.
 
-### Example 5: Build the equivalent API 3.0 body
+### Example 5: Build an equivalent body without ETP
+
+Configure a session for an enterprise without ETP first. Resolve `$action` and
+`$target` as shown in Example 1 for that organization. `Auto` follows this session.
 
 ```powershell
 $legacyDefinition = New-Action1AutomationDefinition -Name 'Legacy test run' `
-    -Actions @($action) -Endpoints @($target) -RetryMinutes 10 -ApiVersion '3.0'
+    -Actions @($action) -Endpoints @($target) -RetryMinutes 10 -ApiVersion Auto
 ```
 
-Uses the action and real target from Example 1. API 3.0 output is flat; omit the
-API 4.0-only OrganizationId, ConfigurationId, and StartTime parameters. Submit
-this body only through a session configured for API 3.0.
+Output without ETP is flat; omit the
+ETP-only OrganizationId, ConfigurationId, and StartTime parameters. Submit
+this body only through a session configured for an enterprise without ETP.
 
 ## PARAMETERS
 
@@ -327,7 +333,9 @@ Accept wildcard characters: False
 
 ### -ApiVersion
 
-Accepted values: Auto, 3.0, 4.0. Auto reads the configured API base URI. No network request is made.
+Selects the request format. Use `Auto` to read the API version from the configured
+base URI. An explicit version must be supported by the module. When submitting
+the result, the selected version must match the session. No network request is made.
 
 ```yaml
 Type: String
@@ -343,7 +351,7 @@ Accept wildcard characters: False
 
 ### -OrganizationId
 
-API 4.0 only. Explicitly overrides organization_id. Create uses the local default organization when omitted. FromAutomation preserves the source and requires an explicit value if missing or invalid.
+Requires the API version supporting ETP. Explicitly overrides organization_id. Create uses the local default organization when omitted. FromAutomation preserves the source and requires an explicit value if missing or invalid.
 
 ```yaml
 Type: String
@@ -359,7 +367,7 @@ Accept wildcard characters: False
 
 ### -ConfigurationId
 
-API 4.0 only. Explicitly overrides the configuration GUID. Create generates an ID when omitted. FromAutomation retains the source ID and never generates a replacement.
+Requires the API version supporting ETP. Explicitly overrides the configuration GUID. Create generates an ID when omitted. FromAutomation retains the source ID and never generates a replacement.
 
 ```yaml
 Type: String
@@ -375,7 +383,7 @@ Accept wildcard characters: False
 
 ### -StartTime
 
-API 4.0 only. Explicit values are converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Create defaults to current UTC time. FromAutomation retains the original value or its absence.
+Requires the API version supporting ETP. Explicit values are converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Create defaults to current UTC time. FromAutomation retains the original value or its absence.
 
 ```yaml
 Type: DateTimeOffset
@@ -429,15 +437,15 @@ not infer POST/PATCH intent or reset inherited identities and timestamps.
 Preserving, removing, or overriding IDs is the caller's responsibility.
 
 A flat instance's execution ID is preserved as supplied, not parsed into a
-configuration ID. API 4.0 GUID validation still applies; explicitly override the
+configuration ID. ETP GUID validation still applies; explicitly override the
 configuration identity when necessary. Captured instance lists contain empty
 actions arrays and cannot supply a complete action definition on their own.
 
-Create still generates missing API 4.0 action IDs. FromAutomation retains the
-presence or absence of existing action IDs. API 4.0 start_time, when present,
+Create still generates missing action IDs for ETP. FromAutomation retains the
+presence or absence of existing action IDs. `start_time` for ETP, when present,
 is checked for format; an absent source start time is not invented.
 
-**Start-Action1Automation** signs the completed API 4.0 configuration and attaches
+**Start-Action1Automation** signs the completed ETP configuration and attaches
 root-level signatures using credentials configured with **Set-Action1Sign**.
 Changing a configuration requires a new signature. Generated Create timestamps
 use UTC as the module convention. The service validates submitted action

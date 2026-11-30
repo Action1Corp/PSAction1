@@ -24,17 +24,17 @@ Starts an automation by sending a POST request to
 by **Set-Action1DefaultOrg**.
 
 Supply **AutomationDefinition** as a PowerShell object containing the request
-definition expected by the configured API version. API 3.0 uses root-level
-`name`, `actions`, `retry_minutes`, and `endpoints`; API 4.0 uses `configuration`
-and root-level `endpoints` and signatures. Build the unsigned object with
-**New-Action1AutomationDefinition**. For API 4.0, the command signs `configuration`
+definition expected by the configured API version. Without ETP, `name`, `actions`,
+`retry_minutes`, and `endpoints` are at the root. The API version supporting ETP
+uses `configuration` and root-level `endpoints` and signatures. Build the unsigned
+object with **New-Action1AutomationDefinition**. For ETP, the command signs `configuration`
 using the session credentials set by **Set-Action1Sign** and validates the attached
 signatures before submission. To use a JSON string or file, first convert it to
 an object with **ConvertFrom-Json**.
 
-The configured region's base URI determines the API version. API 3.0 definitions
-are passed unchanged to the shared request helper, which serializes them as JSON.
-For API 4.0, signing updates the supplied object, generates a configuration GUID
+The configured region's base URI determines the API version. Definitions without
+ETP are passed unchanged to the shared request helper, which serializes them as JSON.
+For ETP, signing updates the supplied object, generates a configuration GUID
 if missing, and replaces existing signatures. Submission requires a nonempty
 signature array with valid reference fields and signature fields (`alg`, `iat`,
 `kid`, and `value`). This checks signature structure, not cryptographic validity.
@@ -54,15 +54,15 @@ choose a new configuration GUID and start time for the separate execution.
 
 The unsigned run-now definition is sometimes called an Automation Instance
 Definition. An Automation instance itself exists only after submission. Its
-execution ID, the API 4.0 configuration GUID, and a schedule resource ID have
+execution ID, the ETP configuration GUID, and a schedule resource ID have
 different roles. Discover the new instance from completed and active lists using
 the baseline IDs and a generated name, read it by that instance ID, then pass the
 same ID to **Stop-Action1Automation**. There is no public instance update or delete
 command; starting a revised definition creates a separate run.
 
-The API 4.0 examples use an authenticated session with an API 4.0 region,
+The examples use an authenticated session configured for ETP,
 a default test organization, and signing credentials configured through
-**Set-Action1Credentials**, **Set-Action1Region**, **Set-Action1DefaultOrg**, and
+**Set-Action1Credentials**, **Set-Action1Region -ETP**, **Set-Action1DefaultOrg**, and
 **Set-Action1Sign**. The definition's API version and organization must match
 the submission URI. The security-update action can install matching updates when
 started; its `auto_reboot = 'no'` parameter disables automatic reboot. Schedules
@@ -89,7 +89,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationDefinition -Name $runName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -ApiVersion '4.0' -OrganizationId (Get-Action1DefaultOrgId) `
+    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 
 # Save both completed and active IDs before submitting the definition.
@@ -125,7 +125,7 @@ $stopResponse = Stop-Action1Automation -AutomationInstanceId $instanceId `
     -Force -ErrorAction Stop
 ```
 
-The builder returns an unsigned run-now definition. Start signs its final API 4.0
+The builder returns an unsigned run-now definition. For ETP, Start signs its final
 configuration and submits POST. Bounded list discovery identifies the new instance
 even if it completes quickly. Read-back and stop use the discovered instance ID.
 The stop response acknowledges the request; it does not delete execution history.
@@ -145,7 +145,7 @@ $source = Get-Action1AutomationInstance `
 $runName = 'Documentation cloned run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationDefinition -ExistingAutomation $source `
     -Name $runName -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -ApiVersion '4.0' -OrganizationId (Get-Action1DefaultOrgId) `
+    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
     -StartTime ([DateTimeOffset]::UtcNow)
 
@@ -194,7 +194,7 @@ $saved = Get-Content -LiteralPath '.\AutomationDefinition.json' -Raw | ConvertFr
 $definition = New-Action1AutomationDefinition -ExistingAutomation $saved `
     -Name ('Preview run ' + [guid]::NewGuid().ToString('N')) `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
-    -StartTime ([DateTimeOffset]::UtcNow) -ApiVersion '4.0'
+    -StartTime ([DateTimeOffset]::UtcNow) -ApiVersion Auto
 Start-Action1Automation -AutomationDefinition $definition -Force -WhatIf
 ```
 
@@ -210,12 +210,13 @@ Specifies the automation definition to start as a PowerShell object, such as a
 hashtable or an object returned by **ConvertFrom-Json**. The value must not be
 null or empty.
 
-The object supplies the Action1 request body and is signed in place for API 4.0.
+The object supplies the Action1 request body and is signed in place for ETP.
 Use the definition schema expected by the configured API version, with explicit
-target IDs and types. API 3.0 actions and settings are at the root; API 4.0 places
-them inside `configuration`. The body version and organization must match the
+target IDs and types. Without ETP, actions and settings are at the root; the API
+version supporting ETP places them inside `configuration`. The body version and
+organization must match the
 request URI. Configure session signing credentials with **Set-Action1Sign** for
-API 4.0.
+the API version supporting ETP.
 
 ```yaml
 Type: Object

@@ -10,12 +10,7 @@ function Request-Action1Token {
     param()
 
     if (Initialize-Action1Region) {
-        if (
-            $Script:Action1_APIKey -isnot [string] -or
-            $Script:Action1_APIKey.Length -eq 0 -or
-            $Script:Action1_Secret -isnot [System.Security.SecureString] -or
-            $Script:Action1_Secret.Length -eq 0
-        ) {
+        if (-not (Test-Action1Credentials)) {
             if ($Script:Action1_Interactive) {
                 Set-Action1Credentials 
             }

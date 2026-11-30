@@ -40,9 +40,9 @@ actions, delete the instance from history, or delete/disable a schedule. Use
 **Update-Action1AutomationSchedule** to change a schedule definition and
 **Remove-Action1AutomationSchedule** to remove a schedule resource.
 
-The API 4.0 examples use an authenticated session with an API 4.0 region,
+The examples use an authenticated session configured for ETP,
 a default test organization, and signing credentials configured through
-**Set-Action1Credentials**, **Set-Action1Region**, **Set-Action1DefaultOrg**, and
+**Set-Action1Credentials**, **Set-Action1Region -ETP**, **Set-Action1DefaultOrg**, and
 **Set-Action1Sign**. The definition's API version and organization must match
 the submission URI. The security-update action can install matching updates when
 started; its `auto_reboot = 'no'` parameter disables automatic reboot. Schedules

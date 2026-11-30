@@ -33,10 +33,10 @@ ExistingSchedule, also accepted as ExistingAutomation, and applies only explicit
 parameter overrides. The builder does not decide whether the result will be used
 for POST or PATCH and does not reset source identities.
 
-API 3.0 output is flat. API 4.0 places the definition inside configuration, with
-endpoints at the request root. Existing configuration fields, including IDs,
+Output without ETP is flat. The API version supporting ETP places the definition
+inside configuration, with endpoints at the request root. Existing configuration fields, including IDs,
 action IDs, timestamps, schedule settings, and additional properties, are retained.
-Known execution/response metadata and signatures are omitted. API 4.0 schedules
+Known execution/response metadata and signatures are omitted. Schedules for ETP
 must supply nested configuration; flat instance responses may be used when the
 caller supplies missing configuration identity and schedule fields.
 
@@ -59,7 +59,7 @@ The construction flow is filter -> action -> real target reference -> unsigned
 schedule definition. **New-Action1AutomationSchedule** submits it through POST;
 **Update-Action1AutomationSchedule** submits it through PATCH. Both Create and
 FromSchedule can supply either operation. For cloning through POST, explicitly
-assign a fresh API 4.0 ConfigurationId. For PATCH, retain the stored
+assign a fresh ConfigurationId for ETP. For PATCH, retain the stored
 `configuration.id`, including when rebuilding the whole body from scratch.
 
 The schedule resource ID returned by the list/detail getters is passed as
@@ -68,10 +68,13 @@ in purpose from the configuration GUID referenced by the signature, and from an
 Automation instance execution ID. See **New-Action1AutomationSchedule** for both
 complete CRUD paths, including verification after removal.
 
-The examples use API 4.0 and the configured default test organization.
+Unless stated otherwise, the examples use the API version supporting ETP and
+the configured default test organization. Configure credentials first, then
+select the region with `Set-Action1Region -ETP`. Builder examples use
+`-ApiVersion Auto` to follow the configured session.
 The endpoint and Automation getters contact Action1 and require an authenticated
 session; the builders themselves only construct objects locally. Configure
-**Set-Action1Sign** before submitting an API 4.0 definition. See the related
+**Set-Action1Sign** before submitting a definition for ETP. See the related
 submission command for the complete create/read/cleanup flow.
 
 ## EXAMPLES
@@ -95,7 +98,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 $scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationScheduleDefinition -Name $scheduleName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -Settings DISABLED -SettingsTimezone UTC -ApiVersion '4.0' `
+    -Settings DISABLED -SettingsTimezone UTC -ApiVersion Auto `
     -OrganizationId (Get-Action1DefaultOrgId)
 
 $definition | ConvertTo-Json -Depth 100
@@ -116,7 +119,7 @@ $source = Get-Action1AutomationSchedule `
 $scheduleName = 'Documentation cloned schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationScheduleDefinition -ExistingSchedule $source `
     -Name $scheduleName -Settings DISABLED -SettingsTimezone UTC -RetryMinutes 10 `
-    -ApiVersion '4.0' -OrganizationId (Get-Action1DefaultOrgId) `
+    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString())
 ```
 
@@ -135,7 +138,7 @@ $scheduleName = $details.configuration.name
 # Inherit the stored identity and collections; override only these scalar fields.
 $updateDefinition = New-Action1AutomationScheduleDefinition -ExistingSchedule $details `
     -Name "$scheduleName Updated" -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC `
-    -ApiVersion '4.0'
+    -ApiVersion Auto
 $response = Update-Action1AutomationSchedule -AutomationInstanceId $scheduleId `
     -AutomationScheduleDefinition $updateDefinition -Force -ErrorAction Stop
 ```
@@ -144,7 +147,7 @@ Uses the selected test schedule. The **New-Action1AutomationSchedule** workflow
 shows creation and cleanup of a disposable resource for the same operation.
 Omitting ConfigurationId preserves `configuration.id`. `-ExistingAutomation`
 is an alias for `-ExistingSchedule` with the same inheritance rules. The update
-command signs the changed API 4.0 configuration before sending PATCH.
+command signs the changed ETP configuration before sending PATCH.
 
 ### Example 4: Build an update from scratch while preserving the stored identity
 
@@ -157,7 +160,7 @@ $configurationId = [string]$details.configuration.id
 # Rebuild the whole body with Create parameters; retain the stored configuration identity.
 $updateDefinition = New-Action1AutomationScheduleDefinition `
     -Name "$scheduleName Updated" -Actions @($action) -Endpoints @($target) `
-    -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC -ApiVersion '4.0' `
+    -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC -ApiVersion Auto `
     -OrganizationId (Get-Action1DefaultOrgId) -ConfigurationId $configurationId
 $response = Update-Action1AutomationSchedule -AutomationInstanceId $scheduleId `
     -AutomationScheduleDefinition $updateDefinition -Force -ErrorAction Stop
@@ -168,17 +171,20 @@ Supply the full action and target arrays from Example 1, all schedule settings,
 and the stored configuration GUID. The schedule resource ID remains in the
 update command parameter. The builder does not choose POST or PATCH.
 
-### Example 5: Build a disabled API 3.0 schedule
+### Example 5: Build a disabled schedule without ETP
+
+Configure a session for an enterprise without ETP first. Resolve `$action` and
+`$target` as shown in Example 1 for that organization. `Auto` follows this session.
 
 ```powershell
 $legacyDefinition = New-Action1AutomationScheduleDefinition -Name 'Legacy test schedule' `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -Settings DISABLED -SettingsTimezone UTC -ApiVersion '3.0'
+    -Settings DISABLED -SettingsTimezone UTC -ApiVersion Auto
 ```
 
-Uses the components from Example 1 and returns a flat unsigned body. API 3.0
-does not accept OrganizationId or ConfigurationId on this builder. Use an API 3.0
-session for submission. See **New-Action1AutomationSchedule** for full CRUD flows.
+Returns a flat unsigned body without ETP. OrganizationId and ConfigurationId are
+not accepted for this format. Submit through a session configured for an enterprise
+without ETP. See **New-Action1AutomationSchedule** for full CRUD flows.
 
 ## PARAMETERS
 
@@ -340,7 +346,10 @@ Accept wildcard characters: False
 
 ### -ApiVersion
 
-Accepted values: Auto, 3.0, 4.0. Auto resolves from the configured base URI. Nested API 4.0 sources are rejected for API 3.0 output.
+Selects the request format. Use `Auto` to resolve the API version from the configured
+base URI. An explicit version must be supported by the module. When submitting
+the result, the selected version must match the session. Nested sources for ETP
+are rejected when building output without ETP.
 
 ```yaml
 Type: String
@@ -356,7 +365,7 @@ Accept wildcard characters: False
 
 ### -OrganizationId
 
-API 4.0 only. Explicitly overrides organization_id. Create uses the local default when omitted. FromSchedule preserves the source and requires an explicit value if missing or invalid.
+Requires the API version supporting ETP. Explicitly overrides organization_id. Create uses the local default when omitted. FromSchedule preserves the source and requires an explicit value if missing or invalid.
 
 ```yaml
 Type: String
@@ -372,7 +381,7 @@ Accept wildcard characters: False
 
 ### -ConfigurationId
 
-API 4.0 only. Explicitly overrides configuration.id. Create generates an ID when omitted. FromSchedule retains the source ID and never generates a replacement.
+Requires the API version supporting ETP. Explicitly overrides configuration.id. Create generates an ID when omitted. FromSchedule retains the source ID and never generates a replacement.
 
 ```yaml
 Type: String
@@ -422,15 +431,15 @@ not a JSON string or an API response. Nested objects may share source references
 ## NOTES
 
 The caller is responsible for retaining or overriding IDs according to the intended
-submission. API 3.0 source IDs are preserved as root id properties. API 4.0 GUID
+submission. Source IDs without ETP are preserved as root id properties. ETP GUID
 validation still applies; composite instance execution IDs require an explicit
 ConfigurationId override, and missing organization IDs require OrganizationId.
 
 No signatures are inherited. **New-Action1AutomationSchedule** and
-**Update-Action1AutomationSchedule** sign API 4.0 configurations before submission
+**Update-Action1AutomationSchedule** sign ETP configurations before submission
 using credentials configured with **Set-Action1Sign**. Existing action IDs,
 including their absence, are retained; Create continues to generate IDs for raw
-new API 4.0 actions.
+new actions for ETP.
 
 Server scheduling grammar and sparse PATCH semantics are outside this builder's
 contract. The builder checks structure; the service validates submitted action

@@ -24,16 +24,17 @@ Creates an automation schedule by sending a POST request to
 by **Set-Action1DefaultOrg**.
 
 Supply **AutomationScheduleDefinition** as a PowerShell object containing the
-request definition expected by the configured API version. API 3.0 uses a flat
-definition; API 4.0 uses nested `configuration` and root-level `endpoints` and
+request definition expected by the configured API version. Without ETP, the
+definition is flat. The API version supporting ETP uses nested `configuration`
+and root-level `endpoints` and
 signatures. Build the unsigned object with **New-Action1AutomationScheduleDefinition**.
-For API 4.0, the command signs `configuration` using the session credentials set
+For ETP, the command signs `configuration` using the session credentials set
 by **Set-Action1Sign** and validates the attached signatures before submission.
 To use a JSON string or file, first convert it to an object with **ConvertFrom-Json**.
 
-The configured region's base URI determines the API version. API 3.0 definitions
-are passed unchanged to the shared request helper, which serializes them as JSON.
-For API 4.0, signing updates the supplied object, generates a configuration GUID
+The configured region's base URI determines the API version. Definitions without
+ETP are passed unchanged to the shared request helper, which serializes them as JSON.
+For ETP, signing updates the supplied object, generates a configuration GUID
 if missing, and replaces existing signatures. Submission requires a nonempty
 signature array with valid reference fields and signature fields (`alg`, `iat`,
 `kid`, and `value`). This checks signature structure, not cryptographic validity.
@@ -55,13 +56,14 @@ For a clone, explicitly generate a new configuration GUID before POST. For an
 update, retain the stored configuration GUID and pass the schedule resource ID
 to **Update-Action1AutomationSchedule -AutomationInstanceId**. Neither the
 builder nor the submission response should be used to guess an execution ID.
-After schedule removal, the observed API 4.0 behavior is HTTP 400 with a matching
+After schedule removal, the observed behavior for the API version supporting ETP
+is HTTP 400 with a matching
 not-found message, surfaced by the module as Action1ApiRequestHttp400 when
 ErrorAction is Stop. HTTP 200 is not a successful post-removal result.
 
-The API 4.0 examples use an authenticated session with an API 4.0 region,
+The examples use an authenticated session configured for ETP,
 a default test organization, and signing credentials configured through
-**Set-Action1Credentials**, **Set-Action1Region**, **Set-Action1DefaultOrg**, and
+**Set-Action1Credentials**, **Set-Action1Region -ETP**, **Set-Action1DefaultOrg**, and
 **Set-Action1Sign**. The definition's API version and organization must match
 the submission URI. The security-update action can install matching updates when
 started; its `auto_reboot = 'no'` parameter disables automatic reboot. Schedules
@@ -88,7 +90,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 $scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationScheduleDefinition -Name $scheduleName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -Settings DISABLED -SettingsTimezone UTC -ApiVersion '4.0' `
+    -Settings DISABLED -SettingsTimezone UTC -ApiVersion Auto `
     -OrganizationId (Get-Action1DefaultOrgId)
 
 $beforeIds = @(Get-Action1AutomationSchedules -ErrorAction Stop |
@@ -119,7 +121,7 @@ if ($null -eq $details -or $details.id -ne $scheduleId -or
 # Rebuild the whole body with Create parameters; retain the stored configuration identity.
 $updateDefinition = New-Action1AutomationScheduleDefinition `
     -Name "$scheduleName Updated" -Actions @($action) -Endpoints @($target) `
-    -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC -ApiVersion '4.0' `
+    -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC -ApiVersion Auto `
     -OrganizationId (Get-Action1DefaultOrgId) -ConfigurationId $configurationId
 
 $updateResponse = Update-Action1AutomationSchedule -AutomationInstanceId $scheduleId `
@@ -197,7 +199,7 @@ $source = Get-Action1AutomationSchedule `
 $scheduleName = 'Documentation cloned schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationScheduleDefinition -ExistingSchedule $source `
     -Name $scheduleName -Settings DISABLED -SettingsTimezone UTC -RetryMinutes 10 `
-    -ApiVersion '4.0' -OrganizationId (Get-Action1DefaultOrgId) `
+    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString())
 
 $beforeIds = @(Get-Action1AutomationSchedules -ErrorAction Stop |
@@ -228,7 +230,7 @@ if ($null -eq $details -or $details.id -ne $scheduleId -or
 # Inherit the stored identity and collections; override only these scalar fields.
 $updateDefinition = New-Action1AutomationScheduleDefinition -ExistingSchedule $details `
     -Name "$scheduleName Updated" -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC `
-    -ApiVersion '4.0'
+    -ApiVersion Auto
 
 $updateResponse = Update-Action1AutomationSchedule -AutomationInstanceId $scheduleId `
     -AutomationScheduleDefinition $updateDefinition -Force -ErrorAction Stop
@@ -311,11 +313,11 @@ Specifies the automation schedule definition to create as a PowerShell object,
 such as a hashtable or an object returned by **ConvertFrom-Json**. The value must
 not be null or empty.
 
-The object supplies the Action1 request body and is signed in place for API 4.0.
-Use the definition schema expected by the configured API version. API 3.0 keeps
-the actions and schedule settings at the root; API 4.0 places them inside
+The object supplies the Action1 request body and is signed in place for ETP.
+Use the definition schema expected by the configured API version. Without ETP,
+the actions and schedule settings stay at the root; with ETP, they are inside
 `configuration`. The body version and organization must match the request URI.
-Configure session signing credentials with **Set-Action1Sign** for API 4.0.
+Configure session signing credentials with **Set-Action1Sign** for ETP.
 
 ```yaml
 Type: Object

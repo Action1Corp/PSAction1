@@ -25,7 +25,12 @@ The value is stored only for the duration of the current PowerShell session.
 
 If the region name is not available but the module has a configured API base URI, the command tries to resolve the region name from the module's internal host lookup table.
 
+The URI fallback ignores the supported API version suffix, including an optional
+trailing slash. The result remains a region name regardless of the selected API version.
+
 ## EXAMPLES
+
+Examples that set a region assume `Set-Action1Credentials` has already been called.
 
 ### Example 1: Get the configured Action1 region
 
@@ -65,7 +70,8 @@ EU2
 ```
 
 Returns the supplied alias. Setting `Europe2` instead returns `Europe2`;
-both names select `https://app.eu-2.action1.com/api/4.0`.
+both names select the regional URL `https://app.eu-2.action1.com/api` with the
+API version determined by `Set-Action1Region` and its ETP checks.
 
 ## PARAMETERS
 

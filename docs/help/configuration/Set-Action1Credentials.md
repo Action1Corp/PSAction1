@@ -24,6 +24,9 @@ SecureString in `$Script:Action1_Secret` inside the module. Both values last onl
 for the current module session. This command does not write credentials to disk
 or make an API request. Subsequent successful calls replace both stored credentials.
 
+Call this command before `Set-Action1Region`, which uses these credentials to
+check the enterprise's ETP setting and select the appropriate API version.
+
 The API key must be a nonempty string. `Secret` is expected to be a nonempty
 `System.Security.SecureString`. Plaintext strings are accepted only temporarily
 for backward compatibility, and support for them will be removed soon. A plaintext

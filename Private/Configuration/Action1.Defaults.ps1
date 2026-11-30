@@ -8,6 +8,10 @@
 # Basic params
 $Script:Action1_429RetryBaseTimeoutSeconds = 2
 
+# API versions
+$Script:Action1_ApiVersion = '3.0'
+$Script:Action1_ApiVersionETP = '4.0'
+
 # SHA256 hash validation
 $Script:Action1_Sha256ValidationPattern = '^[a-fA-F0-9]{64}$'
 

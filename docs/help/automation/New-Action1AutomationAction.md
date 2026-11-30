@@ -20,7 +20,7 @@ New-Action1AutomationAction -Name <String> -TemplateId <String> -Parameters <Obj
 ## DESCRIPTION
 
 Creates one action containing `name`, `template_id`, `params`, and `id`.
-The action can be reused with API 3.0 or API 4.0 definition builders.
+The action can be reused with definition builders for APIs with or without ETP support.
 No API request is made. Parameter properties populate the local action template
 directly. Nested parameter objects are reused, so later edits to those objects
 can affect the caller's original objects.
@@ -46,10 +46,13 @@ from a retrieved Automation, pass its name, template_id, params, and optional id
 explicitly. Alternatively, the enclosing definition builders can inherit the
 entire existing action array without rebuilding each action.
 
-The examples use API 4.0 and the configured default test organization.
+Unless stated otherwise, the examples use the API version supporting ETP and
+the configured default test organization. Configure credentials first, then
+select the region with `Set-Action1Region -ETP`. Builder examples use
+`-ApiVersion Auto` to follow the configured session.
 The endpoint and Automation getters contact Action1 and require an authenticated
 session; the builders themselves only construct objects locally. Configure
-**Set-Action1Sign** before submitting an API 4.0 definition. See the related
+**Set-Action1Sign** before submitting a definition for ETP. See the related
 submission command for the complete create/read/cleanup flow.
 
 ## EXAMPLES
@@ -73,7 +76,7 @@ $target = New-Action1AutomationTarget -Id $endpoints[0].id -Type Endpoint
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationDefinition -Name $runName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -ApiVersion '4.0' -OrganizationId (Get-Action1DefaultOrgId) `
+    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 ```
 
@@ -102,7 +105,7 @@ if (-not [string]::IsNullOrWhiteSpace([string]$sourceAction.id)) {
 }
 $rebuiltAction = New-Action1AutomationAction @actionParameters
 $definition = New-Action1AutomationScheduleDefinition -ExistingSchedule $source `
-    -Actions @($rebuiltAction) -Settings DISABLED -ApiVersion '4.0'
+    -Actions @($rebuiltAction) -Settings DISABLED -ApiVersion Auto
 ```
 
 There is no ExistingAction parameter. Pass the existing action fields explicitly.
@@ -116,7 +119,7 @@ the first action. Reconstruct all actions when the full source sequence is requi
 $scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationScheduleDefinition -Name $scheduleName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -Settings DISABLED -SettingsTimezone UTC -ApiVersion '4.0' `
+    -Settings DISABLED -SettingsTimezone UTC -ApiVersion Auto `
     -OrganizationId (Get-Action1DefaultOrgId)
 ```
 
@@ -209,7 +212,7 @@ objects retain their supplied references and types.
 
 ## NOTES
 
-Construction does not sign the action or create a remote resource. API 4.0
+Construction does not sign the action or create a remote resource. For ETP,
 signing applies to the completed automation configuration. The local templates
 are examples of supported structure, not exhaustive API schemas.
 
