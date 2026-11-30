@@ -26,6 +26,7 @@ $Script:PSAction1ApprovedNounWords = @{}
     'Attribute'
     'Automation'
     'Automations'
+    'Base'
     'Body'
     'By'
     'Categories'
