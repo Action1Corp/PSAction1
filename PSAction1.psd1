@@ -85,6 +85,7 @@
         'Get-Action1Region'
         'Set-Action1Debug'
         'Get-Action1Debug'
+        'Test-Action1ETP'
 
         # Enterprise
         'Get-Action1Enterprise'

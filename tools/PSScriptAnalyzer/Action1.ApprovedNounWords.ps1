@@ -49,6 +49,7 @@ $Script:PSAction1ApprovedNounWords = @{}
     'Cve'
     'Custom'
     'Data'
+    'ETP'
     'Debug'
     'Default'
     'Deferred'
