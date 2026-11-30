@@ -13,7 +13,7 @@ Builds an automation action filter locally.
 
 ## SYNTAX
 
-```powershell
+```
 New-Action1AutomationActionFilter -Name <String> -Values <String[]> -Operator <String> [<CommonParameters>]
 ```
 
@@ -137,6 +137,23 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Operator
+
+The filter operation. Accepted values: include, exclude.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+Accepted values: include, exclude
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Values
 
 One or more nonempty, non-whitespace filter values. Null entries are rejected.
@@ -153,24 +170,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Operator
-
-The filter operation. Accepted values: include, exclude.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases:
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### CommonParameters
-
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS

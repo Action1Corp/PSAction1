@@ -13,7 +13,7 @@ Builds an automation endpoint or endpoint-group reference locally.
 
 ## SYNTAX
 
-```powershell
+```
 New-Action1AutomationTarget -Id <String> -Type <String> [<CommonParameters>]
 ```
 
@@ -137,6 +137,7 @@ The target type. Accepted values: Endpoint, EndpointGroup.
 Type: String
 Parameter Sets: (All)
 Aliases:
+Accepted values: Endpoint, EndpointGroup
 
 Required: True
 Position: Named
@@ -146,7 +147,6 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS

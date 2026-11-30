@@ -28,9 +28,9 @@ If the region name is not available but the module has a configured API base URI
 The URI fallback ignores the supported API version suffix, including an optional
 trailing slash. The result remains a region name regardless of the selected API version.
 
-## EXAMPLES
-
 Examples that set a region assume `Set-Action1Credentials` has already been called.
+
+## EXAMPLES
 
 ### Example 1: Get the configured Action1 region
 

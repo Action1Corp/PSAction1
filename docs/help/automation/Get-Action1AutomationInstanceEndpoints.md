@@ -14,17 +14,14 @@ Gets endpoint results for an automation instance in the current Action1 organiza
 ## SYNTAX
 
 ### AllEndpoints (Default)
-
 ```
-Get-Action1AutomationInstanceEndpoints [-AutomationInstanceId] <String> [-Limit <Int32>]
- [<CommonParameters>]
+Get-Action1AutomationInstanceEndpoints [-AutomationInstanceId] <String> [-Limit <Int32>] [<CommonParameters>]
 ```
 
 ### AsPage
-
 ```
-Get-Action1AutomationInstanceEndpoints [-AutomationInstanceId] <String> [-AsPages]
- [-Limit <Int32>] [<CommonParameters>]
+Get-Action1AutomationInstanceEndpoints [-AutomationInstanceId] <String> [-AsPages] [-Limit <Int32>]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -73,23 +70,6 @@ Gets page envelope objects for the specified automation instance.
 
 ## PARAMETERS
 
-### -AutomationInstanceId
-
-Specifies the ID of the automation instance whose endpoint results are retrieved.
-The value cannot be null or empty.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases:
-
-Required: True
-Position: 0
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -AsPages
 
 Returns page envelope objects instead of individual endpoint result objects.
@@ -114,6 +94,23 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -AutomationInstanceId
+
+Specifies the ID of the automation instance whose endpoint results are retrieved.
+The value cannot be null or empty.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Limit
 
 Specifies how many endpoint results to request from Action1 per API page.
@@ -134,7 +131,6 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS

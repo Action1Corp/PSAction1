@@ -13,8 +13,9 @@ Builds an automation action locally from a template and parameter object.
 
 ## SYNTAX
 
-```powershell
-New-Action1AutomationAction -Name <String> -TemplateId <String> -Parameters <Object> [-ActionId <String>] [<CommonParameters>]
+```
+New-Action1AutomationAction -Name <String> -TemplateId <String> -Parameters <Object> [-ActionId <String>]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -129,25 +130,25 @@ See **New-Action1AutomationSchedule** for creation, update, read-back, and remov
 
 ## PARAMETERS
 
-### -Name
+### -ActionId
 
-The action display name. Must be nonempty and non-whitespace.
+The action identity. Any nonempty, non-whitespace string is accepted, including older prefixed IDs.
 
 ```yaml
 Type: String
 Parameter Sets: (All)
 Aliases:
 
-Required: True
+Required: False
 Position: Named
-Default value: None
+Default value: A new GUID
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -TemplateId
+### -Name
 
-The API action template ID, such as run_script, deploy_update, or deploy_package. Unknown nonempty IDs are allowed.
+The action display name. Must be nonempty and non-whitespace.
 
 ```yaml
 Type: String
@@ -177,24 +178,23 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -ActionId
+### -TemplateId
 
-The action identity. Any nonempty, non-whitespace string is accepted, including older prefixed IDs.
+The API action template ID, such as run_script, deploy_update, or deploy_package. Unknown nonempty IDs are allowed.
 
 ```yaml
 Type: String
 Parameter Sets: (All)
 Aliases:
 
-Required: False
+Required: True
 Position: Named
-Default value: A new GUID
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS

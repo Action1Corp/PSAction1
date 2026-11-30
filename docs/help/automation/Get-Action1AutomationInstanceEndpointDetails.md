@@ -14,17 +14,15 @@ Gets result details for an endpoint in an automation instance in the current Act
 ## SYNTAX
 
 ### AllDetails (Default)
-
 ```
-Get-Action1AutomationInstanceEndpointDetails [-AutomationInstanceId] <String>
- [-EndpointId] <String> [-Limit <Int32>] [<CommonParameters>]
+Get-Action1AutomationInstanceEndpointDetails [-AutomationInstanceId] <String> [-EndpointId] <String>
+ [-Limit <Int32>] [<CommonParameters>]
 ```
 
 ### AsPage
-
 ```
-Get-Action1AutomationInstanceEndpointDetails [-AutomationInstanceId] <String>
- [-EndpointId] <String> [-AsPages] [-Limit <Int32>] [<CommonParameters>]
+Get-Action1AutomationInstanceEndpointDetails [-AutomationInstanceId] <String> [-EndpointId] <String> [-AsPages]
+ [-Limit <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -76,6 +74,30 @@ Gets page envelope objects for the specified endpoint and automation instance.
 
 ## PARAMETERS
 
+### -AsPages
+
+Returns page envelope objects instead of individual detail objects.
+Each page object contains `Items`, `PageNumber`, `From`, `Limit`,
+`TotalItems`, and `NextPage`.
+
+This switch changes only the output format; the command still retrieves all
+available pages. Without **Limit**, it requests 200 items per page. **Limit**
+controls the requested page size, not the total number of returned items.
+
+**AsPage** remains available as an alias.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: AsPage
+Aliases: AsPage
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -AutomationInstanceId
 
 Specifies the ID of the automation instance whose endpoint result details are
@@ -111,30 +133,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -AsPages
-
-Returns page envelope objects instead of individual detail objects.
-Each page object contains `Items`, `PageNumber`, `From`, `Limit`,
-`TotalItems`, and `NextPage`.
-
-This switch changes only the output format; the command still retrieves all
-available pages. Without **Limit**, it requests 200 items per page. **Limit**
-controls the requested page size, not the total number of returned items.
-
-**AsPage** remains available as an alias.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: AsPage
-Aliases: AsPage
-
-Required: False
-Position: Named
-Default value: False
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Limit
 
 Specifies how many detail records to request from Action1 per API page.
@@ -155,7 +153,6 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS

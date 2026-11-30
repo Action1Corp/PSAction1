@@ -14,13 +14,11 @@ Gets automation schedules for the current Action1 organization.
 ## SYNTAX
 
 ### AllAutomationSchedules (Default)
-
 ```
 Get-Action1AutomationSchedules [-Limit <Int32>] [<CommonParameters>]
 ```
 
 ### AsPage
-
 ```
 Get-Action1AutomationSchedules [-AsPages] [-Limit <Int32>] [<CommonParameters>]
 ```
@@ -112,7 +110,6 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS

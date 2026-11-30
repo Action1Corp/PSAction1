@@ -14,17 +14,14 @@ Gets deployment statuses for an automation schedule in the current Action1 organ
 ## SYNTAX
 
 ### AllDeploymentStatuses (Default)
-
 ```
-Get-Action1AutomationDeploymentStatuses [-AutomationInstanceId] <String> [-Limit <Int32>]
- [<CommonParameters>]
+Get-Action1AutomationDeploymentStatuses [-AutomationInstanceId] <String> [-Limit <Int32>] [<CommonParameters>]
 ```
 
 ### AsPage
-
 ```
-Get-Action1AutomationDeploymentStatuses [-AutomationInstanceId] <String> [-AsPages]
- [-Limit <Int32>] [<CommonParameters>]
+Get-Action1AutomationDeploymentStatuses [-AutomationInstanceId] <String> [-AsPages] [-Limit <Int32>]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -69,24 +66,6 @@ Retrieves all deployment status pages, requesting up to 50 records per API page.
 
 ## PARAMETERS
 
-### -AutomationInstanceId
-
-Specifies the ID of the automation schedule whose deployment statuses are requested.
-The value cannot be null or empty. This parameter supplies the `{automationId}`
-path segment.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases:
-
-Required: True
-Position: 0
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -AsPages
 
 Returns page envelope objects instead of individual deployment status objects.
@@ -111,6 +90,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -AutomationInstanceId
+
+Specifies the ID of the automation schedule whose deployment statuses are requested.
+The value cannot be null or empty. This parameter supplies the `{automationId}`
+path segment.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Limit
 
 Specifies how many deployment statuses to request from Action1 per API page.
@@ -131,7 +128,6 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS

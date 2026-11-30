@@ -49,11 +49,11 @@ configured region changes, with an error listing the supported names.
 They select the same regional URL, `https://app.na-2.action1.com/api`, and emit a
 warning to use `NA2` or `NorthAmerica2`, respectively.
 
-## EXAMPLES
-
 All examples assume `Set-Action1Credentials` has already been called. Examples
 without `-ETP` retain the default API version when the initial ETP check returns
 false and switch to the API version supporting ETP when ETP is detected and confirmed.
+
+## EXAMPLES
 
 ### Example 1
 
@@ -137,6 +137,26 @@ Throws and restores the previous configuration if ETP cannot be confirmed.
 
 ## PARAMETERS
 
+### -ETP
+
+Starts region selection with the API version supporting ETP and requires
+`Test-Action1ETP` to return true there. The switch is optional and defaults to false.
+Without it, the command starts with the default API version and automatically
+selects and validates the API version supporting ETP if the initial ETP check
+returns true.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Region
 
 Specifies the Action1 API region to use.
@@ -168,26 +188,6 @@ Aliases:
 Required: True
 Position: 0
 Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ETP
-
-Starts region selection with the API version supporting ETP and requires
-`Test-Action1ETP` to return true there. The switch is optional and defaults to false.
-Without it, the command starts with the default API version and automatically
-selects and validates the API version supporting ETP if the initial ETP check
-returns true.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: (All)
-Aliases:
-
-Required: False
-Position: Named
-Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

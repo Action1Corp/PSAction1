@@ -14,15 +14,17 @@ Builds an unsigned schedule definition from parameters or an existing automation
 ## SYNTAX
 
 ### Create (Default)
-
-```powershell
-New-Action1AutomationScheduleDefinition -Name <String> -Actions <Object[]> -Endpoints <Object[]> -RetryMinutes <Int32> -Settings <String> [-SettingsTimezone <String>] [-ApiVersion <String>] [-OrganizationId <String>] [-ConfigurationId <String>] [<CommonParameters>]
+```
+New-Action1AutomationScheduleDefinition -Name <String> -Actions <Object[]> -Endpoints <Object[]>
+ -RetryMinutes <Int32> -Settings <String> [-SettingsTimezone <String>] [-ApiVersion <String>]
+ [-OrganizationId <String>] [-ConfigurationId <String>] [<CommonParameters>]
 ```
 
 ### FromSchedule
-
-```powershell
-New-Action1AutomationScheduleDefinition -ExistingSchedule <Object> [-Name <String>] [-Actions <Object[]>] [-Endpoints <Object[]>] [-RetryMinutes <Int32>] [-Settings <String>] [-SettingsTimezone <String>] [-ApiVersion <String>] [-OrganizationId <String>] [-ConfigurationId <String>] [<CommonParameters>]
+```
+New-Action1AutomationScheduleDefinition [-Name <String>] [-Actions <Object[]>] [-Endpoints <Object[]>]
+ [-RetryMinutes <Int32>] [-Settings <String>] [-SettingsTimezone <String>] [-ApiVersion <String>]
+ [-OrganizationId <String>] [-ConfigurationId <String>] -ExistingSchedule <Object> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -188,34 +190,6 @@ without ETP. See **New-Action1AutomationSchedule** for full CRUD flows.
 
 ## PARAMETERS
 
-### -Name
-
-The nonempty schedule name. Required for Create; otherwise inherited or explicitly replaced.
-
-```yaml
-Type: String
-Parameter Sets: Create
-Aliases: 
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-```yaml
-Type: String
-Parameter Sets: FromSchedule
-Aliases: 
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Actions
 
 The complete nonempty action array. Required for Create; otherwise inherited or explicitly replaced. Null and malformed entries are rejected.
@@ -223,7 +197,7 @@ The complete nonempty action array. Required for Create; otherwise inherited or 
 ```yaml
 Type: Object[]
 Parameter Sets: Create
-Aliases: 
+Aliases:
 
 Required: True
 Position: Named
@@ -235,111 +209,11 @@ Accept wildcard characters: False
 ```yaml
 Type: Object[]
 Parameter Sets: FromSchedule
-Aliases: 
+Aliases:
 
 Required: False
 Position: Named
 Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Endpoints
-
-The explicit target array. Required for Create; otherwise inherited or explicitly replaced. Empty is supported only for DISABLED settings. Null is rejected.
-
-```yaml
-Type: Object[]
-Parameter Sets: Create
-Aliases: 
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-```yaml
-Type: Object[]
-Parameter Sets: FromSchedule
-Aliases: 
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -RetryMinutes
-
-Positive retry deadline/maintenance window in minutes, serialized as a string. Required for Create; otherwise inherited.
-
-```yaml
-Type: Int32
-Parameter Sets: Create
-Aliases: 
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-```yaml
-Type: Int32
-Parameter Sets: FromSchedule
-Aliases: 
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Settings
-
-The nonempty API scheduling expression, such as DISABLED or ENABLED MONTHLY:4 AT:11-17-00. Required for Create; otherwise inherited. Full scheduling grammar is not validated locally.
-
-```yaml
-Type: String
-Parameter Sets: Create
-Aliases: 
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-```yaml
-Type: String
-Parameter Sets: FromSchedule
-Aliases: 
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -SettingsTimezone
-
-The nonempty API timezone. Defaults to UTC only for Create. FromSchedule preserves the source value or absence unless explicitly supplied.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases: 
-
-Required: False
-Position: Named
-Default value: UTC for Create; source value or absence for FromSchedule
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -354,27 +228,12 @@ are rejected when building output without ETP.
 ```yaml
 Type: String
 Parameter Sets: (All)
-Aliases: 
+Aliases:
+Accepted values: Auto, 3.0, 4.0
 
 Required: False
 Position: Named
 Default value: Auto
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OrganizationId
-
-Requires the API version supporting ETP. Explicitly overrides organization_id. Create uses the local default when omitted. FromSchedule preserves the source and requires an explicit value if missing or invalid.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases: 
-
-Required: False
-Position: Named
-Default value: Configured default for Create; source value for FromSchedule
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -386,11 +245,39 @@ Requires the API version supporting ETP. Explicitly overrides configuration.id. 
 ```yaml
 Type: String
 Parameter Sets: (All)
-Aliases: 
+Aliases:
 
 Required: False
 Position: Named
 Default value: A new GUID for Create; source ID for FromSchedule
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Endpoints
+
+The explicit target array. Required for Create; otherwise inherited or explicitly replaced. Empty is supported only for DISABLED settings. Null is rejected.
+
+```yaml
+Type: Object[]
+Parameter Sets: Create
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+```yaml
+Type: Object[]
+Parameter Sets: FromSchedule
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -411,8 +298,123 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### CommonParameters
+### -Name
 
+The nonempty schedule name. Required for Create; otherwise inherited or explicitly replaced.
+
+```yaml
+Type: String
+Parameter Sets: Create
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+```yaml
+Type: String
+Parameter Sets: FromSchedule
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -OrganizationId
+
+Requires the API version supporting ETP. Explicitly overrides organization_id. Create uses the local default when omitted. FromSchedule preserves the source and requires an explicit value if missing or invalid.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: Configured default for Create; source value for FromSchedule
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RetryMinutes
+
+Positive retry deadline/maintenance window in minutes, serialized as a string. Required for Create; otherwise inherited.
+
+```yaml
+Type: Int32
+Parameter Sets: Create
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+```yaml
+Type: Int32
+Parameter Sets: FromSchedule
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Settings
+
+The nonempty API scheduling expression, such as DISABLED or ENABLED MONTHLY:4 AT:11-17-00. Required for Create; otherwise inherited. Full scheduling grammar is not validated locally.
+
+```yaml
+Type: String
+Parameter Sets: Create
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+```yaml
+Type: String
+Parameter Sets: FromSchedule
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SettingsTimezone
+
+The nonempty API timezone. Defaults to UTC only for Create. FromSchedule preserves the source value or absence unless explicitly supplied.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: UTC for Create; source value or absence for FromSchedule
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS

@@ -14,15 +14,17 @@ Builds an unsigned automation request from parameters or an existing object.
 ## SYNTAX
 
 ### Create (Default)
-
-```powershell
-New-Action1AutomationDefinition -Name <String> -Actions <Object[]> -Endpoints <Object[]> -RetryMinutes <Int32> [-ApiVersion <String>] [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>] [<CommonParameters>]
+```
+New-Action1AutomationDefinition -Name <String> -Actions <Object[]> -Endpoints <Object[]> -RetryMinutes <Int32>
+ [-ApiVersion <String>] [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>]
+ [<CommonParameters>]
 ```
 
 ### FromAutomation
-
-```powershell
-New-Action1AutomationDefinition -ExistingAutomation <Object> [-Name <String>] [-Actions <Object[]>] [-Endpoints <Object[]>] [-RetryMinutes <Int32>] [-ApiVersion <String>] [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>] [<CommonParameters>]
+```
+New-Action1AutomationDefinition [-Name <String>] [-Actions <Object[]>] [-Endpoints <Object[]>]
+ [-RetryMinutes <Int32>] [-ApiVersion <String>] [-OrganizationId <String>] [-ConfigurationId <String>]
+ [-StartTime <DateTimeOffset>] -ExistingAutomation <Object> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -219,34 +221,6 @@ this body only through a session configured for an enterprise without ETP.
 
 ## PARAMETERS
 
-### -Name
-
-The automation name. Required for Create; otherwise inherited and replaced only when explicitly supplied. Must be nonempty and non-whitespace.
-
-```yaml
-Type: String
-Parameter Sets: Create
-Aliases: 
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-```yaml
-Type: String
-Parameter Sets: FromAutomation
-Aliases: 
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Actions
 
 The complete nonempty action array. Required for Create; otherwise inherited. Explicit use replaces the entire array. Null and malformed entries are rejected.
@@ -254,7 +228,7 @@ The complete nonempty action array. Required for Create; otherwise inherited. Ex
 ```yaml
 Type: Object[]
 Parameter Sets: Create
-Aliases: 
+Aliases:
 
 Required: True
 Position: Named
@@ -266,63 +240,7 @@ Accept wildcard characters: False
 ```yaml
 Type: Object[]
 Parameter Sets: FromAutomation
-Aliases: 
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Endpoints
-
-The explicit target array. Required for Create; otherwise inherited. An empty array is accepted only when the resulting definition is a DISABLED schedule. Null is rejected.
-
-```yaml
-Type: Object[]
-Parameter Sets: Create
-Aliases: 
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-```yaml
-Type: Object[]
-Parameter Sets: FromAutomation
-Aliases: 
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -RetryMinutes
-
-Positive retry deadline/maintenance window in minutes, serialized as retry_minutes string. Required for Create; otherwise inherited.
-
-```yaml
-Type: Int32
-Parameter Sets: Create
-Aliases: 
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-```yaml
-Type: Int32
-Parameter Sets: FromAutomation
-Aliases: 
+Aliases:
 
 Required: False
 Position: Named
@@ -340,27 +258,12 @@ the result, the selected version must match the session. No network request is m
 ```yaml
 Type: String
 Parameter Sets: (All)
-Aliases: 
+Aliases:
+Accepted values: Auto, 3.0, 4.0
 
 Required: False
 Position: Named
 Default value: Auto
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OrganizationId
-
-Requires the API version supporting ETP. Explicitly overrides organization_id. Create uses the local default organization when omitted. FromAutomation preserves the source and requires an explicit value if missing or invalid.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases: 
-
-Required: False
-Position: Named
-Default value: Configured default for Create; source value for FromAutomation
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -372,7 +275,7 @@ Requires the API version supporting ETP. Explicitly overrides the configuration 
 ```yaml
 Type: String
 Parameter Sets: (All)
-Aliases: 
+Aliases:
 
 Required: False
 Position: Named
@@ -381,18 +284,30 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -StartTime
+### -Endpoints
 
-Requires the API version supporting ETP. Explicit values are converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Create defaults to current UTC time. FromAutomation retains the original value or its absence.
+The explicit target array. Required for Create; otherwise inherited. An empty array is accepted only when the resulting definition is a DISABLED schedule. Null is rejected.
 
 ```yaml
-Type: DateTimeOffset
-Parameter Sets: (All)
-Aliases: 
+Type: Object[]
+Parameter Sets: Create
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+```yaml
+Type: Object[]
+Parameter Sets: FromAutomation
+Aliases:
 
 Required: False
 Position: Named
-Default value: Current UTC time for Create; source value or absence for FromAutomation
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -404,7 +319,7 @@ An instance, schedule, or prepared definition as a dictionary or PSCustomObject.
 ```yaml
 Type: Object
 Parameter Sets: FromAutomation
-Aliases: 
+Aliases:
 
 Required: True
 Position: Named
@@ -413,8 +328,95 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### CommonParameters
+### -Name
 
+The automation name. Required for Create; otherwise inherited and replaced only when explicitly supplied. Must be nonempty and non-whitespace.
+
+```yaml
+Type: String
+Parameter Sets: Create
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+```yaml
+Type: String
+Parameter Sets: FromAutomation
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -OrganizationId
+
+Requires the API version supporting ETP. Explicitly overrides organization_id. Create uses the local default organization when omitted. FromAutomation preserves the source and requires an explicit value if missing or invalid.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: Configured default for Create; source value for FromAutomation
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RetryMinutes
+
+Positive retry deadline/maintenance window in minutes, serialized as retry_minutes string. Required for Create; otherwise inherited.
+
+```yaml
+Type: Int32
+Parameter Sets: Create
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+```yaml
+Type: Int32
+Parameter Sets: FromAutomation
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StartTime
+
+Requires the API version supporting ETP. Explicit values are converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Create defaults to current UTC time. FromAutomation retains the original value or its absence.
+
+```yaml
+Type: DateTimeOffset
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: Current UTC time for Create; source value or absence for FromAutomation
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
