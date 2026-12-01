@@ -34,7 +34,7 @@ function Set-Action1Region {
         $Script:Action1_ApiVersionETP
     }
     else {
-        $Script:Action1_ApiVersion
+        $Script:Action1_ApiVersionDefault
     }
 
     try {

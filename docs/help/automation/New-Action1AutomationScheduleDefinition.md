@@ -16,15 +16,15 @@ Builds an unsigned schedule definition from parameters or an existing automation
 ### Create (Default)
 ```
 New-Action1AutomationScheduleDefinition -Name <String> -Actions <Object[]> -Endpoints <Object[]>
- -RetryMinutes <Int32> -Settings <String> [-SettingsTimezone <String>] [-ApiVersion <String>]
- [-OrganizationId <String>] [-ConfigurationId <String>] [<CommonParameters>]
+ -RetryMinutes <Int32> -Settings <String> [-SettingsTimezone <String>] [-OrganizationId <String>]
+ [-ConfigurationId <String>] [<CommonParameters>]
 ```
 
 ### FromSchedule
 ```
 New-Action1AutomationScheduleDefinition [-Name <String>] [-Actions <Object[]>] [-Endpoints <Object[]>]
- [-RetryMinutes <Int32>] [-Settings <String>] [-SettingsTimezone <String>] [-ApiVersion <String>]
- [-OrganizationId <String>] [-ConfigurationId <String>] -ExistingSchedule <Object> [<CommonParameters>]
+ [-RetryMinutes <Int32>] [-Settings <String>] [-SettingsTimezone <String>] [-OrganizationId <String>]
+ [-ConfigurationId <String>] -ExistingSchedule <Object> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -34,6 +34,12 @@ local template. FromSchedule constructs a fresh top-level configuration from
 ExistingSchedule, also accepted as ExistingAutomation, and applies only explicit
 parameter overrides. The builder does not decide whether the result will be used
 for POST or PATCH and does not reset source identities.
+
+The configured base URI selects the standard or ETP output format at construction
+time. Unsupported API versions are rejected before a definition is constructed.
+Both Create and reuse of an existing definition follow the configured session.
+Call **Set-Action1Region** before building a definition. Construction reads local
+module state without making an API request.
 
 Output without ETP is flat. The API version supporting ETP places the definition
 inside configuration, with endpoints at the request root. Existing configuration fields, including IDs,
@@ -72,8 +78,7 @@ complete CRUD paths, including verification after removal.
 
 Unless stated otherwise, the examples use the API version supporting ETP and
 the configured default test organization. Configure credentials first, then
-select the region with `Set-Action1Region -ETP`. Builder examples use
-`-ApiVersion Auto` to follow the configured session.
+select the region with `Set-Action1Region -ETP`. Builder output follows the configured session.
 The endpoint and Automation getters contact Action1 and require an authenticated
 session; the builders themselves only construct objects locally. Configure
 **Set-Action1Sign** before submitting a definition for ETP. See the related
@@ -100,7 +105,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 $scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationScheduleDefinition -Name $scheduleName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -Settings DISABLED -SettingsTimezone UTC -ApiVersion Auto `
+    -Settings DISABLED -SettingsTimezone UTC `
     -OrganizationId (Get-Action1DefaultOrgId)
 
 $definition | ConvertTo-Json -Depth 100
@@ -121,7 +126,7 @@ $source = Get-Action1AutomationSchedule `
 $scheduleName = 'Documentation cloned schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationScheduleDefinition -ExistingSchedule $source `
     -Name $scheduleName -Settings DISABLED -SettingsTimezone UTC -RetryMinutes 10 `
-    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
+    -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString())
 ```
 
@@ -139,8 +144,7 @@ $details = Get-Action1AutomationSchedule `
 $scheduleName = $details.configuration.name
 # Inherit the stored identity and collections; override only these scalar fields.
 $updateDefinition = New-Action1AutomationScheduleDefinition -ExistingSchedule $details `
-    -Name "$scheduleName Updated" -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC `
-    -ApiVersion Auto
+    -Name "$scheduleName Updated" -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC
 $response = Update-Action1AutomationSchedule -AutomationInstanceId $scheduleId `
     -AutomationScheduleDefinition $updateDefinition -Force -ErrorAction Stop
 ```
@@ -162,7 +166,7 @@ $configurationId = [string]$details.configuration.id
 # Rebuild the whole body with Create parameters; retain the stored configuration identity.
 $updateDefinition = New-Action1AutomationScheduleDefinition `
     -Name "$scheduleName Updated" -Actions @($action) -Endpoints @($target) `
-    -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC -ApiVersion Auto `
+    -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC `
     -OrganizationId (Get-Action1DefaultOrgId) -ConfigurationId $configurationId
 $response = Update-Action1AutomationSchedule -AutomationInstanceId $scheduleId `
     -AutomationScheduleDefinition $updateDefinition -Force -ErrorAction Stop
@@ -176,12 +180,12 @@ update command parameter. The builder does not choose POST or PATCH.
 ### Example 5: Build a disabled schedule without ETP
 
 Configure a session for an enterprise without ETP first. Resolve `$action` and
-`$target` as shown in Example 1 for that organization. `Auto` follows this session.
+`$target` as shown in Example 1 for that organization. The builder follows this session.
 
 ```powershell
 $legacyDefinition = New-Action1AutomationScheduleDefinition -Name 'Legacy test schedule' `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -Settings DISABLED -SettingsTimezone UTC -ApiVersion Auto
+    -Settings DISABLED -SettingsTimezone UTC
 ```
 
 Returns a flat unsigned body without ETP. OrganizationId and ConfigurationId are
@@ -214,26 +218,6 @@ Aliases:
 Required: False
 Position: Named
 Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ApiVersion
-
-Selects the request format. Use `Auto` to resolve the API version from the configured
-base URI. An explicit version must be supported by the module. When submitting
-the result, the selected version must match the session. Nested sources for ETP
-are rejected when building output without ETP.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases:
-Accepted values: Auto, 3.0, 4.0
-
-Required: False
-Position: Named
-Default value: Auto
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

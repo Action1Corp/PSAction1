@@ -10,14 +10,12 @@ function Get-Action1AutomationTemplate {
     param(
         [Parameter(Mandatory = $true)]
         [ValidateSet('RunNow', 'Schedule', 'RunScript', 'DeployUpdate', 'DeployPackage')]
-        [string]$Name,
-
-        [ValidateSet('3.0', '4.0')]
-        [string]$ApiVersion = '3.0'
+        [string]$Name
     )
 
     if ($Name -in @('RunNow', 'Schedule')) {
-        $relativePath = "Private\Templates\Automation\Api$($ApiVersion[0])\$Name.json"
+        $apiVersion = Get-Action1ApiVersion
+        $relativePath = "Private\Templates\Automation\Api$($apiVersion[0])\$Name.json"
     }
     else {
         $relativePath = "Private\Templates\Automation\Actions\$Name.json"

@@ -30,9 +30,6 @@ function New-Action1AutomationDefinition {
         [ValidateRange(1, [int]::MaxValue)]
         [int]$RetryMinutes,
 
-        [ValidateSet('Auto', '3.0', '4.0')]
-        [string]$ApiVersion = 'Auto',
-
         [ValidateScript({ Test-Guid -Guid $_ -Label 'OrganizationId' })]
         [string]$OrganizationId,
 
@@ -46,26 +43,25 @@ function New-Action1AutomationDefinition {
         [object]$ExistingAutomation
     )
 
-    $version = Resolve-Action1AutomationApiVersion -ApiVersion $ApiVersion
-    if ($version -eq '3.0') {
+    $version = Get-Action1ApiVersion
+    if ($version -eq $Script:Action1_ApiVersionDefault) {
         foreach ($parameterName in @('OrganizationId', 'ConfigurationId', 'StartTime')) {
             if ($PSBoundParameters.ContainsKey($parameterName)) {
-                throw "$parameterName applies only to API 4.0 automation definitions."
+                throw "$parameterName applies only to API $Script:Action1_ApiVersionETP automation definitions."
             }
         }
     }
 
     $fromExisting = $PSCmdlet.ParameterSetName -eq 'FromAutomation'
     if ($fromExisting) {
-        $existing = ConvertFrom-Action1AutomationDefinition -InputObject $ExistingAutomation `
-            -ApiVersion $version
+        $existing = ConvertFrom-Action1AutomationDefinition -InputObject $ExistingAutomation
         $config = $existing.Configuration
         $targets = $existing.Endpoints
     }
     else {
-        $template = Get-Action1AutomationTemplate -Name RunNow -ApiVersion $version
+        $template = Get-Action1AutomationTemplate -Name RunNow
         $config = $template
-        if ($version -eq '4.0') {
+        if ($version -eq $Script:Action1_ApiVersionETP) {
             $config = $template.configuration
             if (-not $PSBoundParameters.ContainsKey('OrganizationId')) {
                 $OrganizationId = Get-Action1DefaultOrgId
@@ -125,6 +121,6 @@ function New-Action1AutomationDefinition {
     }
 
     ConvertTo-Action1AutomationRequestBody -Configuration $config `
-        -Endpoints $targets -ApiVersion $version -Operation $operation `
+        -Endpoints $targets -Operation $operation `
         -PreserveIdentity:$fromExisting
 }

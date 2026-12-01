@@ -41,8 +41,7 @@ inherit the existing actions and filters without reconstructing them.
 
 Unless stated otherwise, the examples use the API version supporting ETP and
 the configured default test organization. Configure credentials first, then
-select the region with `Set-Action1Region -ETP`. Builder examples use
-`-ApiVersion Auto` to follow the configured session.
+select the region with `Set-Action1Region -ETP`. Builder output follows the configured session.
 The endpoint and Automation getters contact Action1 and require an authenticated
 session; the builders themselves only construct objects locally. Configure
 **Set-Action1Sign** before submitting a definition for ETP. See the related
@@ -69,7 +68,7 @@ $target = New-Action1AutomationTarget -Id $endpoints[0].id -Type Endpoint
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationDefinition -Name $runName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
+    -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 ```
 
@@ -100,7 +99,7 @@ $parameters.filters = @($filter)
 $rebuiltAction = New-Action1AutomationAction -Name $sourceAction.name `
     -TemplateId $sourceAction.template_id -Parameters $parameters
 $definition = New-Action1AutomationScheduleDefinition -ExistingSchedule $source `
-    -Actions @($rebuiltAction) -Settings DISABLED -ApiVersion Auto
+    -Actions @($rebuiltAction) -Settings DISABLED
 ```
 
 There is no ExistingFilter parameter. This example passes the retrieved filter

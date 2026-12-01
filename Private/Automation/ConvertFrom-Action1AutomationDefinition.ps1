@@ -10,12 +10,10 @@ function ConvertFrom-Action1AutomationDefinition {
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNull()]
-        [object]$InputObject,
-
-        [Parameter(Mandatory = $true)]
-        [ValidateSet('3.0', '4.0')]
-        [string]$ApiVersion
+        [object]$InputObject
     )
+
+    $apiVersion = Get-Action1ApiVersion
 
     if (
         $InputObject -isnot [System.Collections.IDictionary] -and
@@ -36,8 +34,8 @@ function ConvertFrom-Action1AutomationDefinition {
     $configuration = $source
     $nested = $source.PSObject.Properties.Name -contains 'configuration'
     if ($nested) {
-        if ($ApiVersion -eq '3.0') {
-            throw 'API 3.0 requires an existing flat definition.'
+        if ($apiVersion -eq $Script:Action1_ApiVersionDefault) {
+            throw "API $Script:Action1_ApiVersionDefault requires an existing flat definition."
         }
         if (
             $source.configuration -isnot [System.Collections.IDictionary] -and
@@ -47,8 +45,8 @@ function ConvertFrom-Action1AutomationDefinition {
         }
         $configuration = [pscustomobject]$source.configuration
     }
-    elseif ($ApiVersion -eq '4.0' -and $source.type -eq 'AutomationSchedule') {
-        throw 'API 4.0 requires a nested configuration for an existing schedule.'
+    elseif ($apiVersion -eq $Script:Action1_ApiVersionETP -and $source.type -eq 'AutomationSchedule') {
+        throw "API $Script:Action1_ApiVersionETP requires a nested configuration for an existing schedule."
     }
 
     # Retain configuration fields, including IDs and extensions. Exclude known
@@ -71,7 +69,7 @@ function ConvertFrom-Action1AutomationDefinition {
         }
         $config[$property.Name] = $property.Value
     }
-    if ($ApiVersion -eq '4.0' -and -not $config.Contains('type')) {
+    if ($apiVersion -eq $Script:Action1_ApiVersionETP -and -not $config.Contains('type')) {
         $config['type'] = 'AutomationScheduleConfiguration'
     }
 

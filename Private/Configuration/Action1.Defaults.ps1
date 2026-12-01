@@ -9,7 +9,7 @@
 $Script:Action1_429RetryBaseTimeoutSeconds = 2
 
 # API versions
-$Script:Action1_ApiVersion = '3.0'
+$Script:Action1_ApiVersionDefault = '3.0'
 $Script:Action1_ApiVersionETP = '4.0'
 
 # SHA256 hash validation

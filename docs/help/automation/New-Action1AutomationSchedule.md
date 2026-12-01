@@ -33,8 +33,9 @@ For ETP, the command signs `configuration` using the session credentials set
 by **Set-Action1Sign** and validates the attached signatures before submission.
 To use a JSON string or file, first convert it to an object with **ConvertFrom-Json**.
 
-The configured region's base URI determines the API version. Definitions without
-ETP are passed unchanged to the shared request helper, which serializes them as JSON.
+The configured region's base URI determines the API version. Unsupported API
+versions are rejected before signing or submission. Definitions without ETP are
+passed unchanged to the shared request helper, which serializes them as JSON.
 For ETP, signing updates the supplied object, generates a configuration GUID
 if missing, and replaces existing signatures. Submission requires a nonempty
 signature array with valid reference fields and signature fields (`alg`, `iat`,
@@ -91,7 +92,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 $scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationScheduleDefinition -Name $scheduleName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -Settings DISABLED -SettingsTimezone UTC -ApiVersion Auto `
+    -Settings DISABLED -SettingsTimezone UTC `
     -OrganizationId (Get-Action1DefaultOrgId)
 
 $beforeIds = @(Get-Action1AutomationSchedules -ErrorAction Stop |
@@ -122,7 +123,7 @@ if ($null -eq $details -or $details.id -ne $scheduleId -or
 # Rebuild the whole body with Create parameters; retain the stored configuration identity.
 $updateDefinition = New-Action1AutomationScheduleDefinition `
     -Name "$scheduleName Updated" -Actions @($action) -Endpoints @($target) `
-    -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC -ApiVersion Auto `
+    -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC `
     -OrganizationId (Get-Action1DefaultOrgId) -ConfigurationId $configurationId
 
 $updateResponse = Update-Action1AutomationSchedule -AutomationInstanceId $scheduleId `
@@ -200,7 +201,7 @@ $source = Get-Action1AutomationSchedule `
 $scheduleName = 'Documentation cloned schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationScheduleDefinition -ExistingSchedule $source `
     -Name $scheduleName -Settings DISABLED -SettingsTimezone UTC -RetryMinutes 10 `
-    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
+    -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString())
 
 $beforeIds = @(Get-Action1AutomationSchedules -ErrorAction Stop |
@@ -230,8 +231,7 @@ if ($null -eq $details -or $details.id -ne $scheduleId -or
 
 # Inherit the stored identity and collections; override only these scalar fields.
 $updateDefinition = New-Action1AutomationScheduleDefinition -ExistingSchedule $details `
-    -Name "$scheduleName Updated" -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC `
-    -ApiVersion Auto
+    -Name "$scheduleName Updated" -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC
 
 $updateResponse = Update-Action1AutomationSchedule -AutomationInstanceId $scheduleId `
     -AutomationScheduleDefinition $updateDefinition -Force -ErrorAction Stop

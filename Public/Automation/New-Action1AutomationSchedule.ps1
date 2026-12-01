@@ -27,8 +27,8 @@ function New-Action1AutomationSchedule {
     }
 
     $requestBody = $AutomationScheduleDefinition
-    $apiVersion = Resolve-Action1AutomationApiVersion
-    if ($apiVersion -eq '4.0') {
+    $apiVersion = Get-Action1ApiVersion
+    if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
         $requestBody = Add-Action1Signature -InputObject $requestBody -ErrorAction Stop
         if ($null -eq $requestBody -or -not (Test-Action1Signature -InputObject $requestBody)) {
             Write-Error 'The signed automation schedule definition has invalid or missing signatures.'

@@ -25,8 +25,10 @@ The value is stored only for the duration of the current PowerShell session.
 
 If the region name is not available but the module has a configured API base URI, the command tries to resolve the region name from the module's internal host lookup table.
 
-The URI fallback ignores the supported API version suffix, including an optional
-trailing slash. The result remains a region name regardless of the selected API version.
+The URI fallback ignores version suffixes supported by the module for the standard
+and ETP APIs, including an optional trailing slash. Unrecognized version suffixes
+do not resolve a region. The result remains a region name regardless of the
+selected API version.
 
 Examples that set a region assume `Set-Action1Credentials` has already been called.
 

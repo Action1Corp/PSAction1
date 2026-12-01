@@ -18,23 +18,21 @@ function ConvertTo-Action1AutomationRequestBody {
         [object[]]$Endpoints,
 
         [Parameter(Mandatory = $true)]
-        [ValidateSet('3.0', '4.0')]
-        [string]$ApiVersion,
-
-        [Parameter(Mandatory = $true)]
         [ValidateSet('RunNow', 'Schedule')]
         [string]$Operation,
 
         [switch]$PreserveIdentity
     )
 
+    $apiVersion = Get-Action1ApiVersion
+
     $null = Test-Action1AutomationDefinition -Configuration $Configuration `
         -Endpoints $Endpoints -Operation $Operation
     $config = [pscustomobject]$Configuration
     $config.retry_minutes = [string]$config.retry_minutes
 
-    $body = Get-Action1AutomationTemplate -Name $Operation -ApiVersion $ApiVersion
-    if ($ApiVersion -eq '4.0') {
+    $body = Get-Action1AutomationTemplate -Name $Operation
+    if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
         $null = Test-Guid -Guid $config.id -Label 'ConfigurationId'
         $null = Test-Guid -Guid $config.organization_id -Label 'OrganizationId'
         if ($config.type -cne 'AutomationScheduleConfiguration') {
@@ -78,6 +76,6 @@ function ConvertTo-Action1AutomationRequestBody {
         }
     }
     $body.endpoints = @($Endpoints)
-    Write-Action1Debug "Built unsigned API $ApiVersion $Operation automation body."
+    Write-Action1Debug "Built unsigned API $apiVersion $Operation automation body."
     return $body
 }

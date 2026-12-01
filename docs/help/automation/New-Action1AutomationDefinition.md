@@ -16,15 +16,14 @@ Builds an unsigned automation request from parameters or an existing object.
 ### Create (Default)
 ```
 New-Action1AutomationDefinition -Name <String> -Actions <Object[]> -Endpoints <Object[]> -RetryMinutes <Int32>
- [-ApiVersion <String>] [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>]
- [<CommonParameters>]
+ [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>] [<CommonParameters>]
 ```
 
 ### FromAutomation
 ```
 New-Action1AutomationDefinition [-Name <String>] [-Actions <Object[]>] [-Endpoints <Object[]>]
- [-RetryMinutes <Int32>] [-ApiVersion <String>] [-OrganizationId <String>] [-ConfigurationId <String>]
- [-StartTime <DateTimeOffset>] -ExistingAutomation <Object> [<CommonParameters>]
+ [-RetryMinutes <Int32>] [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>]
+ -ExistingAutomation <Object> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -65,10 +64,12 @@ only for DISABLED settings. Other definitions require nonempty targets. Nested
 action, parameter, target, and extension objects are reused, so later edits to
 those objects can affect the source. No deep copy or JSON round trip is performed.
 
-Auto resolves the API version from the configured base URI at construction time.
-An explicit version supports offline construction. RetryMinutes is a retry
-deadline/maintenance window, not an interval between attempts, and is serialized
-as a string.
+The configured base URI selects the standard or ETP output format at construction
+time. Unsupported API versions are rejected before a definition is constructed.
+Both Create and reuse of an existing definition follow the configured session.
+Call **Set-Action1Region** before building a definition. Construction reads local
+module state without making an API request. RetryMinutes is a retry deadline/maintenance
+window, not an interval between attempts, and is serialized as a string.
 
 A run-now Automation definition is the request object used to create an
 Automation instance with **Start-Action1Automation**. There is no separate public
@@ -86,8 +87,7 @@ configuration GUID and current start time. See the complete examples below.
 
 Unless stated otherwise, the examples use the API version supporting ETP and
 the configured default test organization. Configure credentials first, then
-select the region with `Set-Action1Region -ETP`. Builder examples use
-`-ApiVersion Auto` to follow the configured session.
+select the region with `Set-Action1Region -ETP`. Builder output follows the configured session.
 The endpoint and Automation getters contact Action1 and require an authenticated
 session; the builders themselves only construct objects locally. Configure
 **Set-Action1Sign** before submitting a definition for ETP. See the related
@@ -114,7 +114,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationDefinition -Name $runName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
+    -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 
 $definition | ConvertTo-Json -Depth 100
@@ -139,7 +139,7 @@ $source = Get-Action1AutomationInstance `
 $runName = 'Documentation cloned run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationDefinition -ExistingAutomation $source `
     -Name $runName -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
+    -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
     -StartTime ([DateTimeOffset]::UtcNow)
 ```
@@ -198,7 +198,7 @@ $saved = Get-Content -LiteralPath '.\AutomationDefinition.json' -Raw | ConvertFr
 $definition = New-Action1AutomationDefinition -ExistingAutomation $saved `
     -Name ('Rebuilt run ' + [guid]::NewGuid().ToString('N')) -RetryMinutes 11 `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
-    -StartTime ([DateTimeOffset]::UtcNow) -ApiVersion Auto
+    -StartTime ([DateTimeOffset]::UtcNow)
 ```
 
 Requires a saved definition for ETP with usable actions, targets, and organization ID.
@@ -208,11 +208,11 @@ returns an unsigned object; submission signs the final configuration again.
 ### Example 5: Build an equivalent body without ETP
 
 Configure a session for an enterprise without ETP first. Resolve `$action` and
-`$target` as shown in Example 1 for that organization. `Auto` follows this session.
+`$target` as shown in Example 1 for that organization. The builder follows this session.
 
 ```powershell
 $legacyDefinition = New-Action1AutomationDefinition -Name 'Legacy test run' `
-    -Actions @($action) -Endpoints @($target) -RetryMinutes 10 -ApiVersion Auto
+    -Actions @($action) -Endpoints @($target) -RetryMinutes 10
 ```
 
 Output without ETP is flat; omit the
@@ -245,25 +245,6 @@ Aliases:
 Required: False
 Position: Named
 Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ApiVersion
-
-Selects the request format. Use `Auto` to read the API version from the configured
-base URI. An explicit version must be supported by the module. When submitting
-the result, the selected version must match the session. No network request is made.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases:
-Accepted values: Auto, 3.0, 4.0
-
-Required: False
-Position: Named
-Default value: Auto
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

@@ -137,13 +137,13 @@ InModuleScope PSAction1 {
             $regionRequestUris[1] | Should Be 'https://app.eu.action1.com/api/3.0/enterprise'
             $regionRequestUris[2] | Should Be 'https://app.eu.action1.com/api/4.0/oauth2/token'
             $regionRequestUris[3] | Should Be 'https://app.eu.action1.com/api/4.0/enterprise'
-            Resolve-Action1AutomationApiVersion | Should Be '4.0'
+            Get-Action1ApiVersion | Should Be '4.0'
         }
 
         It 'treats ETP false as the API 3.0 detection path' {
             Set-Action1Region Europe -ETP:$false
             $script:Action1_BaseURI | Should Be 'https://app.eu.action1.com/api/3.0'
-            Resolve-Action1AutomationApiVersion | Should Be '3.0'
+            Get-Action1ApiVersion | Should Be '3.0'
         }
 
         It 'returns to API 3.0 when ETP is omitted on a subsequent call' {
@@ -261,6 +261,28 @@ InModuleScope PSAction1 {
             Set-Action1Locale Europe
             $script:Action1_BaseURI | Should Be 'https://app.eu.action1.com/api/4.0'
             $regionRequestUris.Count | Should Be 4
+        }
+
+        It 'uses the shared version constants for URI-only region resolution' {
+            $originalDefault = $script:Action1_ApiVersionDefault
+            $originalEtp = $script:Action1_ApiVersionETP
+            try {
+                $script:Action1_ApiVersionDefault = '3.7'
+                $script:Action1_ApiVersionETP = '4.9'
+                foreach ($version in @('3.7', '4.9')) {
+                    foreach ($suffix in @('', '/')) {
+                        $script:Action1_BaseURI = "https://app.eu-2.action1.com/api/$version$suffix"
+                        Get-Action1Region | Should Be 'Europe2'
+                    }
+                }
+                $script:Action1_BaseURI = 'https://app.eu-2.action1.com/api/3.0'
+                ($null -eq (Get-Action1Region)) | Should Be $true
+                $regionRequestUris.Count | Should Be 0
+            }
+            finally {
+                $script:Action1_ApiVersionDefault = $originalDefault
+                $script:Action1_ApiVersionETP = $originalEtp
+            }
         }
 
         It 'resolves a versioned URI to the first canonical region when the region is unset' `

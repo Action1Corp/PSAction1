@@ -38,8 +38,7 @@ endpoint or endpoint group.
 
 Unless stated otherwise, the examples use the API version supporting ETP and
 the configured default test organization. Configure credentials first, then
-select the region with `Set-Action1Region -ETP`. Builder examples use
-`-ApiVersion Auto` to follow the configured session.
+select the region with `Set-Action1Region -ETP`. Builder output follows the configured session.
 The endpoint and Automation getters contact Action1 and require an authenticated
 session; the builders themselves only construct objects locally. Configure
 **Set-Action1Sign** before submitting a definition for ETP. See the related
@@ -66,7 +65,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationDefinition -Name $runName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
+    -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 ```
 
@@ -83,7 +82,7 @@ $groupTarget = New-Action1AutomationTarget -Id $groups[0].id -Type EndpointGroup
 $scheduleName = 'Documentation group schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationScheduleDefinition -Name $scheduleName `
     -Actions @($action) -Endpoints @($groupTarget) -RetryMinutes 10 `
-    -Settings DISABLED -SettingsTimezone UTC -ApiVersion Auto `
+    -Settings DISABLED -SettingsTimezone UTC `
     -OrganizationId (Get-Action1DefaultOrgId)
 ```
 
@@ -103,7 +102,7 @@ if ($sourceTargets.Count -eq 0) { throw 'The source schedule has no targets.' }
 $sourceTarget = $sourceTargets[0]
 $target = New-Action1AutomationTarget -Id $sourceTarget.id -Type $sourceTarget.type
 $definition = New-Action1AutomationScheduleDefinition -ExistingSchedule $source `
-    -Endpoints @($target) -Settings DISABLED -ApiVersion Auto
+    -Endpoints @($target) -Settings DISABLED
 ```
 
 There is no ExistingTarget parameter. The existing ID and type are passed

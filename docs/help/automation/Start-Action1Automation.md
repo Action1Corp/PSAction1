@@ -32,8 +32,9 @@ using the session credentials set by **Set-Action1Sign** and validates the attac
 signatures before submission. To use a JSON string or file, first convert it to
 an object with **ConvertFrom-Json**.
 
-The configured region's base URI determines the API version. Definitions without
-ETP are passed unchanged to the shared request helper, which serializes them as JSON.
+The configured region's base URI determines the API version. Unsupported API
+versions are rejected before signing or submission. Definitions without ETP are
+passed unchanged to the shared request helper, which serializes them as JSON.
 For ETP, signing updates the supplied object, generates a configuration GUID
 if missing, and replaces existing signatures. Submission requires a nonempty
 signature array with valid reference fields and signature fields (`alg`, `iat`,
@@ -89,7 +90,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationDefinition -Name $runName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
+    -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 
 # Save both completed and active IDs before submitting the definition.
@@ -145,7 +146,7 @@ $source = Get-Action1AutomationInstance `
 $runName = 'Documentation cloned run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationDefinition -ExistingAutomation $source `
     -Name $runName -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -ApiVersion Auto -OrganizationId (Get-Action1DefaultOrgId) `
+    -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
     -StartTime ([DateTimeOffset]::UtcNow)
 
@@ -194,7 +195,7 @@ $saved = Get-Content -LiteralPath '.\AutomationDefinition.json' -Raw | ConvertFr
 $definition = New-Action1AutomationDefinition -ExistingAutomation $saved `
     -Name ('Preview run ' + [guid]::NewGuid().ToString('N')) `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
-    -StartTime ([DateTimeOffset]::UtcNow) -ApiVersion Auto
+    -StartTime ([DateTimeOffset]::UtcNow)
 Start-Action1Automation -AutomationDefinition $definition -Force -WhatIf
 ```
 

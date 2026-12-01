@@ -13,7 +13,7 @@ InModuleScope PSAction1 {
     Describe 'Automation submission signing' {
         $script:submissionSignatureValidator = (Get-Command Test-Action1Signature).ScriptBlock
         $script:submissionSignatureAdder = (Get-Command Add-Action1Signature).ScriptBlock
-        $script:submissionVersionResolver = (Get-Command Resolve-Action1AutomationApiVersion).ScriptBlock
+        $script:submissionVersionGetter = (Get-Command Get-Action1ApiVersion).ScriptBlock
         $submissionCases = @(
             @{
                 CommandName = 'New-Action1AutomationSchedule'
@@ -66,7 +66,7 @@ InModuleScope PSAction1 {
             }
             Mock Initialize-Action1DefaultOrg { $true }
             # Pester 3 keeps mock implementations between cases; reset every override.
-            Mock Resolve-Action1AutomationApiVersion { & $script:submissionVersionResolver }
+            Mock Get-Action1ApiVersion { & $script:submissionVersionGetter }
             Mock Add-Action1Signature {
                 & $script:submissionSignatureAdder -InputObject $InputObject
             }
@@ -95,6 +95,39 @@ InModuleScope PSAction1 {
         AfterEach {
             $script:Action1_BaseURI = $savedSubmissionBaseUri
             $script:Action1_Default_Org_Id = $savedSubmissionOrgId
+        }
+
+        It '<CommandName> follows the configured version constants with ETP <IsETP>' -TestCases @(
+            foreach ($case in $submissionCases) {
+                foreach ($etp in @($true, $false)) {
+                    @{ CommandName = $case.CommandName; IsETP = $etp }
+                }
+            }
+        ) {
+            param($CommandName, $IsETP)
+            $originalDefault = $script:Action1_ApiVersionDefault
+            $originalEtp = $script:Action1_ApiVersionETP
+            try {
+                $script:Action1_ApiVersionDefault = '3.7'
+                $script:Action1_ApiVersionETP = '4.9'
+                $version = if ($IsETP) { '4.9' } else { '3.7' }
+                $script:Action1_BaseURI = "https://example.invalid/api/$version"
+                $null = & $submitAutomation $CommandName $submissionBody
+                [object]::ReferenceEquals($capturedSubmission.Body, $submissionBody) |
+                    Should Be $true
+                $signCount = if ($IsETP) { 1 } else { 0 }
+                Assert-MockCalled New-Action1Signature -Times $signCount -Exactly -Scope It
+                Assert-MockCalled Test-Action1Signature -Times $signCount -Exactly -Scope It
+                Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It
+                if ($IsETP) {
+                    $capturedSubmission.Body.signatures[0].object_signature.value |
+                        Should Be 'synthetic-signature'
+                }
+            }
+            finally {
+                $script:Action1_ApiVersionDefault = $originalDefault
+                $script:Action1_ApiVersionETP = $originalEtp
+            }
         }
 
         It '<CommandName> signs API 4 definitions before sending the expected request' `
@@ -196,13 +229,13 @@ InModuleScope PSAction1 {
             -TestCases $submissionCases {
             param($CommandName)
 
-            Mock Resolve-Action1AutomationApiVersion { throw 'WhatIf must skip resolution.' }
+            Mock Get-Action1ApiVersion { throw 'WhatIf must skip resolution.' }
             Mock Test-Action1Signature { throw 'WhatIf must skip validation.' }
             $before = ConvertTo-Json $submissionBody -Depth 10 -Compress
             $output = @(& $submitAutomation $CommandName $submissionBody @{ WhatIf = $true })
             $output.Count | Should Be 0
             ConvertTo-Json $submissionBody -Depth 10 -Compress | Should Be $before
-            Assert-MockCalled Resolve-Action1AutomationApiVersion -Times 0 -Exactly -Scope It
+            Assert-MockCalled Get-Action1ApiVersion -Times 0 -Exactly -Scope It
             Assert-MockCalled New-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Test-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It

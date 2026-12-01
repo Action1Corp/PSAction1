@@ -38,9 +38,6 @@ function New-Action1AutomationScheduleDefinition {
         [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$SettingsTimezone = 'UTC',
 
-        [ValidateSet('Auto', '3.0', '4.0')]
-        [string]$ApiVersion = 'Auto',
-
         [ValidateScript({ Test-Guid -Guid $_ -Label 'OrganizationId' })]
         [string]$OrganizationId,
 
@@ -53,26 +50,25 @@ function New-Action1AutomationScheduleDefinition {
         [object]$ExistingSchedule
     )
 
-    $version = Resolve-Action1AutomationApiVersion -ApiVersion $ApiVersion
-    if ($version -eq '3.0') {
+    $version = Get-Action1ApiVersion
+    if ($version -eq $Script:Action1_ApiVersionDefault) {
         foreach ($parameterName in @('OrganizationId', 'ConfigurationId')) {
             if ($PSBoundParameters.ContainsKey($parameterName)) {
-                throw "$parameterName applies only to API 4.0 automation definitions."
+                throw "$parameterName applies only to API $Script:Action1_ApiVersionETP automation definitions."
             }
         }
     }
 
     $fromExisting = $PSCmdlet.ParameterSetName -eq 'FromSchedule'
     if ($fromExisting) {
-        $existing = ConvertFrom-Action1AutomationDefinition -InputObject $ExistingSchedule `
-            -ApiVersion $version
+        $existing = ConvertFrom-Action1AutomationDefinition -InputObject $ExistingSchedule
         $config = $existing.Configuration
         $targets = $existing.Endpoints
     }
     else {
-        $template = Get-Action1AutomationTemplate -Name Schedule -ApiVersion $version
+        $template = Get-Action1AutomationTemplate -Name Schedule
         $config = $template
-        if ($version -eq '4.0') {
+        if ($version -eq $Script:Action1_ApiVersionETP) {
             $config = $template.configuration
             if (-not $PSBoundParameters.ContainsKey('OrganizationId')) {
                 $OrganizationId = Get-Action1DefaultOrgId
@@ -121,6 +117,6 @@ function New-Action1AutomationScheduleDefinition {
     }
 
     ConvertTo-Action1AutomationRequestBody -Configuration $config `
-        -Endpoints $targets -ApiVersion $version -Operation Schedule `
+        -Endpoints $targets -Operation Schedule `
         -PreserveIdentity:$fromExisting
 }
