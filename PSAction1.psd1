@@ -135,6 +135,7 @@
 
         # Script
         'Get-Action1Scripts'
+        'Get-Action1Script'
 
         # Automation
         'Get-Action1AutomationInstances'
