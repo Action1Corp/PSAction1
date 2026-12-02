@@ -137,6 +137,7 @@
         'Get-Action1Scripts'
         'Get-Action1Script'
         'New-Action1Script'
+        'Update-Action1Script'
         'Remove-Action1Script'
 
         # Automation

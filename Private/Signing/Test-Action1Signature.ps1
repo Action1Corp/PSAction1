@@ -14,7 +14,8 @@ function Test-Action1Signature {
     Each entry requires object_reference with a nonempty type and GUID strings
     for id and organization_id, and object_signature with nonempty alg, kid,
     and value strings and a positive integer iat. Returns false for malformed
-    requests. ScriptConfiguration references also allow organization_id 'all'.
+    requests. ScriptConfiguration references allow nonempty string IDs and
+    organization_id 'all'. Other configuration identities require GUIDs.
     This checks structure only, not cryptographic validity or trust.
     Null input is rejected by parameter validation.
     #>
@@ -55,6 +56,12 @@ function Test-Action1Signature {
         }
         foreach ($name in @('id', 'organization_id')) {
             $value = & $getProperty $reference $name
+            if ($name -eq 'id' -and $type -ceq 'ScriptConfiguration') {
+                if ($value -isnot [string] -or [string]::IsNullOrWhiteSpace($value)) {
+                    return $false
+                }
+                continue
+            }
             if ($name -eq 'organization_id' -and $type -ceq 'ScriptConfiguration' -and
                 $value -is [string] -and $value -ceq 'all') {
                 continue

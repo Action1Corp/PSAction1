@@ -22,14 +22,19 @@ New-Action1Script [-ScriptDefinition] <Object> [-Force] [-WhatIf] [-Confirm] [<C
 Creates a script by sending the supplied definition as the body of a POST request
 to `/scripts/all/`. The command uses the configured module base URI and returns
 the API response without changing its properties. A default organization is not
-required for this shared-script route.
+required for this route; script scope is supplied by the definition.
 
 When the configured session uses ETP, the command signs the final nested
 `configuration` using the session credentials configured with **Set-Action1Sign**.
 Signing updates the supplied object in place and replaces existing root
-`signatures` with one new entry. A valid configuration GUID is preserved; a missing
-or empty ID is generated before signing. Shared scripts use type
-`ScriptConfiguration` and organization_id `all`. Signing errors, a null signing
+`signatures` with one new entry. A nonempty string configuration ID is preserved;
+a missing or empty ID is generated as a GUID before signing. Shared scripts use
+type `ScriptConfiguration` and organization_id `all`. If organization_id is
+absent from configuration, the signature reference uses `all` without adding
+that property to the signed configuration. When present, organization_id can be
+`all` for shared scope or a GUID for a dedicated organization. The supplied value
+is preserved in the configuration and copied to the signature reference.
+Signing errors, a null signing
 result, or invalid signature structure prevent submission. Signature structure
 validation does not verify cryptographic validity or server acceptance.
 
@@ -89,8 +94,9 @@ definition, signing it, or sending a POST request.
 Specifies the script request body as a PowerShell object, such as a hashtable or
 an object returned by **ConvertFrom-Json**. The value cannot be null or empty.
 For ETP, provide a nested `configuration` containing the script fields; its
-`type` is `ScriptConfiguration` and its `organization_id` is `all` for shared
-scripts. Optional root signatures are replaced during signing. The command
+`type` is `ScriptConfiguration`. For shared scripts, `organization_id` can be
+omitted or set to `all`; use an organization GUID for a dedicated scope.
+Optional root signatures are replaced during signing. The command
 does not convert a JSON string into an object.
 
 ```yaml
@@ -180,6 +186,7 @@ After signing, any configuration edits require signing again before submission.
 
 [Get-Action1Script](Get-Action1Script.md)
 [Get-Action1Scripts](Get-Action1Scripts.md)
+[Update-Action1Script](Update-Action1Script.md)
 [Remove-Action1Script](Remove-Action1Script.md)
 [Set-Action1Credentials](../configuration/Set-Action1Credentials.md)
 [Set-Action1Region](../configuration/Set-Action1Region.md)

@@ -13,9 +13,11 @@ function Add-Action1Signature {
     Accepts a dictionary or PSCustomObject request, such as an API 4 Automation
     definition. ConfigurationProperty selects its configuration object. Use an
     empty ConfigurationProperty to sign the root object, excluding signatures.
-    Preserves a valid configuration GUID or generates one if absent or empty.
-    Its type and organization_id are required and copied to object_reference.
-    ScriptConfiguration also supports organization_id 'all' for shared scripts.
+    Preserves a valid configuration ID or generates a GUID if absent or empty.
+    Its type and organization_id are copied to object_reference.
+    ScriptConfiguration supports non-GUID string IDs and organization_id 'all'
+    or a GUID identifying the script's organization scope.
+    If its organization_id is absent, only the signature reference uses 'all'.
     On success, updates and returns the supplied object. Replaces signatures
     with one entry so stale signatures are not retained after configuration edits.
     Only the configuration's top level is copied for signing; nested values are
@@ -97,12 +99,16 @@ function Add-Action1Signature {
     ) {
         throw 'The configuration type must be a nonempty string.'
     }
+    $isScriptConfiguration = $configurationType -ceq 'ScriptConfiguration'
     $organizationId = $configurationProperties['organization_id']
+    if ($isScriptConfiguration -and -not $configurationProperties.Contains('organization_id')) {
+        # Shared script payloads can omit organization_id from the signed configuration.
+        $organizationId = 'all'
+    }
     if ($organizationId -isnot [string]) {
         throw 'The configuration organization_id must be a GUID string.'
     }
-    $isSharedScript = $configurationType -ceq 'ScriptConfiguration' -and
-        $organizationId -ceq 'all'
+    $isSharedScript = $isScriptConfiguration -and $organizationId -ceq 'all'
     if (-not $isSharedScript) {
         $null = Test-Guid -Guid $organizationId -Label 'Configuration organization_id'
     }
@@ -112,9 +118,14 @@ function Add-Action1Signature {
         $configurationId = (New-Guid).Guid
     }
     elseif ($configurationId -isnot [string]) {
+        if ($isScriptConfiguration) {
+            throw 'The script configuration id must be a nonempty string.'
+        }
         throw 'The configuration id must be a GUID string.'
     }
-    $null = Test-Guid -Guid $configurationId -Label 'Configuration id'
+    if (-not $isScriptConfiguration) {
+        $null = Test-Guid -Guid $configurationId -Label 'Configuration id'
+    }
     $configurationProperties['id'] = $configurationId
     $signedConfiguration = [pscustomobject]$configurationProperties
     $signature = New-Action1Signature -ObjectConfig $signedConfiguration `
