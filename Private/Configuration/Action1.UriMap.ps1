@@ -68,6 +68,7 @@ $Script:Action1_UriMap = @{
     # Script
     G_Scripts              = { "/scripts/all" }
     G_Script               = { param($ScriptId) "/scripts/all/$ScriptId" }
+    N_Script               = { "/scripts/all/" }
     D_Script               = { param($ScriptId) "/scripts/all/$ScriptId" }
 
     # Automation

@@ -15,6 +15,7 @@ function Add-Action1Signature {
     empty ConfigurationProperty to sign the root object, excluding signatures.
     Preserves a valid configuration GUID or generates one if absent or empty.
     Its type and organization_id are required and copied to object_reference.
+    ScriptConfiguration also supports organization_id 'all' for shared scripts.
     On success, updates and returns the supplied object. Replaces signatures
     with one entry so stale signatures are not retained after configuration edits.
     Only the configuration's top level is copied for signing; nested values are
@@ -100,7 +101,11 @@ function Add-Action1Signature {
     if ($organizationId -isnot [string]) {
         throw 'The configuration organization_id must be a GUID string.'
     }
-    $null = Test-Guid -Guid $organizationId -Label 'Configuration organization_id'
+    $isSharedScript = $configurationType -ceq 'ScriptConfiguration' -and
+        $organizationId -ceq 'all'
+    if (-not $isSharedScript) {
+        $null = Test-Guid -Guid $organizationId -Label 'Configuration organization_id'
+    }
     $configurationId = $configurationProperties['id']
     if ($null -eq $configurationId -or
         ($configurationId -is [string] -and [string]::IsNullOrWhiteSpace($configurationId))) {

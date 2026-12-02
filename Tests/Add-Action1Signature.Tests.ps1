@@ -180,6 +180,23 @@ InModuleScope PSAction1 {
             Assert-MockCalled New-Action1Signature -Times 0 -Exactly -Scope It
         }
 
+        It 'accepts all only for the exact shared-script configuration identity' {
+            $signatureBody.configuration.type = 'ScriptConfiguration'
+            $signatureBody.configuration.organization_id = 'all'
+            $body = Add-Action1Signature -InputObject $signatureBody
+            $body.signatures[0].object_reference.organization_id | Should Be 'all'
+            $capturedSignatureConfig.organization_id | Should Be 'all'
+            Test-Action1Signature -InputObject $body | Should Be $true
+            foreach ($invalid in @('ALL', ' all ', 'malformed', $null, 42)) {
+                $signatureBody.configuration.organization_id = $invalid
+                { Add-Action1Signature -InputObject $signatureBody } | Should Throw
+            }
+            $signatureBody.configuration.organization_id = 'all'
+            $signatureBody.configuration.type = 'AutomationScheduleConfiguration'
+            { Add-Action1Signature -InputObject $signatureBody } | Should Throw
+            Assert-MockCalled New-Action1Signature -Times 1 -Exactly -Scope It
+        }
+
         It 'rejects missing or invalid type and organization identity' {
             foreach ($invalid in @($null, '', ' ', 42, @{})) {
                 $signatureBody.configuration.type = $invalid

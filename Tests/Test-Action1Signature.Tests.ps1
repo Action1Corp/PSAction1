@@ -91,6 +91,22 @@ InModuleScope PSAction1 {
             }
         }
 
+        It 'accepts all only for ScriptConfiguration organization identity and still requires a GUID id' {
+            $signatureEntry.object_reference.type = 'ScriptConfiguration'
+            $signatureEntry.object_reference.organization_id = 'all'
+            Test-Action1Signature -InputObject $signatureRequest | Should Be $true
+            foreach ($invalid in @('ALL', ' all ', 'malformed', $null, 42)) {
+                $signatureEntry.object_reference.organization_id = $invalid
+                Test-Action1Signature -InputObject $signatureRequest | Should Be $false
+            }
+            $signatureEntry.object_reference.organization_id = 'all'
+            $signatureEntry.object_reference.id = 'all'
+            Test-Action1Signature -InputObject $signatureRequest | Should Be $false
+            $signatureEntry.object_reference.id = '11111111-1111-1111-1111-111111111111'
+            $signatureEntry.object_reference.type = 'AutomationScheduleConfiguration'
+            Test-Action1Signature -InputObject $signatureRequest | Should Be $false
+        }
+
         It 'requires both reference GUID fields' {
             foreach ($name in @('id', 'organization_id')) {
                 $savedValue = $signatureEntry.object_reference[$name]
