@@ -136,6 +136,7 @@
         # Script
         'Get-Action1Scripts'
         'Get-Action1Script'
+        'Remove-Action1Script'
 
         # Automation
         'Get-Action1AutomationInstances'
