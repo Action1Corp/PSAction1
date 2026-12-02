@@ -64,6 +64,8 @@ $Script:Action1_UriMap = @{
     #Legacy
     G_Packages             = { "/packages/all" }
     G_PackageVersions      = { param($ObjectId) "/software-repository/all/$ObjectId`?fields=versions" }
+
+    # Script
     G_Scripts              = { "/scripts/all" }
 
     # Automation

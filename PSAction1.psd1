@@ -133,6 +133,9 @@
         'Export-Action1EndpointGroupsJson'
         'Export-Action1EndpointGroupMembersJson'
 
+        # Script
+        'Get-Action1Scripts'
+
         # Automation
         'Get-Action1AutomationInstances'
         'Get-Action1AutomationInstance'
