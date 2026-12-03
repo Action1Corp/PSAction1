@@ -13,7 +13,7 @@ function Update-Action1Script {
         [string]$ScriptId,
 
         [ValidateNotNullOrEmpty()]
-        [object]$ScriptDefinition,
+        [object]$ScriptConfiguration,
 
         [switch]$Force
     )
@@ -29,12 +29,12 @@ function Update-Action1Script {
         return
     }
 
-    if ($null -eq $ScriptDefinition) {
-        Write-Error 'Specify ScriptDefinition to update a script.'
+    if ($null -eq $ScriptConfiguration) {
+        Write-Error 'Specify ScriptConfiguration to update a script.'
         return
     }
 
-    $requestBody = $ScriptDefinition
+    $requestBody = $ScriptConfiguration
     $apiVersion = Get-Action1ApiVersion
     if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
         $requestBody = Add-Action1Signature -InputObject $requestBody -ErrorAction Stop

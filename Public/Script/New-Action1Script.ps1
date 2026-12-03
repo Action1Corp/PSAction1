@@ -10,7 +10,7 @@ function New-Action1Script {
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
-        [object]$ScriptDefinition,
+        [object]$ScriptConfiguration,
 
         [switch]$Force
     )
@@ -26,7 +26,7 @@ function New-Action1Script {
         return
     }
 
-    $requestBody = $ScriptDefinition
+    $requestBody = $ScriptConfiguration
     $apiVersion = Get-Action1ApiVersion
     if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
         $requestBody = Add-Action1Signature -InputObject $requestBody -ErrorAction Stop

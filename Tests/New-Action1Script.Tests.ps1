@@ -12,8 +12,8 @@ Import-Module $modulePath -Force -ErrorAction Stop
 Describe 'New-Action1Script public contract' {
     It 'exports the supplied object parameter and high-impact confirmation contract' {
         $command = Get-Command New-Action1Script -Module PSAction1
-        $command.Parameters['ScriptDefinition'].ParameterType | Should Be ([object])
-        $binding = @($command.Parameters['ScriptDefinition'].Attributes | Where-Object {
+        $command.Parameters['ScriptConfiguration'].ParameterType | Should Be ([object])
+        $binding = @($command.Parameters['ScriptConfiguration'].Attributes | Where-Object {
             $_ -is [System.Management.Automation.ParameterAttribute]
         })[0]
         $binding.Mandatory | Should Be $true
@@ -35,7 +35,7 @@ InModuleScope PSAction1 {
         BeforeEach {
             $script:savedScriptBaseUri = $script:Action1_BaseURI
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $script:scriptDefinition = @{
+            $script:scriptConfiguration = @{
                 configuration = @{
                     id = '550e8400-e29b-41d4-a716-446655440000'
                     organization_id = 'all'
@@ -88,21 +88,21 @@ InModuleScope PSAction1 {
         }
 
         It 'signs the supplied shared-script configuration and returns the POST response unchanged' {
-            $before = ConvertTo-Json $scriptDefinition.configuration -Depth 10 -Compress
-            $output = @(New-Action1Script -ScriptDefinition $scriptDefinition -Force)
+            $before = ConvertTo-Json $scriptConfiguration.configuration -Depth 10 -Compress
+            $output = @(New-Action1Script -ScriptConfiguration $scriptConfiguration -Force)
             $output.Count | Should Be 1
             [object]::ReferenceEquals($output[0], $scriptResponse) | Should Be $true
             $capturedScriptRequest.Method | Should Be POST
             $capturedScriptRequest.Path | Should Be 'https://example.invalid/api/4.0/scripts/all/'
-            [object]::ReferenceEquals($capturedScriptRequest.Body, $scriptDefinition) |
+            [object]::ReferenceEquals($capturedScriptRequest.Body, $scriptConfiguration) |
                 Should Be $true
             ConvertTo-Json $capturedScriptConfiguration -Depth 10 -Compress | Should Be $before
-            $scriptDefinition.signatures.Count | Should Be 1
-            $reference = $scriptDefinition.signatures[0].object_reference
+            $scriptConfiguration.signatures.Count | Should Be 1
+            $reference = $scriptConfiguration.signatures[0].object_reference
             $reference.type | Should Be 'ScriptConfiguration'
             $reference.organization_id | Should Be 'all'
-            $reference.id | Should Be $scriptDefinition.configuration.id
-            $scriptDefinition.signatures[0].object_signature.value | Should Be 'synthetic-signature'
+            $reference.id | Should Be $scriptConfiguration.configuration.id
+            $scriptConfiguration.signatures[0].object_signature.value | Should Be 'synthetic-signature'
             Assert-MockCalled Test-Action1Signature -Times 1 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It
             Assert-MockCalled Initialize-Action1DefaultOrg -Times 0 -Exactly -Scope It
@@ -111,8 +111,8 @@ InModuleScope PSAction1 {
         }
 
         It 'supports a JSON object and generates a missing configuration ID' {
-            $scriptDefinition.configuration.Remove('id')
-            $definition = ConvertFrom-Json (ConvertTo-Json $scriptDefinition -Depth 10)
+            $scriptConfiguration.configuration.Remove('id')
+            $definition = ConvertFrom-Json (ConvertTo-Json $scriptConfiguration -Depth 10)
             $null = New-Action1Script $definition -Confirm:$false
             Test-Guid -Guid $definition.configuration.id | Should Be $true
             $definition.signatures[0].object_reference.id | Should Be $definition.configuration.id
@@ -120,11 +120,11 @@ InModuleScope PSAction1 {
 
         It 'passes the default API body through unchanged without signing or validation' {
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $before = ConvertTo-Json $scriptDefinition -Depth 10 -Compress
-            $null = New-Action1Script $scriptDefinition -Force
-            [object]::ReferenceEquals($capturedScriptRequest.Body, $scriptDefinition) |
+            $before = ConvertTo-Json $scriptConfiguration -Depth 10 -Compress
+            $null = New-Action1Script $scriptConfiguration -Force
+            [object]::ReferenceEquals($capturedScriptRequest.Body, $scriptConfiguration) |
                 Should Be $true
-            ConvertTo-Json $scriptDefinition -Depth 10 -Compress | Should Be $before
+            ConvertTo-Json $scriptConfiguration -Depth 10 -Compress | Should Be $before
             $capturedScriptRequest.Path | Should Be 'https://example.invalid/api/3.0/scripts/all/'
             Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Test-Action1Signature -Times 0 -Exactly -Scope It
@@ -135,7 +135,7 @@ InModuleScope PSAction1 {
             try {
                 $script:Action1_ApiVersionETP = '4.9'
                 $script:Action1_BaseURI = 'https://example.invalid/api/4.9'
-                $null = New-Action1Script $scriptDefinition -Force
+                $null = New-Action1Script $scriptConfiguration -Force
                 Assert-MockCalled New-Action1Signature -Times 1 -Exactly -Scope It
             }
             finally { $script:Action1_ApiVersionETP = $savedEtp }
@@ -145,9 +145,9 @@ InModuleScope PSAction1 {
             -TestCases @(@{ UseForce = $false }, @{ UseForce = $true }) {
             param($UseForce)
             $script:Action1_BaseURI = 'invalid'
-            $before = ConvertTo-Json $scriptDefinition -Depth 10 -Compress
-            @(New-Action1Script $scriptDefinition -WhatIf -Force:$UseForce).Count | Should Be 0
-            ConvertTo-Json $scriptDefinition -Depth 10 -Compress | Should Be $before
+            $before = ConvertTo-Json $scriptConfiguration -Depth 10 -Compress
+            @(New-Action1Script $scriptConfiguration -WhatIf -Force:$UseForce).Count | Should Be 0
+            ConvertTo-Json $scriptConfiguration -Depth 10 -Compress | Should Be $before
             Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Test-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
@@ -156,29 +156,29 @@ InModuleScope PSAction1 {
         It 'blocks malformed or unsupported base URIs' {
             foreach ($baseUri in @('invalid', 'https://example.invalid/api/9.9')) {
                 $script:Action1_BaseURI = $baseUri
-                { New-Action1Script $scriptDefinition -Force } | Should Throw
+                { New-Action1Script $scriptConfiguration -Force } | Should Throw
             }
             Assert-MockCalled New-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
         It 'blocks submission when signing throws and preserves the supplied body' {
-            $before = ConvertTo-Json $scriptDefinition -Depth 10 -Compress
+            $before = ConvertTo-Json $scriptConfiguration -Depth 10 -Compress
             Mock New-Action1Signature { throw 'Synthetic signing failure.' }
-            { New-Action1Script $scriptDefinition -Force } | Should Throw 'Synthetic signing failure.'
-            ConvertTo-Json $scriptDefinition -Depth 10 -Compress | Should Be $before
+            { New-Action1Script $scriptConfiguration -Force } | Should Throw 'Synthetic signing failure.'
+            ConvertTo-Json $scriptConfiguration -Depth 10 -Compress | Should Be $before
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
         It 'promotes a nonterminating signing error and prevents submission' {
             Mock Add-Action1Signature { Write-Error 'Synthetic signing failure.' }
-            { New-Action1Script $scriptDefinition -Force } | Should Throw 'Synthetic signing failure.'
+            { New-Action1Script $scriptConfiguration -Force } | Should Throw 'Synthetic signing failure.'
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
         It 'blocks a null signing result before validation' {
             Mock Add-Action1Signature { $null }
-            { New-Action1Script $scriptDefinition -Force -ErrorAction Stop } |
+            { New-Action1Script $scriptConfiguration -Force -ErrorAction Stop } |
                 Should Throw 'invalid or missing signatures'
             Assert-MockCalled Test-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
@@ -187,7 +187,7 @@ InModuleScope PSAction1 {
         It 'blocks malformed signature output without emitting success output' {
             Mock New-Action1Signature { @{ value = 'incomplete' } }
             $script:scriptSubmissionErrors = @()
-            $output = @(New-Action1Script $scriptDefinition -Force -ErrorAction SilentlyContinue `
+            $output = @(New-Action1Script $scriptConfiguration -Force -ErrorAction SilentlyContinue `
                 -ErrorVariable script:scriptSubmissionErrors)
             $output.Count | Should Be 0
             $scriptSubmissionErrors.Count | Should Be 1
@@ -197,7 +197,7 @@ InModuleScope PSAction1 {
 
         It 'honors a false signature validator result' {
             Mock Test-Action1Signature { $false }
-            { New-Action1Script $scriptDefinition -Force -ErrorAction Stop } |
+            { New-Action1Script $scriptConfiguration -Force -ErrorAction Stop } |
                 Should Throw 'invalid or missing signatures'
             Assert-MockCalled New-Action1Signature -Times 1 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
@@ -205,20 +205,20 @@ InModuleScope PSAction1 {
 
         It 'rejects null and empty definitions before submission' {
             foreach ($invalid in @($null, '', @())) {
-                { New-Action1Script -ScriptDefinition $invalid -Force } | Should Throw
+                { New-Action1Script -ScriptConfiguration $invalid -Force } | Should Throw
             }
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
         It 'reports a null API response as an error' {
             Mock Invoke-Action1ApiRequest { $null }
-            { New-Action1Script $scriptDefinition -Force -ErrorAction Stop } |
+            { New-Action1Script $scriptConfiguration -Force -ErrorAction Stop } |
                 Should Throw 'Failed to create script.'
         }
 
         It 'propagates terminating request errors' {
             Mock Invoke-Action1ApiRequest { throw 'Synthetic request failure.' }
-            { New-Action1Script $scriptDefinition -Force } | Should Throw 'Synthetic request failure.'
+            { New-Action1Script $scriptConfiguration -Force } | Should Throw 'Synthetic request failure.'
         }
     }
 }

@@ -14,7 +14,7 @@ Creates an Action1 script from a supplied definition.
 ## SYNTAX
 
 ```
-New-Action1Script [-ScriptDefinition] <Object> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-Action1Script [-ScriptConfiguration] <Object> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -54,7 +54,7 @@ signing, and the POST request, including when **-Force** is specified.
 $passphrase = Read-Host 'Action1 signing passphrase' -AsSecureString
 Set-Action1Sign -Action1KeyPath 'C:\Keys\Action1.key' -Passphrase $passphrase
 
-$scriptDefinition = @{
+$scriptConfiguration = @{
     configuration = @{
         id = [guid]::NewGuid().ToString()
         organization_id = 'all'
@@ -69,7 +69,7 @@ $scriptDefinition = @{
         reboot_exit_codes = '10,11'
     }
 }
-New-Action1Script -ScriptDefinition $scriptDefinition -Force -ErrorAction Stop
+New-Action1Script -ScriptConfiguration $scriptConfiguration -Force -ErrorAction Stop
 ```
 
 Builds a definition and submits it with automatic ETP signing. The supplied
@@ -79,9 +79,9 @@ script stores its definition; this command does not execute it on endpoints.
 ### Example 2: Preview creation from a JSON definition
 
 ```powershell
-$scriptDefinition = Get-Content -LiteralPath '.\script-definition.json' -Raw |
+$scriptConfiguration = Get-Content -LiteralPath '.\script-definition.json' -Raw |
     ConvertFrom-Json
-New-Action1Script -ScriptDefinition $scriptDefinition -Force -WhatIf
+New-Action1Script -ScriptConfiguration $scriptConfiguration -Force -WhatIf
 ```
 
 Loads a request body from a file and previews creation without changing the
@@ -89,7 +89,7 @@ definition, signing it, or sending a POST request.
 
 ## PARAMETERS
 
-### -ScriptDefinition
+### -ScriptConfiguration
 
 Specifies the script request body as a PowerShell object, such as a hashtable or
 an object returned by **ConvertFrom-Json**. The value cannot be null or empty.

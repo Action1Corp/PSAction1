@@ -14,7 +14,7 @@ Updates an Action1 script from a supplied definition.
 ## SYNTAX
 
 ```
-Update-Action1Script [-ScriptId] <String> [[-ScriptDefinition] <Object>]
+Update-Action1Script [-ScriptId] <String> [[-ScriptConfiguration] <Object>]
  [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -67,10 +67,10 @@ $passphrase = Read-Host 'Action1 signing passphrase' -AsSecureString
 Set-Action1Sign -Action1KeyPath 'C:\Keys\Action1.key' -Passphrase $passphrase
 
 $scriptId = Read-Host 'Script resource ID to update'
-$scriptDefinition = Get-Content -LiteralPath '.\update-script-etp.json' -Raw |
+$scriptConfiguration = Get-Content -LiteralPath '.\update-script-etp.json' -Raw |
     ConvertFrom-Json
-$scriptDefinition.configuration.description = 'Updated script description'
-Update-Action1Script -ScriptId $scriptId -ScriptDefinition $scriptDefinition `
+$scriptConfiguration.configuration.description = 'Updated script description'
+Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $scriptConfiguration `
     -Force -ErrorAction Stop
 ```
 
@@ -83,7 +83,7 @@ the file are replaced. This command updates the stored script definition.
 ```powershell
 # Use a session configured without ETP for this flat request body.
 $scriptId = Read-Host 'Script resource ID to update'
-$scriptDefinition = @{
+$scriptConfiguration = @{
     name = 'Report Windows host name'
     description = 'Reports the computer name.'
     reboot_exit_codes = ''
@@ -95,7 +95,7 @@ $scriptDefinition = @{
     file_name = ''
     script_text = 'Write-Output $env:COMPUTERNAME'
 }
-Update-Action1Script -ScriptId $scriptId -ScriptDefinition $scriptDefinition -Confirm
+Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $scriptConfiguration -Confirm
 ```
 
 Sends the flat definition unchanged after confirmation, without signing it.
@@ -104,9 +104,9 @@ Sends the flat definition unchanged after confirmation, without signing it.
 
 ```powershell
 $scriptId = Read-Host 'Script resource ID to update'
-$scriptDefinition = Get-Content -LiteralPath '.\update-script.json' -Raw |
+$scriptConfiguration = Get-Content -LiteralPath '.\update-script.json' -Raw |
     ConvertFrom-Json
-Update-Action1Script -ScriptId $scriptId -ScriptDefinition $scriptDefinition -Force -WhatIf
+Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $scriptConfiguration -Force -WhatIf
 ```
 
 Previews the update without changing or signing the definition or sending PATCH.
@@ -130,7 +130,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -ScriptDefinition
+### -ScriptConfiguration
 
 Specifies the PATCH body as a PowerShell object, such as a hashtable or an object
 returned by **ConvertFrom-Json**. A supplied value cannot be null or empty.
