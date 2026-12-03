@@ -24,6 +24,26 @@ to `/scripts/all/`. The command uses the configured module base URI and returns
 the API response without changing its properties. A default organization is not
 required for this route; script scope is supplied by the definition.
 
+Build **ScriptConfiguration** with **New-Action1ScriptConfiguration**. For a new
+definition, supply Name, ScriptText, and the intended platform and language. Create
+parameter objects with **New-Action1ScriptParam** and pass their array through
+ScriptParams. The builder returns the complete request body in the format selected
+by the configured session: flat without ETP, or nested `configuration` with ETP.
+
+To base a new script on an existing one, retrieve it with **Get-Action1Script** and
+pass the response through ExistingScript. ScriptText is mandatory even in this
+mode; pass the existing text explicitly or provide replacement text. Other fields
+are inherited unless overridden. For a new ETP copy, supply a new Id explicitly:
+changing Name alone preserves the source configuration ID. The builder copies
+request fields and removes response metadata and stale signatures without changing
+the source object. ScriptParams replaces the complete parameter collection when
+supplied; omit it to inherit parameters, or use an empty array to clear them.
+
+Configure credentials with **Set-Action1Credentials** before selecting the region
+with **Set-Action1Region**. For ETP, configure **Set-Action1Sign** before submission.
+The builders construct unsigned objects locally; this command performs submission
+and any required signing.
+
 When the configured session uses ETP, the command signs the final nested
 `configuration` using the session credentials configured with **Set-Action1Sign**.
 Signing updates the supplied object in place and replaces existing root
@@ -47,36 +67,52 @@ signing, and the POST request, including when **-Force** is specified.
 
 ## EXAMPLES
 
-### Example 1: Create a shared script in an ETP session
+### Example 1: Build a new script and its parameters from scratch
 
 ```powershell
-# Configure credentials and an ETP-enabled region before this example.
-$passphrase = Read-Host 'Action1 signing passphrase' -AsSecureString
-Set-Action1Sign -Action1KeyPath 'C:\Keys\Action1.key' -Passphrase $passphrase
-
-$scriptConfiguration = @{
-    configuration = @{
-        id = [guid]::NewGuid().ToString()
-        organization_id = 'all'
-        type = 'ScriptConfiguration'
-        name = 'Report Linux host name'
-        platform = 'Linux'
-        language = 'Bash'
-        script_text = "#!/bin/bash`nhostname`n"
-        builtin = 'no'
-        description = 'Reports the host name on Linux hosts.'
-        params = @()
-        reboot_exit_codes = '10,11'
-    }
-}
+# Configure credentials and region first; configure Set-Action1Sign for ETP.
+$scriptParams = @(
+    New-Action1ScriptParam -Name 'Message' -Type String -DefaultValue 'Hello'
+    New-Action1ScriptParam -Name 'RepeatCount' -Type Int -DefaultValue '2'
+)
+$scriptText = '1..$RepeatCount | ForEach-Object { Write-Output $Message }'
+$scriptConfiguration = New-Action1ScriptConfiguration -Name 'Report a message' `
+    -Description 'Writes the supplied message.' -Platform Windows -Language Powershell `
+    -ScriptText $scriptText -ScriptParams $scriptParams
 New-Action1Script -ScriptConfiguration $scriptConfiguration -Force -ErrorAction Stop
 ```
 
-Builds a definition and submits it with automatic ETP signing. The supplied
-configuration and its script text are signed before the request. Creating a
-script stores its definition; this command does not execute it on endpoints.
+Builds the parameter array and complete definition, then submits it. This example
+works with or without ETP when the session and signing prerequisites are configured.
+The builder generates a configuration ID for a new ETP definition. Parameter
+defaults remain strings, including the Int default. Creating a script stores its
+definition; this command does not execute it on endpoints.
 
-### Example 2: Preview creation from a JSON definition
+### Example 2: Create a new script from an existing script object
+
+```powershell
+$sourceScriptId = Read-Host 'Source script resource ID'
+$existing = Get-Action1Script -ScriptId $sourceScriptId -ErrorAction Stop
+$sourceConfiguration = $existing
+if ($existing.PSObject.Properties.Name -contains 'configuration') {
+    $sourceConfiguration = $existing.configuration
+}
+$scriptConfiguration = New-Action1ScriptConfiguration -ExistingScript $existing `
+    -Name 'Report a message copy' -Id ([guid]::NewGuid().ToString()) `
+    -Description 'A new script based on the source definition.' `
+    -ScriptText $sourceConfiguration.script_text -Builtin no
+New-Action1Script -ScriptConfiguration $scriptConfiguration -Force -ErrorAction Stop
+```
+
+Retrieves the source through the configured session and extracts its script text
+from the root without ETP or from configuration with ETP. The builder inherits
+parameters, platform, language, and any explicit organization scope while applying
+the supplied overrides. The new Id gives an ETP copy its own configuration identity;
+without ETP the request body omits Id. Builtin no makes the non-ETP copy custom;
+ETP request bodies omit that field. To replace parameters, pass an array built
+with **New-Action1ScriptParam** as shown in Example 1.
+
+### Example 3: Preview creation from a JSON definition
 
 ```powershell
 $scriptConfiguration = Get-Content -LiteralPath '.\script-definition.json' -Raw |
@@ -92,7 +128,9 @@ definition, signing it, or sending a POST request.
 ### -ScriptConfiguration
 
 Specifies the script request body as a PowerShell object, such as a hashtable or
-an object returned by **ConvertFrom-Json**. The value cannot be null or empty.
+an object returned by **ConvertFrom-Json** or **New-Action1ScriptConfiguration**.
+The value cannot be null or empty. Use **New-Action1ScriptParam** to create the
+parameter objects passed through the builder's ScriptParams argument.
 For ETP, provide a nested `configuration` containing the script fields; its
 `type` is `ScriptConfiguration`. For shared scripts, `organization_id` can be
 omitted or set to `all`; use an organization GUID for a dedicated scope.
@@ -184,6 +222,8 @@ After signing, any configuration edits require signing again before submission.
 
 ## RELATED LINKS
 
+[New-Action1ScriptConfiguration](New-Action1ScriptConfiguration.md)
+[New-Action1ScriptParam](New-Action1ScriptParam.md)
 [Get-Action1Script](Get-Action1Script.md)
 [Get-Action1Scripts](Get-Action1Scripts.md)
 [Update-Action1Script](Update-Action1Script.md)

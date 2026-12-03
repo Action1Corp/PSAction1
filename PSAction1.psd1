@@ -137,6 +137,8 @@
         'Get-Action1Scripts'
         'Get-Action1Script'
         'New-Action1Script'
+        'New-Action1ScriptConfiguration'
+        'New-Action1ScriptParam'
         'Update-Action1Script'
         'Remove-Action1Script'
 

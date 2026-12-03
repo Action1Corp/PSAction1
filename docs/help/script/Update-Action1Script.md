@@ -26,6 +26,28 @@ configured module base URI and returns the API response without changing its
 properties. A default organization is not required for this route; script scope
 is supplied by the definition.
 
+Use **New-Action1ScriptConfiguration** to create **ScriptConfiguration** before
+calling this command. To retain current fields, retrieve the script with
+**Get-Action1Script**, pass the response through ExistingScript, and supply
+ScriptText explicitly. The response has root-level fields without ETP and a
+nested configuration with ETP. The builder inherits fields and configuration
+identity unless overridden, removes response metadata and stale signatures, and
+leaves the source object unchanged.
+
+To construct a complete replacement body from scratch, supply the builder's
+Name, ScriptText, platform, language, and other intended settings without
+ExistingScript. Create parameter objects with **New-Action1ScriptParam** and pass
+their array through ScriptParams. Arrays replace whole collections; omit
+ScriptParams with ExistingScript to retain parameters, or pass an empty array
+to clear them. For an ETP replacement built from scratch, supply Id explicitly
+with the existing configuration ID; otherwise the builder generates a new ID.
+Use ExistingScript when retaining organization scope and other existing fields.
+
+The builder selects the request format from the configured session. Configure
+**Set-Action1Credentials** before **Set-Action1Region**, and configure
+**Set-Action1Sign** before submitting through an ETP session. Building the body
+is local and unsigned; this command performs the PATCH and any required signing.
+
 Supply the body schema expected by the configured session. Without ETP, the
 script fields are at the root and the body passes through unchanged, without
 signing or signature validation. With ETP, script fields are nested inside
@@ -59,46 +81,48 @@ including when **-Force** is specified.
 
 ## EXAMPLES
 
-### Example 1: Update a script from a saved ETP request body
+### Example 1: Rebuild the configuration from an existing script object
 
 ```powershell
-# Configure credentials and an ETP-enabled region before this example.
-$passphrase = Read-Host 'Action1 signing passphrase' -AsSecureString
-Set-Action1Sign -Action1KeyPath 'C:\Keys\Action1.key' -Passphrase $passphrase
-
+# Configure credentials and region first; configure Set-Action1Sign for ETP.
 $scriptId = Read-Host 'Script resource ID to update'
-$scriptConfiguration = Get-Content -LiteralPath '.\update-script-etp.json' -Raw |
-    ConvertFrom-Json
-$scriptConfiguration.configuration.description = 'Updated script description'
+$existing = Get-Action1Script -ScriptId $scriptId -ErrorAction Stop
+$sourceConfiguration = $existing
+if ($existing.PSObject.Properties.Name -contains 'configuration') {
+    $sourceConfiguration = $existing.configuration
+}
+$scriptConfiguration = New-Action1ScriptConfiguration -ExistingScript $existing `
+    -ScriptText $sourceConfiguration.script_text -Description 'Updated script description'
 Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $scriptConfiguration `
     -Force -ErrorAction Stop
 ```
 
-Loads an ETP request with nested `configuration`, retains its stored ID, edits
-the description, and submits the newly signed definition. Prior signatures in
-the file are replaced. This command updates the stored script definition.
+Works with or without ETP. ScriptText is mandatory even when ExistingScript is
+supplied; here it is copied from the response without modification. Name,
+parameters, platform, language, configuration identity, and organization scope
+are inherited. The builder changes only the requested description and excludes
+response metadata and stale signatures. ScriptId remains the resource ID used
+for the PATCH path; the ETP configuration ID is preserved separately.
 
-### Example 2: Update a script in a session without ETP
+### Example 2: Build a replacement body from scratch without ETP
 
 ```powershell
 # Use a session configured without ETP for this flat request body.
 $scriptId = Read-Host 'Script resource ID to update'
-$scriptConfiguration = @{
-    name = 'Report Windows host name'
-    description = 'Reports the computer name.'
-    reboot_exit_codes = ''
-    platform = 'Windows'
-    language = 'PowerShell'
-    builtin = 'no'
-    status = 'Published'
-    params = @()
-    file_name = ''
-    script_text = 'Write-Output $env:COMPUTERNAME'
-}
+$scriptParams = @(
+    New-Action1ScriptParam -Name 'Message' -Type String -DefaultValue 'Updated message'
+)
+$scriptConfiguration = New-Action1ScriptConfiguration -Name 'Report Windows message' `
+    -Description 'Writes the supplied message.' -Platform Windows -Language Powershell `
+    -ScriptText 'Write-Output $Message' -ScriptParams $scriptParams -Builtin no
 Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $scriptConfiguration -Confirm
 ```
 
-Sends the flat definition unchanged after confirmation, without signing it.
+Builds all request fields from arguments and template defaults, including the
+single-item parameter array, and sends the flat body after confirmation. The
+submission command does not merge this body with existing fields. For ETP, use
+Example 1 to preserve the existing configuration ID and scope, or provide the
+correct Id explicitly when building a complete replacement without ExistingScript.
 
 ### Example 3: Preview an update
 
@@ -133,7 +157,9 @@ Accept wildcard characters: False
 ### -ScriptConfiguration
 
 Specifies the PATCH body as a PowerShell object, such as a hashtable or an object
-returned by **ConvertFrom-Json**. A supplied value cannot be null or empty.
+returned by **ConvertFrom-Json** or **New-Action1ScriptConfiguration**. A supplied
+value cannot be null or empty. Use **New-Action1ScriptParam** to construct the
+parameter objects passed through the builder's ScriptParams argument.
 Although optional at parameter binding, a definition is required to send an
 update request. If omitted, the command reports an error without sending a
 request; **-WhatIf** can preview the operation without one.
@@ -229,6 +255,8 @@ After signing, any configuration edits require signing again before submission.
 
 ## RELATED LINKS
 
+[New-Action1ScriptConfiguration](New-Action1ScriptConfiguration.md)
+[New-Action1ScriptParam](New-Action1ScriptParam.md)
 [Get-Action1Script](Get-Action1Script.md)
 [Get-Action1Scripts](Get-Action1Scripts.md)
 [New-Action1Script](New-Action1Script.md)
