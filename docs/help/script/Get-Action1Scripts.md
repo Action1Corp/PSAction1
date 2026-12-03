@@ -15,18 +15,28 @@ Gets scripts from Action1.
 
 ### AllScripts (Default)
 ```
-Get-Action1Scripts [-Limit <Int32>] [<CommonParameters>]
+Get-Action1Scripts [-Limit <Int32>] [-Type <String>] [-Platform <String>] [<CommonParameters>]
 ```
 
 ### AsPage
 ```
-Get-Action1Scripts [-AsPages] [-Limit <Int32>] [<CommonParameters>]
+Get-Action1Scripts [-AsPages] [-Limit <Int32>] [-Type <String>] [-Platform <String>]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
 Gets script records by sending paginated GET requests to `/scripts/all`.
 This route does not require a default organization.
+
+Use **Type** to select built-in scripts (`Builtin`, sending `builtin=yes`) or
+custom scripts (`Custom`, sending `builtin=no`). When **Type** is omitted, the
+command does not add a `builtin` filter.
+
+Use **Platform** to filter scripts by `Windows`, `Mac`, or `Linux`, sending the
+selected value as the `platform` query parameter. When **Platform** is omitted,
+the command does not add a `platform` filter. Both filters can be combined with
+each other, **AsPages**, and **Limit**.
 
 By default, the command retrieves all API pages and returns individual script
 objects to the pipeline without changing their properties.
@@ -62,6 +72,31 @@ Get-Action1Scripts -AsPages -Limit 50
 ```
 
 Gets scripts as page envelope objects, requesting up to 50 records per API page.
+
+### Example 4: Get built-in scripts
+
+```powershell
+Get-Action1Scripts -Type Builtin
+```
+
+Gets built-in scripts by adding `builtin=yes` to the request query.
+
+### Example 5: Get scripts for Mac
+
+```powershell
+Get-Action1Scripts -Platform Mac
+```
+
+Gets scripts for Mac by adding `platform=Mac` without a `builtin` filter.
+
+### Example 6: Get custom Linux scripts as pages
+
+```powershell
+Get-Action1Scripts -Type Custom -Platform Linux -AsPages -Limit 50
+```
+
+Gets all matching pages with `builtin=no` and `platform=Linux`, requesting up
+to 50 scripts per page.
 
 ## PARAMETERS
 
@@ -103,6 +138,45 @@ Aliases:
 Required: False
 Position: Named
 Default value: 200
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Type
+
+Filters scripts by type. `Builtin` sends `builtin=yes`; `Custom` sends
+`builtin=no`. Omit this parameter to leave the `builtin` query parameter absent.
+Explicit null, empty, or unsupported values are rejected.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+Accepted values: Builtin, Custom
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Platform
+
+Filters scripts by platform. Accepted values are `Windows`, `Mac`, and `Linux`.
+The selected value is sent as the `platform` query parameter. Omit this
+parameter to leave that query parameter absent. Explicit null, empty, or
+unsupported values are rejected.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+Accepted values: Windows, Mac, Linux
+
+Required: False
+Position: Named
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

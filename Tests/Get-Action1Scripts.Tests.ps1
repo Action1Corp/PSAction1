@@ -54,6 +54,66 @@ InModuleScope PSAction1 {
             Assert-MockCalled Invoke-WebRequest -Times 0 -Exactly -Scope It
         }
 
+        It 'filters built-in scripts with builtin=yes' {
+            $null = Get-Action1Scripts -Type Builtin
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It `
+                -ParameterFilter {
+                    $Path -eq 'https://example.invalid/api/4.0/scripts/all' -and
+                    $AddArgs -eq 'builtin=yes&from=0&limit=200'
+                }
+        }
+
+        It 'filters custom scripts with builtin=no' {
+            $null = Get-Action1Scripts -Type Custom
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It `
+                -ParameterFilter { $AddArgs -eq 'builtin=no&from=0&limit=200' }
+        }
+
+        It 'filters each supported platform without adding a builtin filter' {
+            foreach ($platform in @('Windows', 'Mac', 'Linux')) {
+                $null = Get-Action1Scripts -Platform $platform
+            }
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It `
+                -ParameterFilter { $AddArgs -eq 'platform=Windows&from=0&limit=200' }
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It `
+                -ParameterFilter { $AddArgs -eq 'platform=Mac&from=0&limit=200' }
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It `
+                -ParameterFilter { $AddArgs -eq 'platform=Linux&from=0&limit=200' }
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 3 -Exactly -Scope It
+        }
+
+        It 'keeps both filters on every offset page with AsPages' {
+            $script:scriptsPage.total_items = '2'
+            $script:scriptsPage.limit = '1'
+            Mock Invoke-Action1ApiRequest {
+                if ($AddArgs -eq 'builtin=no&platform=Linux&from=0&limit=1') {
+                    return $script:scriptsPage
+                }
+                if ($AddArgs -eq 'builtin=no&platform=Linux&from=1&limit=1') {
+                    return [pscustomobject]@{
+                        items = @([pscustomobject]@{ id = 'second_script' })
+                        total_items = '2'; from = '1'; limit = '1'; next_page = ''
+                    }
+                }
+                throw "Unexpected page query: $AddArgs"
+            }
+            $output = @(Get-Action1Scripts -Type Custom -Platform Linux -AsPages -Limit 1)
+            $output.Count | Should Be 2
+            $output[0].PageNumber | Should Be 1
+            $output[1].Items[0].id | Should Be 'second_script'
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 2 -Exactly -Scope It
+        }
+
+        It 'rejects invalid filters before requesting data' {
+            { Get-Action1Scripts -Type 'Other' } | Should Throw
+            { Get-Action1Scripts -Type '' } | Should Throw
+            { Get-Action1Scripts -Type $null } | Should Throw
+            { Get-Action1Scripts -Platform 'Other' } | Should Throw
+            { Get-Action1Scripts -Platform '' } | Should Throw
+            { Get-Action1Scripts -Platform $null } | Should Throw
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
+        }
+
         It 'streams unchanged items from every page with a custom page size' {
             $script:scriptsPage.total_items = '2'
             $script:scriptsPage.limit = '1'

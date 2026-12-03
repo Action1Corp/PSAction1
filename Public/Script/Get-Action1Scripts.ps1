@@ -19,7 +19,15 @@ function Get-Action1Scripts {
                 -Maximum $Script:Action1_PagedGetRequestDefaultLimit `
                 -ParameterName 'Limit'
         })]
-        [int]$Limit = $Script:Action1_PagedGetRequestDefaultLimit
+        [int]$Limit = $Script:Action1_PagedGetRequestDefaultLimit,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateSet('Builtin', 'Custom')]
+        [string]$Type,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateSet('Windows', 'Mac', 'Linux')]
+        [string]$Platform
     )
 
     Write-Action1Debug 'Listing Action1 scripts.'
@@ -32,6 +40,24 @@ function Get-Action1Scripts {
         Path  = $path
         Label = 'Scripts'
         Limit = $Limit
+    }
+
+    if ($Type) {
+        $builtin = 'no'
+
+        if ($Type -eq 'Builtin') {
+            $builtin = 'yes'
+        }
+
+        $requestParams.AddArgs = Join-QueryString `
+            -QueryString $requestParams.AddArgs `
+            -Argument "builtin=$builtin"
+    }
+
+    if ($Platform) {
+        $requestParams.AddArgs = Join-QueryString `
+            -QueryString $requestParams.AddArgs `
+            -Argument "platform=$Platform"
     }
 
     if ($AsPages.IsPresent) {
