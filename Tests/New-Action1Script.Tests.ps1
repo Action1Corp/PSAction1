@@ -93,7 +93,7 @@ InModuleScope PSAction1 {
             $output.Count | Should Be 1
             [object]::ReferenceEquals($output[0], $scriptResponse) | Should Be $true
             $capturedScriptRequest.Method | Should Be POST
-            $capturedScriptRequest.Path | Should Be 'https://example.invalid/api/4.0/scripts/all/'
+            $capturedScriptRequest.Path | Should Be 'https://example.invalid/api/4.0/scripts/all'
             [object]::ReferenceEquals($capturedScriptRequest.Body, $scriptConfiguration) |
                 Should Be $true
             ConvertTo-Json $capturedScriptConfiguration -Depth 10 -Compress | Should Be $before
@@ -110,6 +110,26 @@ InModuleScope PSAction1 {
             Assert-MockCalled Invoke-WebRequest -Times 0 -Exactly -Scope It
         }
 
+        It 'uses the documented collection POST path for API <Version>' -TestCases @(
+            @{ Version = '3.0' }; @{ Version = '4.0' }
+        ) {
+            param($Version)
+            $script:Action1_BaseURI = "https://example.invalid/api/$Version"
+            # Model the observed 404 on the slash-suffixed route, with success only
+            # on the collection route declared by OpenAPI and Postman.
+            Mock Invoke-Action1ApiRequest {
+                if ($Path -cne "$script:Action1_BaseURI/scripts/all") {
+                    throw 'Synthetic HTTP 404: the Script collection route does not end in a slash.'
+                }
+                $script:scriptResponse
+            }
+            $output = New-Action1Script -ScriptConfiguration $scriptConfiguration -Force
+            $output.id | Should Be 'synthetic_script'
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It `
+                -ParameterFilter {
+                    $Method -eq 'POST' -and $Path -ceq "$script:Action1_BaseURI/scripts/all"
+                }
+        }
         It 'supports a JSON object and generates a missing configuration ID' {
             $scriptConfiguration.configuration.Remove('id')
             $definition = ConvertFrom-Json (ConvertTo-Json $scriptConfiguration -Depth 10)
@@ -125,7 +145,7 @@ InModuleScope PSAction1 {
             [object]::ReferenceEquals($capturedScriptRequest.Body, $scriptConfiguration) |
                 Should Be $true
             ConvertTo-Json $scriptConfiguration -Depth 10 -Compress | Should Be $before
-            $capturedScriptRequest.Path | Should Be 'https://example.invalid/api/3.0/scripts/all/'
+            $capturedScriptRequest.Path | Should Be 'https://example.invalid/api/3.0/scripts/all'
             Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Test-Action1Signature -Times 0 -Exactly -Scope It
         }

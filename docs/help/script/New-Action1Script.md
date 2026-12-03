@@ -20,7 +20,7 @@ New-Action1Script [-ScriptConfiguration] <Object> [-Force] [-WhatIf] [-Confirm] 
 ## DESCRIPTION
 
 Creates a script by sending the supplied definition as the body of a POST request
-to `/scripts/all/`. The command uses the configured module base URI and returns
+to `/scripts/all`. The command uses the configured module base URI and returns
 the API response without changing its properties. A default organization is not
 required for this route; script scope is supplied by the definition.
 
