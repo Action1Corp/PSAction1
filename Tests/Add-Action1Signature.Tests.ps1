@@ -180,6 +180,23 @@ InModuleScope PSAction1 {
             Assert-MockCalled New-Action1Signature -Times 0 -Exactly -Scope It
         }
 
+        It 'accepts all only for the exact shared-script configuration identity' {
+            $signatureBody.configuration.type = 'ScriptConfiguration'
+            $signatureBody.configuration.organization_id = 'all'
+            $body = Add-Action1Signature -InputObject $signatureBody
+            $body.signatures[0].object_reference.organization_id | Should Be 'all'
+            $capturedSignatureConfig.organization_id | Should Be 'all'
+            Test-Action1Signature -InputObject $body | Should Be $true
+            foreach ($invalid in @('ALL', ' all ', 'malformed', $null, 42)) {
+                $signatureBody.configuration.organization_id = $invalid
+                { Add-Action1Signature -InputObject $signatureBody } | Should Throw
+            }
+            $signatureBody.configuration.organization_id = 'all'
+            $signatureBody.configuration.type = 'AutomationScheduleConfiguration'
+            { Add-Action1Signature -InputObject $signatureBody } | Should Throw
+            Assert-MockCalled New-Action1Signature -Times 1 -Exactly -Scope It
+        }
+
         It 'rejects missing or invalid type and organization identity' {
             foreach ($invalid in @($null, '', ' ', 42, @{})) {
                 $signatureBody.configuration.type = $invalid
@@ -190,6 +207,59 @@ InModuleScope PSAction1 {
                 $signatureBody.configuration.organization_id = $invalid
                 { Add-Action1Signature -InputObject $signatureBody } | Should Throw
             }
+            Assert-MockCalled New-Action1Signature -Times 0 -Exactly -Scope It
+        }
+
+        It 'preserves string script IDs and uses all in the reference when organization is absent' {
+            foreach ($config in @(
+                @{ id = 'synthetic_script'; type = 'ScriptConfiguration'; name = 'Synthetic script' },
+                [pscustomobject]@{
+                    id = 'synthetic_script'; type = 'ScriptConfiguration'; name = 'Synthetic script'
+                }
+            )) {
+                $before = ConvertTo-Json $config -Compress
+                $body = Add-Action1Signature -InputObject @{ configuration = $config }
+                ConvertTo-Json $capturedSignatureConfig -Compress | Should Be $before
+                $body.configuration.id | Should Be 'synthetic_script'
+                $body.configuration.PSObject.Properties.Name -contains 'organization_id' |
+                    Should Be $false
+                $body.signatures[0].object_reference.id | Should Be 'synthetic_script'
+                $body.signatures[0].object_reference.organization_id | Should Be 'all'
+                Test-Action1Signature -InputObject $body | Should Be $true
+            }
+        }
+
+        It 'preserves a dedicated organization GUID for string script IDs' {
+            foreach ($config in @(
+                @{
+                    id = 'synthetic_script'; type = 'ScriptConfiguration'
+                    organization_id = '22222222-2222-2222-2222-222222222222'
+                },
+                [pscustomobject]@{
+                    id = 'synthetic_script'; type = 'ScriptConfiguration'
+                    organization_id = '22222222-2222-2222-2222-222222222222'
+                }
+            )) {
+                $before = ConvertTo-Json $config -Compress
+                $body = Add-Action1Signature -InputObject @{ configuration = $config }
+                ConvertTo-Json $capturedSignatureConfig -Compress | Should Be $before
+                $body.configuration.organization_id | Should Be $config.organization_id
+                $body.signatures[0].object_reference.organization_id |
+                    Should Be $config.organization_id
+                Test-Action1Signature -InputObject $body | Should Be $true
+            }
+        }
+
+        It 'rejects non-string script IDs and missing organization on other configuration types' {
+            $signatureBody.configuration.type = 'ScriptConfiguration'
+            foreach ($invalidId in @(123, @{}, @('value'))) {
+                $signatureBody.configuration.id = $invalidId
+                { Add-Action1Signature -InputObject $signatureBody } | Should Throw
+            }
+            $signatureBody.configuration.id = '11111111-1111-1111-1111-111111111111'
+            $signatureBody.configuration.type = 'AutomationScheduleConfiguration'
+            $signatureBody.configuration.PSObject.Properties.Remove('organization_id')
+            { Add-Action1Signature -InputObject $signatureBody } | Should Throw
             Assert-MockCalled New-Action1Signature -Times 0 -Exactly -Scope It
         }
 

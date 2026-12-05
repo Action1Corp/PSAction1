@@ -91,6 +91,32 @@ InModuleScope PSAction1 {
             }
         }
 
+        It 'accepts all for ScriptConfiguration organization identity and nonempty string script IDs' {
+            $signatureEntry.object_reference.type = 'ScriptConfiguration'
+            $signatureEntry.object_reference.organization_id = 'all'
+            Test-Action1Signature -InputObject $signatureRequest | Should Be $true
+            foreach ($invalid in @('ALL', ' all ', 'malformed', $null, 42)) {
+                $signatureEntry.object_reference.organization_id = $invalid
+                Test-Action1Signature -InputObject $signatureRequest | Should Be $false
+            }
+            $signatureEntry.object_reference.organization_id = 'all'
+            $signatureEntry.object_reference.id = 'synthetic_script'
+            Test-Action1Signature -InputObject $signatureRequest | Should Be $true
+            foreach ($invalid in @($null, '', ' ', 42, @('value'), @{})) {
+                $signatureEntry.object_reference.id = $invalid
+                Test-Action1Signature -InputObject $signatureRequest | Should Be $false
+            }
+            $signatureEntry.object_reference.id = '11111111-1111-1111-1111-111111111111'
+            $signatureEntry.object_reference.type = 'AutomationScheduleConfiguration'
+            Test-Action1Signature -InputObject $signatureRequest | Should Be $false
+        }
+
+        It 'accepts a dedicated script organization GUID with a non-GUID script ID' {
+            $signatureEntry.object_reference.type = 'ScriptConfiguration'
+            $signatureEntry.object_reference.id = 'synthetic_script'
+            Test-Action1Signature -InputObject $signatureRequest | Should Be $true
+        }
+
         It 'requires both reference GUID fields' {
             foreach ($name in @('id', 'organization_id')) {
                 $savedValue = $signatureEntry.object_reference[$name]

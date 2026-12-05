@@ -132,6 +132,7 @@ $Script:PSAction1ApprovedNounWords = @{}
     'Package'
     'Packages'
     'Page'
+    'Param'
     'Parameters'
     'Password'
     'Paged'
