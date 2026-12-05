@@ -6,11 +6,26 @@
 # (c) Action1 Corporation
 
 $script:Action1_Hosts = [ordered]@{
-    'NorthAmerica' = 'https://app.action1.com/api/3.0';
-    'NorthAmerica-2' = 'https://app.na-2.action1.com/api/3.0';
-    'NA-2' = 'https://app.na-2.action1.com/api/3.0';
-    'Europe' = 'https://app.eu.action1.com/api/3.0'; 
-    'Australia' = 'https://app.au.action1.com/api/3.0';
-    'UnitedKingdom' = 'https://app.uk.action1.com/api/3.0';
-    'UK' = 'https://app.uk.action1.com/api/3.0'
+    'NorthAmerica' = 'https://app.action1.com/api';
+    'NA' = 'https://app.action1.com/api';
+
+    'NorthAmerica2' = 'https://app.na-2.action1.com/api';
+    'NA2' = 'https://app.na-2.action1.com/api';
+    'NorthAmerica-2' = 'https://app.na-2.action1.com/api';
+    'NA-2' = 'https://app.na-2.action1.com/api';
+
+    'NorthAmerica3' = 'https://app.na-3.action1.com/api';
+    'NA3' = 'https://app.na-3.action1.com/api';
+
+    'Europe' = 'https://app.eu.action1.com/api';
+    'EU' = 'https://app.eu.action1.com/api';
+
+    'Europe2' = 'https://app.eu-2.action1.com/api';
+    'EU2' = 'https://app.eu-2.action1.com/api';
+
+    'Australia' = 'https://app.au.action1.com/api';
+    'AU' = 'https://app.au.action1.com/api';
+
+    'UnitedKingdom' = 'https://app.uk.action1.com/api';
+    'UK' = 'https://app.uk.action1.com/api'
 }

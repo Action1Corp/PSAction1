@@ -1,4 +1,4 @@
-﻿![_Company_Logo](https://www.action1.com/wp-content/uploads/2022/02/action1-logo.svg)
+![_Company_Logo](https://www.action1.com/wp-content/uploads/2022/02/action1-logo.svg)
 
 **Patch Management That Just Works**
 
@@ -304,14 +304,17 @@ Once you have followed the instructions to obtain an API key, you should have an
 
 ## Using this module
 
-The first step is to configure authentication. If required values are not provided in advance, the script will return an error indicating which values are missing.
-Alternatively, you can enable interactive mode by running:
+First run `Set-Action1Credentials`, then `Set-Action1Region`. Region selection
+uses the configured credentials to check whether ETP is enabled for your enterprise.
+If required values are not provided in advance, the script will return an error indicating which values are missing.
+After storing credentials, you can enable interactive mode to be prompted for
+a region or organization when needed:
 
 ```PowerShell
   Set-Action1Interactive $true
 ```
 
-This allows you to provide authentication details step by step.
+Store credentials before region selection even when interactive mode is enabled.
 
 - Authentication sessions have a timeout, which is handled automatically by  the module
 
@@ -322,22 +325,73 @@ This allows you to provide authentication details step by step.
 :stop_sign: **Important:**  _The values below are examples and DO NOT belong to a live instance. Replace them with your actual credentials._
 
 ```PowerShell
-PS C:\> Set-Action1Region NorthAmerica
+PS C:\> $apiKey = Read-Host 'Action1 API key (Client ID)'
 
-PS C:\> Set-Action1Credentials -APIKey api-key-example_e0983b7c-45e8-4c82-9f98-b63bdc4dcb33@action1.com -Secret 652b47a18e212e695e9fbfaa
+PS C:\> $secret = Read-Host 'Action1 API secret (Client Secret)' -AsSecureString
+
+PS C:\> Set-Action1Credentials -APIKey $apiKey -Secret $secret
+
+PS C:\> Set-Action1Region -Region NorthAmerica
 
 ```
 
-Supported regions are `NorthAmerica`, `NorthAmerica-2` (alias `NA-2`), `Europe`,
-`Australia`, and `UnitedKingdom` (alias `UK`). Region names are case-insensitive.
+`Set-Action1Credentials` requires a nonempty string API key. `Secret` is expected
+to be a nonempty `System.Security.SecureString`. Plaintext strings are accepted
+only temporarily for backward compatibility, and support for them will be removed
+soon. Passing a plaintext secret produces a warning. Convert existing string
+secrets before calling the command:
+
+```powershell
+$secret = ConvertTo-SecureString -String $secretText -AsPlainText -Force
+Set-Action1Credentials -APIKey $apiKeyText -Secret $secret
+```
+
+The module keeps the API key as a string and the secret as a SecureString for the
+current session. It obtains the secret's plaintext only to build an OAuth request. See
+[Set-Action1Credentials](docs/help/configuration/Set-Action1Credentials.md).
+
+OAuth request and response bodies and raw failure details are omitted from
+module diagnostics; HTTP verbose and debug output are also suppressed for these
+requests. This cannot guarantee exclusion from machine-level auditing, external
+tracing, or caller commands containing plaintext. The module leaves customer
+audit policies in place. See the command help for the logging limitations.
+
+Supported regions and aliases are listed below. Names are case-insensitive.
+Each region and its alias select the same regional API URL.
+
+| Region | Alias | Regional API URL |
+| --- | --- | --- |
+| NorthAmerica | NA | `https://app.action1.com/api` |
+| NorthAmerica2 | NA2 | `https://app.na-2.action1.com/api` |
+| NorthAmerica3 | NA3 | `https://app.na-3.action1.com/api` |
+| Europe | EU | `https://app.eu.action1.com/api` |
+| Europe2 | EU2 | `https://app.eu-2.action1.com/api` |
+| Australia | AU | `https://app.au.action1.com/api` |
+| UnitedKingdom | UK | `https://app.uk.action1.com/api` |
+
+Without `-ETP`, region selection starts with the default API version. If
+`Test-Action1ETP` returns true, it switches to the API version supporting ETP
+and checks ETP again. With `-ETP`, it starts with the API version supporting
+ETP and checks ETP there. If that check returns false, the command throws
+and restores the previous region configuration.
+
+```powershell
+# Run after Set-Action1Credentials to select the API version supporting ETP.
+Set-Action1Region -Region Europe -ETP
+```
+
+`Test-Action1ETP` also returns false when the enterprise lookup fails. Without
+`-ETP`, a false initial check leaves the default API version selected. With
+`-ETP`, a false check stops region selection.
+
+`NorthAmerica-2` and `NA-2` are temporary aliases for `NorthAmerica2` and `NA2`.
+They select the same endpoint and produce a warning to use the corresponding
+name without a dash.
+
+For example, `Set-Action1Region -Region EU2` selects the same endpoint as
+`Set-Action1Region -Region Europe2`.
 Invalid region names produce an error listing the supported names.
 
-For the United Kingdom region, use `Set-Action1Region -Region UK` or
-`Set-Action1Region -Region UnitedKingdom`. Both select
-`https://app.uk.action1.com/api/3.0`.
-
-Region endpoints, validation, and interactive region selection
-use the shared host lookup table in `Private/Configuration/Action1.Hosts.ps1`.
 See [Set-Action1Region](docs/help/configuration/Set-Action1Region.md) for details.
 
 Next, you should set an organization context.
@@ -391,7 +445,27 @@ The module provides  five main commands:
     - Initiates a data refresh.
 
 
+## Configuring signing
+
+`Set-Action1Sign` requires a nonempty `System.Security.SecureString` passphrase.
+If you already have the Action1 signing passphrase in a string variable named
+`$passphrase`, convert it before configuring signing:
+
+```powershell
+$securePassphrase = ConvertTo-SecureString -String $passphrase -AsPlainText -Force
+Set-Action1Sign -Action1KeyPath 'C:\Keys\Action1.key' -Passphrase $securePassphrase
+```
+
+`-AsPlainText -Force` supports this conversion in Windows PowerShell 5.1.
+To enter the passphrase interactively as a SecureString, use
+`$securePassphrase = Read-Host 'Action1 signing passphrase' -AsSecureString`.
+The key path and SecureString are kept only for the current module session.
+See [Set-Action1Sign](docs/help/configuration/Set-Action1Sign.md) for details.
+
 ## Querying endpoints
+
+In the sample output below, `<baseUri>` represents the value returned by
+`Get-Action1BaseUri`. Actual responses contain the full configured base URI.
 
 To retrieve endpoint data, use this command:
 
@@ -407,7 +481,7 @@ id                   : ef17c844-5b7c-4b32-9724-f2716b596639
 
 type                 : Endpoint
 
-self                 : https://app.action1.com/api/3.0/endpoints/managed/88c8b425-871e-4ff6-9afc-00df8592c6db/ef17c844-5b7c-4b32-9724-f2716b596639/general
+self                 : <baseUri>/endpoints/managed/88c8b425-871e-4ff6-9afc-00df8592c6db/ef17c844-5b7c-4b32-9724-f2716b596639/general
 
 status               : Connected
 
@@ -548,7 +622,7 @@ id             : Service_1696554367754
 
 type           : EndpointGroup
 
-self           : https://app.action1.com/api/3.0/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/Service_1696554367754
+self           : <baseUri>/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/Service_1696554367754
 
 name           : Service
 
@@ -558,7 +632,7 @@ include_filter :  {@{field_name=OS; field_value=Windows 10; mode=include}, @{fi
 
 exclude_filter : {}
 
-contents       : https://app.action1.com/api/3.0/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/Service_1696554367754/contents
+contents       : <baseUri>/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/Service_1696554367754/contents
 
 uptime_alerts  : @{offline_alerts_enabled=no; offline_alerts_delay=10; online_alerts_enabled=no; user_ids_for_notification=System.Object[]}
 
@@ -592,7 +666,7 @@ id             : Some_New_Name_1702095463270
 
 type           : EndpointGroup
 
-self           : https://app.action1.com/api/3.0/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/Some_New_Name_1702095463270
+self           : <baseUri>/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/Some_New_Name_1702095463270
 
 name           : Some New Name
 
@@ -602,7 +676,7 @@ include_filter :  {@{field_name=OS; field_value=Windows 10; mode=include}, @{fi
 
 exclude_filter : {}
 
-contents       : https://app.action1.com/api/3.0/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/Some_New_Name_1702095463270/contents
+contents       : <baseUri>/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/Some_New_Name_1702095463270/contents
 
 ```
 
@@ -624,7 +698,7 @@ id             : Some_New_Name_1702095463270
 
 type           : EndpointGroup
 
-self           : https://app.action1.com/api/3.0/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/Some_New_Name_1702100718378
+self           : <baseUri>/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/Some_New_Name_1702100718378
 
 name           : Some Other Name
 
@@ -634,7 +708,7 @@ include_filter : {@{field_name=OS; field_value=Windows 10; mode=include}}
 
 exclude_filter : {}
 
-contents       : https://app.action1.com/api/3.0/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/Some_New_Name_1702100718378/contents
+contents       : <baseUri>/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/Some_New_Name_1702100718378/contents
 
 ```
 
@@ -673,7 +747,7 @@ id             : MyNewGroup_1702147189271
 
 type           : EndpointGroup
 
-self           : https://app.action1.com/api/3.0/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/MyNewGroup_1702147189271
+self           : <baseUri>/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/MyNewGroup_1702147189271
 
 name           : MyNewGroup
 
@@ -683,7 +757,7 @@ include_filter : {@{field_value=A1DEV; field_name=name; mode=include}}
 
 exclude_filter : {}
 
-contents       : https://app.action1.com/api/3.0/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/MyNewGroup_1702147189271/contents
+contents       : <baseUri>/endpoints/groups/88c8b425-871e-4ff6-9afc-00df8592c6db/MyNewGroup_1702147189271/contents
 
 ```
 
@@ -883,25 +957,25 @@ You can also retrieve report data using PSAction1. Reports can be returned as ob
 
 PS C:\> Get-Action1 ReportData -Id 'installed_software_1635264799139'
 
-id              : ZDesigner%2520Windows%2520Printer%2520Driver%2520Version                                                                                                                                        type            : ReportRow                                                                                                                                                                                       self            : https://app.action1.com/api/3.0/reportdata/df137c59-f12a-03c6-7b7e-63701cb6eba3/installed_software_1635264799139/data/ZDesigner%2520Windows%2520Printer%2520Driver%2520Version
+id              : ZDesigner%2520Windows%2520Printer%2520Driver%2520Version                                                                                                                                        type            : ReportRow                                                                                                                                                                                       self            : <baseUri>/reportdata/df137c59-f12a-03c6-7b7e-63701cb6eba3/installed_software_1635264799139/data/ZDesigner%2520Windows%2520Printer%2520Driver%2520Version
 
 fields          : @{Name=ZDesigner Windows Printer Driver Version; Details=2}
 
 drilldown_field : Details
 
-drilldown       : https://app.action1.com/api/3.0/reportdata/df137c59-f12a-03c6-7b7e-63701cb6eba3/installed_software_1635264799139/data/ZDesigner%2520Windows%2520Printer%2520Driver%2520Version/drilldown
+drilldown       : <baseUri>/reportdata/df137c59-f12a-03c6-7b7e-63701cb6eba3/installed_software_1635264799139/data/ZDesigner%2520Windows%2520Printer%2520Driver%2520Version/drilldown
 
 id              : Zebra%2520Font%2520Downloader
 
 type            : ReportRow
 
-self            : https://app.action1.com/api/3.0/reportdata/df137c59-f12a-03c6-7b7e-63701cb6eba3/installed_software_1635264799139/data/Zebra%2520Font%2520Downloader
+self            : <baseUri>/reportdata/df137c59-f12a-03c6-7b7e-63701cb6eba3/installed_software_1635264799139/data/Zebra%2520Font%2520Downloader
 
 fields          : @{Name=Zebra Font Downloader; Details=1}
 
 drilldown_field : Details
 
-drilldown       : https://app.action1.com/api/3.0/reportdata/df137c59-f12a-03c6-7b7e-63701cb6eba3/installed_software_1635264799139/data/Zebra%2520Font%2520Downloader/drilldown
+drilldown       : <baseUri>/reportdata/df137c59-f12a-03c6-7b7e-63701cb6eba3/installed_software_1635264799139/data/Zebra%2520Font%2520Downloader/drilldown
 
 ```
 
@@ -945,7 +1019,8 @@ You can use the PSAction1 authentication mechanism to run custom API requests  a
 
 ```PowerShell
 
-PS C:\> Get-Action1 RawURI -URI https://app.action1.com/api/3.0/policies/schedules/88c8b425-871e-4ff6-9afc-00df8592c6db/PolicyStore_Do_this_thing_1699034505782
+PS C:\> $baseUri = Get-Action1BaseUri
+PS C:\> Get-Action1 RawURI -URI "$baseUri/policies/schedules/88c8b425-871e-4ff6-9afc-00df8592c6db/PolicyStore_Do_this_thing_1699034505782"
 
 ```
 

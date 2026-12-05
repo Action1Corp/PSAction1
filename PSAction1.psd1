@@ -76,7 +76,9 @@
     # Functions to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no functions to export.
     FunctionsToExport = @(
         # Configuration
+        'Get-Action1BaseUri'
         'Set-Action1Credentials'
+        'Set-Action1Sign'
         'Set-Action1DefaultOrg'
         'Get-Action1DefaultOrgId'
         'Get-Action1DefaultOrgName'
@@ -84,6 +86,7 @@
         'Get-Action1Region'
         'Set-Action1Debug'
         'Get-Action1Debug'
+        'Test-Action1ETP'
 
         # Enterprise
         'Get-Action1Enterprise'
@@ -129,6 +132,34 @@
         'Remove-Action1EndpointGroupMembers'
         'Export-Action1EndpointGroupsJson'
         'Export-Action1EndpointGroupMembersJson'
+
+        # Script
+        'Get-Action1Scripts'
+        'Get-Action1Script'
+        'New-Action1Script'
+        'New-Action1ScriptConfiguration'
+        'New-Action1ScriptParam'
+        'Update-Action1Script'
+        'Remove-Action1Script'
+
+        # Automation
+        'Get-Action1AutomationInstances'
+        'Get-Action1AutomationInstance'
+        'Get-Action1AutomationInstanceEndpoints'
+        'Get-Action1AutomationInstanceEndpointDetails'
+        'Start-Action1Automation'
+        'Stop-Action1Automation'
+        'Get-Action1AutomationSchedule'
+        'Get-Action1AutomationSchedules'
+        'Get-Action1AutomationDeploymentStatuses'
+        'New-Action1AutomationDefinition'
+        'New-Action1AutomationAction'
+        'New-Action1AutomationActionFilter'
+        'New-Action1AutomationTarget'
+        'New-Action1AutomationScheduleDefinition'
+        'New-Action1AutomationSchedule'
+        'Update-Action1AutomationSchedule'
+        'Remove-Action1AutomationSchedule'
 
         # Vulnerability
         'Get-Action1Vulnerabilities'

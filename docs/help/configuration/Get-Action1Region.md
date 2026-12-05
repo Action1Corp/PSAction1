@@ -25,6 +25,13 @@ The value is stored only for the duration of the current PowerShell session.
 
 If the region name is not available but the module has a configured API base URI, the command tries to resolve the region name from the module's internal host lookup table.
 
+The URI fallback ignores version suffixes supported by the module for the standard
+and ETP APIs, including an optional trailing slash. Unrecognized version suffixes
+do not resolve a region. The result remains a region name regardless of the
+selected API version.
+
+Examples that set a region assume `Set-Action1Credentials` has already been called.
+
 ## EXAMPLES
 
 ### Example 1: Get the configured Action1 region
@@ -55,6 +62,18 @@ UK
 
 Returns the supplied alias. Setting `UnitedKingdom` instead returns `UnitedKingdom`;
 both names select the same UK API endpoint.
+
+### Example 4: Preserve the Europe2 alias
+
+```powershell
+PS C:\> Set-Action1Region -Region EU2
+PS C:\> Get-Action1Region
+EU2
+```
+
+Returns the supplied alias. Setting `Europe2` instead returns `Europe2`;
+both names select the regional URL `https://app.eu-2.action1.com/api` with the
+API version determined by `Set-Action1Region` and its ETP checks.
 
 ## PARAMETERS
 
