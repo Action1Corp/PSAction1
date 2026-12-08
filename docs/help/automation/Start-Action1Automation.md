@@ -14,7 +14,7 @@ Starts an automation in the current Action1 organization.
 ## SYNTAX
 
 ```
-Start-Action1Automation [-AutomationDefinition] <Object> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Start-Action1Automation [-AutomationConfiguration] <Object> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -23,11 +23,11 @@ Starts an automation by sending a POST request to
 `/automations/instances/{orgId}` using the module default organization configured
 by **Set-Action1DefaultOrg**.
 
-Supply **AutomationDefinition** as a PowerShell object containing the request
+Supply **AutomationConfiguration** as a PowerShell object containing the request
 definition expected by the configured API version. Without ETP, `name`, `actions`,
 `retry_minutes`, and `endpoints` are at the root. The API version supporting ETP
 uses `configuration` and root-level `endpoints` and signatures. Build the unsigned
-object with **New-Action1AutomationDefinition**. For ETP, the command signs `configuration`
+object with **New-Action1AutomationConfiguration**. For ETP, the command signs `configuration`
 using the session credentials set by **Set-Action1Sign** and validates the attached
 signatures before submission. To use a JSON string or file, first convert it to
 an object with **ConvertFrom-Json**.
@@ -48,7 +48,7 @@ request. Use **-Force** to suppress confirmation prompts while still honoring
 **-WhatIf**.
 
 Build from scratch by resolving real endpoint/group IDs and constructing a
-filter, action, target, and **New-Action1AutomationDefinition**. Build from an
+filter, action, target, and **New-Action1AutomationConfiguration**. Build from an
 existing object by reading one instance and passing it to that builder through
 ExistingAutomation. Supply missing action/target collections explicitly and
 choose a new configuration GUID and start time for the separate execution.
@@ -76,7 +76,7 @@ in these examples remain `DISABLED`.
 ```powershell
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationTarget -Id $endpoints[0].id -Type Endpoint
+$target = New-Action1AutomationEndpoints -Id $endpoints[0].id -Type Endpoint
 
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
@@ -88,7 +88,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
     }
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationDefinition -Name $runName `
+$definition = New-Action1AutomationConfiguration -Name $runName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
@@ -99,7 +99,7 @@ $beforeIds = @(
     @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
         Select-Object -ExpandProperty id -Unique
 )
-$startResponse = Start-Action1Automation -AutomationDefinition $definition `
+$startResponse = Start-Action1Automation -AutomationConfiguration $definition `
     -Force -ErrorAction Stop
 
 $created = $null
@@ -144,7 +144,7 @@ $source = Get-Action1AutomationInstance `
     -AutomationInstanceId $instances[0].id -ErrorAction Stop
 
 $runName = 'Documentation cloned run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationDefinition -ExistingAutomation $source `
+$definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
     -Name $runName -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
@@ -156,7 +156,7 @@ $beforeIds = @(
     @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
         Select-Object -ExpandProperty id -Unique
 )
-$startResponse = Start-Action1Automation -AutomationDefinition $definition `
+$startResponse = Start-Action1Automation -AutomationConfiguration $definition `
     -Force -ErrorAction Stop
 
 $created = $null
@@ -191,12 +191,12 @@ When the source has complete usable collections, Actions and Endpoints can be om
 ### Example 3: Load a saved definition, rebuild it, and preview submission
 
 ```powershell
-$saved = Get-Content -LiteralPath '.\AutomationDefinition.json' -Raw | ConvertFrom-Json
-$definition = New-Action1AutomationDefinition -ExistingAutomation $saved `
+$saved = Get-Content -LiteralPath '.\AutomationConfiguration.json' -Raw | ConvertFrom-Json
+$definition = New-Action1AutomationConfiguration -ExistingAutomation $saved `
     -Name ('Preview run ' + [guid]::NewGuid().ToString('N')) `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
     -StartTime ([DateTimeOffset]::UtcNow)
-Start-Action1Automation -AutomationDefinition $definition -Force -WhatIf
+Start-Action1Automation -AutomationConfiguration $definition -Force -WhatIf
 ```
 
 The file must contain a complete definition for the configured organization.
@@ -205,7 +205,7 @@ including when Force is present; it does not skip the earlier file read or build
 
 ## PARAMETERS
 
-### -AutomationDefinition
+### -AutomationConfiguration
 
 Specifies the automation definition to start as a PowerShell object, such as a
 hashtable or an object returned by **ConvertFrom-Json**. The value must not be
@@ -222,7 +222,7 @@ the API version supporting ETP.
 ```yaml
 Type: Object
 Parameter Sets: (All)
-Aliases:
+Aliases: AutomationDefinition
 
 Required: True
 Position: 0
@@ -290,7 +290,7 @@ You cannot pipe input to this command.
 
 ## OUTPUTS
 
-### System.Object
+### System.Management.Automation.PSCustomObject
 
 Returns the Action1 API submission response without changing its properties.
 The response shape depends on the service. Use the completed/active list
@@ -307,14 +307,14 @@ The command reports an error if the request helper returns a null response.
 ## RELATED LINKS
 
 [Get-Action1AutomationInstances](Get-Action1AutomationInstances.md)
-[New-Action1AutomationDefinition](New-Action1AutomationDefinition.md)
+[New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
 [Get-Action1AutomationInstance](Get-Action1AutomationInstance.md)
-[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
+[New-Action1Automation](New-Action1Automation.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
 [Set-Action1Sign](../configuration/Set-Action1Sign.md)
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
-[New-Action1AutomationTarget](New-Action1AutomationTarget.md)
+[New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
 [Stop-Action1Automation](Stop-Action1Automation.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)

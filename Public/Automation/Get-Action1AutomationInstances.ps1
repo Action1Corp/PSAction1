@@ -7,6 +7,7 @@
 
 function Get-Action1AutomationInstances {
     [CmdletBinding(DefaultParameterSetName = 'AllAutomationInstances')]
+    [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $false, ParameterSetName = 'AsPage')]
         [Alias('AsPage')]

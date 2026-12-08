@@ -7,6 +7,7 @@
 
 function Get-Action1AutomationInstanceEndpointDetails {
     [CmdletBinding(DefaultParameterSetName = 'AllDetails')]
+    [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true, Position = 0)]
         [ValidateNotNullOrEmpty()]

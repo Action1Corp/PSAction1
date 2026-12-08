@@ -7,6 +7,7 @@
 
 function Get-Action1AutomationInstanceEndpoints {
     [CmdletBinding(DefaultParameterSetName = 'AllEndpoints')]
+    [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true, Position = 0)]
         [ValidateNotNullOrEmpty()]

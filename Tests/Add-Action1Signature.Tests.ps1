@@ -286,7 +286,7 @@ InModuleScope PSAction1 {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             $action = New-Action1AutomationAction -Name 'Synthetic action' `
                 -TemplateId custom -Parameters @{ value = 42 }
-            $target = New-Action1AutomationTarget -Id ALL -Type EndpointGroup
+            $target = New-Action1AutomationEndpoints -Id ALL -Type EndpointGroup
             $builderParams = @{
                 Name = 'Synthetic automation'
                 Actions = @($action)
@@ -294,8 +294,8 @@ InModuleScope PSAction1 {
                 RetryMinutes = 10
                 OrganizationId = $signatureConfig.organization_id
             }
-            $runNow = New-Action1AutomationDefinition @builderParams
-            $schedule = New-Action1AutomationScheduleDefinition @builderParams `
+            $runNow = New-Action1AutomationConfiguration @builderParams
+            $schedule = New-Action1AutomationConfiguration @builderParams `
                 -Settings 'DISABLED' -SettingsTimezone UTC
             foreach ($definition in @($runNow, $schedule)) {
                 $body = Add-Action1Signature -InputObject $definition

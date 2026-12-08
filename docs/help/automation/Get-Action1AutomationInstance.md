@@ -75,7 +75,7 @@ You cannot pipe input to this command.
 
 ## OUTPUTS
 
-### System.Object
+### System.Management.Automation.PSCustomObject
 
 Returns the automation instance object returned by Action1.
 

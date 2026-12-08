@@ -5,7 +5,7 @@ online version:
 schema: 2.0.0
 ---
 
-# Update-Action1AutomationSchedule
+# Update-Action1Automation
 
 ## SYNOPSIS
 
@@ -14,7 +14,7 @@ Updates an automation schedule in the current Action1 organization.
 ## SYNTAX
 
 ```
-Update-Action1AutomationSchedule [-AutomationInstanceId] <String> [[-AutomationScheduleDefinition] <Object>]
+Update-Action1Automation [-AutomationInstanceId] <String> [[-AutomationConfiguration] <Object>]
  [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -26,11 +26,11 @@ organization configured by **Set-Action1DefaultOrg**. The
 **AutomationInstanceId** parameter supplies the `{automationId}` path segment
 and identifies the schedule to update.
 
-Supply **AutomationScheduleDefinition** as a PowerShell object containing the
+Supply **AutomationConfiguration** as a PowerShell object containing the
 request definition expected by the configured API version. Without ETP, the
 definition is flat. The API version supporting ETP uses nested `configuration`
 and root-level `endpoints` and
-signatures. **New-Action1AutomationScheduleDefinition -ExistingSchedule** can
+signatures. **New-Action1AutomationConfiguration -ExistingSchedule** can
 copy a complete schedule and apply explicit overrides to build the unsigned
 update body. For ETP, the command signs `configuration` using the session
 credentials set by **Set-Action1Sign** and validates the attached signatures
@@ -60,9 +60,9 @@ Keep `configuration.id` for the signed body and the schedule resource ID for
 AutomationInstanceId in the request path; use the corresponding list/detail
 getters to obtain both rather than treating an instance execution ID as either.
 
-Verify changes with both **Get-Action1AutomationSchedules** and
-**Get-Action1AutomationSchedule**, allowing bounded read-after-write delay.
-The complete create/update/remove examples are in **New-Action1AutomationSchedule**.
+Verify changes with both **Get-Action1Automations** and
+**Get-Action1Automation**, allowing bounded read-after-write delay.
+The complete create/update/remove examples are in **New-Action1Automation**.
 This command updates a schedule definition, not an already running instance.
 
 The examples use an authenticated session configured for ETP,
@@ -80,25 +80,25 @@ in these examples remain `DISABLED`.
 ```powershell
 # Supply the resource ID of a test schedule you intend to update.
 $scheduleId = Read-Host 'Test schedule resource ID'
-$details = Get-Action1AutomationSchedule -AutomationInstanceId $scheduleId -ErrorAction Stop
+$details = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction Stop
 if ($null -eq $details) { throw 'The selected schedule was not returned.' }
 $scheduleName = $details.configuration.name
 $configurationId = [string]$details.configuration.id
 
 # Inherit the stored identity and collections; override only these scalar fields.
-$updateDefinition = New-Action1AutomationScheduleDefinition -ExistingSchedule $details `
+$updateDefinition = New-Action1AutomationConfiguration -ExistingSchedule $details `
     -Name "$scheduleName Updated" -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC
 
-$updateResponse = Update-Action1AutomationSchedule -AutomationInstanceId $scheduleId `
-    -AutomationScheduleDefinition $updateDefinition -Force -ErrorAction Stop
+$updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
+    -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop
 
 $verified = $false
 for ($attempt = 1; $attempt -le 6; $attempt++) {
-    $schedules = @(Get-Action1AutomationSchedules -ErrorAction Stop)
+    $schedules = @(Get-Action1Automations -ErrorAction Stop)
     $listed = @($schedules | Where-Object {
         $_.id -eq $scheduleId -and $_.configuration.name -ceq "$scheduleName Updated"
     })
-    $updated = Get-Action1AutomationSchedule `
+    $updated = Get-Action1Automation `
         -AutomationInstanceId $scheduleId -ErrorAction Stop
     if ($listed.Count -eq 1 -and $null -ne $updated -and
         $updated.configuration.id -eq $configurationId -and
@@ -117,7 +117,7 @@ if (-not $verified) { throw 'Updated schedule fields did not read back before th
 Reads the full object, rebuilds the unsigned definition with scalar overrides,
 and submits PATCH. Actions, targets, and configuration identity are inherited.
 The schedule stays disabled. Bounded list and detail reads verify the update.
-The complete **New-Action1AutomationSchedule** examples create a disposable schedule
+The complete **New-Action1Automation** examples create a disposable schedule
 first and remove it afterward.
 
 ### Example 2: Replace the definition using builders from scratch
@@ -125,7 +125,7 @@ first and remove it afterward.
 ```powershell
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationTarget -Id $endpoints[0].id -Type Endpoint
+$target = New-Action1AutomationEndpoints -Id $endpoints[0].id -Type Endpoint
 
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
@@ -138,27 +138,27 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 
 # Supply the resource ID of the test schedule whose full definition will be replaced.
 $scheduleId = Read-Host 'Test schedule resource ID'
-$details = Get-Action1AutomationSchedule -AutomationInstanceId $scheduleId -ErrorAction Stop
+$details = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction Stop
 if ($null -eq $details) { throw 'The selected schedule was not returned.' }
 $scheduleName = $details.configuration.name
 $configurationId = [string]$details.configuration.id
 
 # Rebuild the whole body with Create parameters; retain the stored configuration identity.
-$updateDefinition = New-Action1AutomationScheduleDefinition `
+$updateDefinition = New-Action1AutomationConfiguration `
     -Name "$scheduleName Updated" -Actions @($action) -Endpoints @($target) `
     -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC `
     -OrganizationId (Get-Action1DefaultOrgId) -ConfigurationId $configurationId
 
-$updateResponse = Update-Action1AutomationSchedule -AutomationInstanceId $scheduleId `
-    -AutomationScheduleDefinition $updateDefinition -Force -ErrorAction Stop
+$updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
+    -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop
 
 $verified = $false
 for ($attempt = 1; $attempt -le 6; $attempt++) {
-    $schedules = @(Get-Action1AutomationSchedules -ErrorAction Stop)
+    $schedules = @(Get-Action1Automations -ErrorAction Stop)
     $listed = @($schedules | Where-Object {
         $_.id -eq $scheduleId -and $_.configuration.name -ceq "$scheduleName Updated"
     })
-    $updated = Get-Action1AutomationSchedule `
+    $updated = Get-Action1Automation `
         -AutomationInstanceId $scheduleId -ErrorAction Stop
     if ($listed.Count -eq 1 -and $null -ne $updated -and
         $updated.configuration.id -eq $configurationId -and
@@ -182,15 +182,15 @@ flow are not inherited from the selected schedule.
 ### Example 3: Rebuild a saved schedule definition and preview an update
 
 ```powershell
-$saved = Get-Content -LiteralPath '.\AutomationScheduleDefinition.json' -Raw | ConvertFrom-Json
+$saved = Get-Content -LiteralPath '.\AutomationConfiguration.json' -Raw | ConvertFrom-Json
 $scheduleId = Read-Host 'Test schedule resource ID'
-$current = Get-Action1AutomationSchedule -AutomationInstanceId $scheduleId -ErrorAction Stop
+$current = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction Stop
 if ($null -eq $current) { throw 'The selected schedule was not returned.' }
-$updateDefinition = New-Action1AutomationScheduleDefinition -ExistingSchedule $saved `
+$updateDefinition = New-Action1AutomationConfiguration -ExistingSchedule $saved `
     -ConfigurationId $current.configuration.id -OrganizationId (Get-Action1DefaultOrgId) `
     -Settings DISABLED -SettingsTimezone UTC
-Update-Action1AutomationSchedule -AutomationInstanceId $scheduleId `
-    -AutomationScheduleDefinition $updateDefinition -Force -WhatIf
+Update-Action1Automation -AutomationInstanceId $scheduleId `
+    -AutomationConfiguration $updateDefinition -Force -WhatIf
 ```
 
 Uses the stored resource identity and the saved definition content. WhatIf skips
@@ -216,7 +216,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -AutomationScheduleDefinition
+### -AutomationConfiguration
 
 Specifies the automation schedule definition as a PowerShell object, such as a
 hashtable or an object returned by **ConvertFrom-Json**. The supplied value must
@@ -234,7 +234,7 @@ prior signatures automatically.
 ```yaml
 Type: Object
 Parameter Sets: (All)
-Aliases:
+Aliases: AutomationScheduleDefinition
 
 Required: False
 Position: 1
@@ -302,7 +302,7 @@ You cannot pipe input to this command.
 
 ## OUTPUTS
 
-### System.Object
+### System.Management.Automation.PSCustomObject
 
 Returns the Action1 API response for the updated automation schedule without
 changing its properties.
@@ -316,15 +316,15 @@ The command reports an error if the request helper returns a null response.
 
 ## RELATED LINKS
 
-[New-Action1AutomationScheduleDefinition](New-Action1AutomationScheduleDefinition.md)
-[Get-Action1AutomationSchedules](Get-Action1AutomationSchedules.md)
-[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
+[New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
+[Get-Action1Automations](Get-Action1Automations.md)
+[New-Action1Automation](New-Action1Automation.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
 [Set-Action1Sign](../configuration/Set-Action1Sign.md)
-[Get-Action1AutomationSchedule](Get-Action1AutomationSchedule.md)
+[Get-Action1Automation](Get-Action1Automation.md)
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
-[New-Action1AutomationTarget](New-Action1AutomationTarget.md)
-[Remove-Action1AutomationSchedule](Remove-Action1AutomationSchedule.md)
+[New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
+[Remove-Action1Automation](Remove-Action1Automation.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)

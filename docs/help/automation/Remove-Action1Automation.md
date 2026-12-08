@@ -5,7 +5,7 @@ online version:
 schema: 2.0.0
 ---
 
-# Remove-Action1AutomationSchedule
+# Remove-Action1Automation
 
 ## SYNOPSIS
 
@@ -14,7 +14,7 @@ Deletes an automation schedule in the current Action1 organization.
 ## SYNTAX
 
 ```
-Remove-Action1AutomationSchedule [-AutomationInstanceId] <String> [-Force] [-WhatIf] [-Confirm]
+Remove-Action1Automation [-AutomationInstanceId] <String> [-Force] [-WhatIf] [-Confirm]
  [<CommonParameters>]
 ```
 
@@ -37,7 +37,7 @@ still honors **-WhatIf**.
 ### Example 1: Delete an automation schedule
 
 ```powershell
-Remove-Action1AutomationSchedule `
+Remove-Action1Automation `
     -AutomationInstanceId '11111111-1111-1111-1111-111111111111'
 ```
 
@@ -47,7 +47,7 @@ organization if confirmed.
 ### Example 2: Delete an automation schedule without prompting
 
 ```powershell
-Remove-Action1AutomationSchedule `
+Remove-Action1Automation `
     -AutomationInstanceId '11111111-1111-1111-1111-111111111111' `
     -Force
 ```
@@ -57,7 +57,7 @@ Deletes the specified schedule without prompting for confirmation.
 ### Example 3: Preview an automation schedule deletion
 
 ```powershell
-Remove-Action1AutomationSchedule `
+Remove-Action1Automation `
     -AutomationInstanceId '11111111-1111-1111-1111-111111111111' `
     -Force `
     -WhatIf
@@ -165,7 +165,7 @@ result can be returned.
 
 ## RELATED LINKS
 
-[Get-Action1AutomationSchedules](Get-Action1AutomationSchedules.md)
-[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
-[Update-Action1AutomationSchedule](Update-Action1AutomationSchedule.md)
+[Get-Action1Automations](Get-Action1Automations.md)
+[New-Action1Automation](New-Action1Automation.md)
+[Update-Action1Automation](Update-Action1Automation.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)

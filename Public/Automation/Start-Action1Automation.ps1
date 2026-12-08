@@ -7,10 +7,12 @@
 
 function Start-Action1Automation {
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+    [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true)]
+        [Alias('AutomationDefinition')]
         [ValidateNotNullOrEmpty()]
-        [object]$AutomationDefinition,
+        [object]$AutomationConfiguration,
 
         [switch]$Force
     )
@@ -26,12 +28,12 @@ function Start-Action1Automation {
         return
     }
 
-    $requestBody = $AutomationDefinition
+    $requestBody = $AutomationConfiguration
     $apiVersion = Get-Action1ApiVersion
     if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
         $requestBody = Add-Action1Signature -InputObject $requestBody -ErrorAction Stop
         if ($null -eq $requestBody -or -not (Test-Action1Signature -InputObject $requestBody)) {
-            Write-Error 'The signed automation definition has invalid or missing signatures.'
+            Write-Error 'The signed automation configuration has invalid or missing signatures.'
             return
         }
     }

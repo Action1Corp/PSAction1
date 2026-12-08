@@ -28,7 +28,7 @@ The command prompts for confirmation before stopping the automation instance.
 Use **-WhatIf** to preview the operation without sending the POST request. Use
 **-Force** to suppress confirmation prompts while still honoring **-WhatIf**.
 
-A definition built from scratch with **New-Action1AutomationDefinition**, or
+A definition built from scratch with **New-Action1AutomationConfiguration**, or
 rebuilt with its ExistingAutomation parameter, follows the same lifecycle:
 **Start-Action1Automation** -> find the fresh instance in completed/active lists ->
 **Get-Action1AutomationInstance** -> this command. Stop accepts the discovered
@@ -37,8 +37,8 @@ resource ID. It sends no body and does not sign a configuration.
 
 Stopping requests that execution stop. It does not undo completed endpoint
 actions, delete the instance from history, or delete/disable a schedule. Use
-**Update-Action1AutomationSchedule** to change a schedule definition and
-**Remove-Action1AutomationSchedule** to remove a schedule resource.
+**Update-Action1Automation** to change a schedule definition and
+**Remove-Action1Automation** to remove a schedule resource.
 
 The examples use an authenticated session configured for ETP,
 a default test organization, and signing credentials configured through
@@ -76,7 +76,7 @@ $beforeIds = @(
     @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
         Select-Object -ExpandProperty id -Unique
 )
-$startResponse = Start-Action1Automation -AutomationDefinition $definition `
+$startResponse = Start-Action1Automation -AutomationConfiguration $definition `
     -Force -ErrorAction Stop
 
 $created = $null
@@ -104,7 +104,7 @@ $stopResponse = Stop-Action1Automation -AutomationInstanceId $instanceId `
 ```
 
 First build `$definition` and its generated `$runName` using Example 1 or 2 of
-**New-Action1AutomationDefinition**. This continuation is the same for both builder
+**New-Action1AutomationConfiguration**. This continuation is the same for both builder
 paths: capture the baseline, start, discover the fresh instance ID, read it, and stop.
 The combined list includes quickly completed executions. Stopping cannot undo actions
 that have already completed; the instance remains available in execution history.
@@ -198,7 +198,7 @@ You cannot pipe input to this command.
 
 ## OUTPUTS
 
-### System.Object
+### System.Management.Automation.PSCustomObject
 
 Returns the Action1 API response unchanged. The expected success response
 contains `id` (`"0"`), `type` (`"Success"`), `status` (`200`),
@@ -217,6 +217,6 @@ The command reports an error if the request helper returns a null response.
 [Get-Action1AutomationInstances](Get-Action1AutomationInstances.md)
 [Get-Action1AutomationInstance](Get-Action1AutomationInstance.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
-[New-Action1AutomationDefinition](New-Action1AutomationDefinition.md)
-[Update-Action1AutomationSchedule](Update-Action1AutomationSchedule.md)
-[Remove-Action1AutomationSchedule](Remove-Action1AutomationSchedule.md)
+[New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
+[Update-Action1Automation](Update-Action1Automation.md)
+[Remove-Action1Automation](Remove-Action1Automation.md)

@@ -5,8 +5,9 @@
 # Review and test before production deployment
 # (c) Action1 Corporation
 
-function Get-Action1AutomationSchedules {
+function Get-Action1Automations {
     [CmdletBinding(DefaultParameterSetName = 'AllAutomationSchedules')]
+    [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $false, ParameterSetName = 'AsPage')]
         [Alias('AsPage')]

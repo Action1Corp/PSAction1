@@ -9,6 +9,26 @@
 $modulePath = Join-Path (Split-Path $PSScriptRoot -Parent) 'PSAction1.psd1'
 Import-Module $modulePath -Force -ErrorAction Stop
 
+Describe 'New-Action1Automation and Update-Action1Automation public names' {
+    It 'exports <CommandName> in place of <PreviousName>' -TestCases @(
+        @{
+            CommandName = 'New-Action1Automation'
+            PreviousName = 'New-Action1AutomationSchedule'
+        }
+        @{
+            CommandName = 'Update-Action1Automation'
+            PreviousName = 'Update-Action1AutomationSchedule'
+        }
+    ) {
+        param($CommandName, $PreviousName)
+
+        $command = Get-Command $CommandName -Module PSAction1
+        $command.Parameters.ContainsKey('AutomationConfiguration') | Should Be $true
+        $command.OutputType[0].Type | Should Be ([PSCustomObject])
+        (Get-Module PSAction1).ExportedFunctions.ContainsKey($PreviousName) | Should Be $false
+    }
+}
+
 InModuleScope PSAction1 {
     Describe 'Automation submission signing' {
         $script:submissionSignatureValidator = (Get-Command Test-Action1Signature).ScriptBlock
@@ -16,12 +36,12 @@ InModuleScope PSAction1 {
         $script:submissionVersionGetter = (Get-Command Get-Action1ApiVersion).ScriptBlock
         $submissionCases = @(
             @{
-                CommandName = 'New-Action1AutomationSchedule'
+                CommandName = 'New-Action1Automation'
                 Method = 'POST'
                 Route = '/automations/schedules/22222222-2222-2222-2222-222222222222'
             }
             @{
-                CommandName = 'Update-Action1AutomationSchedule'
+                CommandName = 'Update-Action1Automation'
                 Method = 'PATCH'
                 Route = '/automations/schedules/22222222-2222-2222-2222-222222222222/synthetic_schedule'
             }
@@ -52,14 +72,11 @@ InModuleScope PSAction1 {
             $script:submitAutomation = {
                 param($commandName, $definition, $options = @{})
 
-                $submissionParams = @{ Force = $true }
-                if ($commandName -eq 'Start-Action1Automation') {
-                    $submissionParams.AutomationDefinition = $definition
+                $submissionParams = @{
+                    Force = $true
+                    AutomationConfiguration = $definition
                 }
-                else {
-                    $submissionParams.AutomationScheduleDefinition = $definition
-                }
-                if ($commandName -eq 'Update-Action1AutomationSchedule') {
+                if ($commandName -eq 'Update-Action1Automation') {
                     $submissionParams.AutomationInstanceId = 'synthetic_schedule'
                 }
                 & $commandName @submissionParams @options
@@ -95,6 +112,36 @@ InModuleScope PSAction1 {
         AfterEach {
             $script:Action1_BaseURI = $savedSubmissionBaseUri
             $script:Action1_Default_Org_Id = $savedSubmissionOrgId
+        }
+
+        It '<CommandName> accepts the previous parameter name as an alias' -TestCases @(
+            @{
+                CommandName = 'Start-Action1Automation'
+                LegacyParameter = 'AutomationDefinition'
+            }
+            @{
+                CommandName = 'New-Action1Automation'
+                LegacyParameter = 'AutomationScheduleDefinition'
+            }
+            @{
+                CommandName = 'Update-Action1Automation'
+                LegacyParameter = 'AutomationScheduleDefinition'
+            }
+        ) {
+            param($CommandName, $LegacyParameter)
+
+            $command = Get-Command $CommandName
+            $command.Parameters.ContainsKey('AutomationConfiguration') | Should Be $true
+            $command.Parameters['AutomationConfiguration'].Aliases -contains $LegacyParameter |
+                Should Be $true
+            $parameters = @{ Force = $true }
+            $parameters[$LegacyParameter] = $submissionBody
+            if ($CommandName -eq 'Update-Action1Automation') {
+                $parameters.AutomationInstanceId = 'synthetic_schedule'
+            }
+            $null = & $CommandName @parameters
+            $capturedSubmission.Body.configuration.name | Should Be 'Synthetic automation'
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It
         }
 
         It '<CommandName> follows the configured version constants with ETP <IsETP>' -TestCases @(

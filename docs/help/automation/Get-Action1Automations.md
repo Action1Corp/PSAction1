@@ -5,7 +5,7 @@ online version:
 schema: 2.0.0
 ---
 
-# Get-Action1AutomationSchedules
+# Get-Action1Automations
 
 ## SYNOPSIS
 
@@ -15,12 +15,12 @@ Gets automation schedules for the current Action1 organization.
 
 ### AllAutomationSchedules (Default)
 ```
-Get-Action1AutomationSchedules [-Limit <Int32>] [<CommonParameters>]
+Get-Action1Automations [-Limit <Int32>] [<CommonParameters>]
 ```
 
 ### AsPage
 ```
-Get-Action1AutomationSchedules [-AsPages] [-Limit <Int32>] [<CommonParameters>]
+Get-Action1Automations [-AsPages] [-Limit <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -42,7 +42,7 @@ page. The value must be from 1 through 200. The default value is 200.
 ### Example 1: Get all automation schedules
 
 ```powershell
-Get-Action1AutomationSchedules
+Get-Action1Automations
 ```
 
 Gets all automation schedules in the current organization.
@@ -50,7 +50,7 @@ Gets all automation schedules in the current organization.
 ### Example 2: Use a smaller API page size
 
 ```powershell
-Get-Action1AutomationSchedules -Limit 50
+Get-Action1Automations -Limit 50
 ```
 
 Gets all automation schedules, requesting up to 50 records per API page.
@@ -58,7 +58,7 @@ Gets all automation schedules, requesting up to 50 records per API page.
 ### Example 3: Get automation schedule pages
 
 ```powershell
-Get-Action1AutomationSchedules -AsPages -Limit 50
+Get-Action1Automations -AsPages -Limit 50
 ```
 
 Gets automation schedules as page envelope objects, requesting up to 50 records
@@ -120,7 +120,7 @@ You cannot pipe input to this command.
 
 ## OUTPUTS
 
-### System.Object
+### System.Management.Automation.PSCustomObject
 
 Returns automation schedule objects from Action1.
 
@@ -138,6 +138,6 @@ the Action1 API.
 
 ## RELATED LINKS
 
-[Get-Action1AutomationSchedule](Get-Action1AutomationSchedule.md)
+[Get-Action1Automation](Get-Action1Automation.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
 [Get-Action1AutomationInstances](Get-Action1AutomationInstances.md)

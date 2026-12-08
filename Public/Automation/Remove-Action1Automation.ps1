@@ -5,8 +5,9 @@
 # Review and test before production deployment
 # (c) Action1 Corporation
 
-function Remove-Action1AutomationSchedule {
+function Remove-Action1Automation {
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+    [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]

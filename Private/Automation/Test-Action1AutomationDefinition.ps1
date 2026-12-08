@@ -82,7 +82,7 @@ function Test-Action1AutomationDefinition {
         if ($target.id -isnot [string] -or $target.type -isnot [string]) {
             throw 'Each endpoint reference must have id and type strings.'
         }
-        $null = New-Action1AutomationTarget -Id $target.id -Type $target.type
+        $null = New-Action1AutomationEndpoints -Id $target.id -Type $target.type
     }
     return $true
 }

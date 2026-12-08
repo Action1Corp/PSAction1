@@ -5,31 +5,38 @@ online version:
 schema: 2.0.0
 ---
 
-# New-Action1AutomationDefinition
+# New-Action1AutomationConfiguration
 
 ## SYNOPSIS
 
-Builds an unsigned automation request from parameters or an existing object.
+Builds an unsigned automation configuration for a run or schedule.
 
 ## SYNTAX
 
 ### Create (Default)
 ```
-New-Action1AutomationDefinition -Name <String> -Actions <Object[]> -Endpoints <Object[]> -RetryMinutes <Int32>
- [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>] [<CommonParameters>]
+New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Endpoints <Object[]> -RetryMinutes <Int32>
+ [-Settings <String>] [-SettingsTimezone <String>] [-OrganizationId <String>]
+ [-ConfigurationId <String>] [-StartTime <DateTimeOffset>] [<CommonParameters>]
 ```
 
 ### FromAutomation
 ```
-New-Action1AutomationDefinition [-Name <String>] [-Actions <Object[]>] [-Endpoints <Object[]>]
- [-RetryMinutes <Int32>] [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>]
+New-Action1AutomationConfiguration [-Name <String>] [-Actions <Object[]>] [-Endpoints <Object[]>]
+ [-RetryMinutes <Int32>] [-Settings <String>] [-SettingsTimezone <String>]
+ [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>]
  -ExistingAutomation <Object> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Builds a request object without contacting Action1. Create populates a local
-run-now JSON template. FromAutomation constructs a fresh top-level definition
+Builds one Automation Configuration PSCustomObject without contacting Action1.
+It replaces **New-Action1AutomationDefinition** and
+**New-Action1AutomationScheduleDefinition**. Create populates a local run-now
+template when Settings is omitted, or a schedule template when Settings is supplied.
+New schedules default SettingsTimezone to UTC and do not receive a default start time.
+New run-now configurations for ETP default StartTime to the current UTC time.
+FromAutomation constructs a fresh top-level configuration
 from an existing instance, schedule, or prepared request, then applies only
 parameters explicitly supplied by the caller. It does not decide whether the
 result will be submitted through POST or PATCH.
@@ -63,6 +70,19 @@ Definitions containing settings are checked as schedules, allowing empty targets
 only for DISABLED settings. Other definitions require nonempty targets. Nested
 action, parameter, target, and extension objects are reused, so later edits to
 those objects can affect the source. No deep copy or JSON round trip is performed.
+
+Settings and SettingsTimezone may override inherited schedule fields. ExistingSchedule
+is an alias for ExistingAutomation. When converting an instance without schedule fields,
+supply both Settings and SettingsTimezone; creation defaults do not fill missing source
+fields. Supplying SettingsTimezone without explicit or inherited Settings is rejected.
+
+Pass the result to **Start-Action1Automation -AutomationConfiguration** for run-now
+POST, **New-Action1Automation -AutomationConfiguration** for schedule POST,
+or **Update-Action1Automation -AutomationConfiguration** for schedule PATCH.
+The builder does not choose POST or PATCH. For a schedule clone, explicitly assign
+a fresh ConfigurationId for ETP; for updates, retain the stored configuration.id.
+The schedule resource ID is passed separately as AutomationInstanceId to the update
+command. Both parameter sets can construct a complete replacement for an update.
 
 The configured base URI selects the standard or ETP output format at construction
 time. Unsupported API versions are rejected before a definition is constructed.
@@ -100,7 +120,7 @@ submission command for the complete create/read/cleanup flow.
 ```powershell
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationTarget -Id $endpoints[0].id -Type Endpoint
+$target = New-Action1AutomationEndpoints -Id $endpoints[0].id -Type Endpoint
 
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
@@ -112,7 +132,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
     }
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationDefinition -Name $runName `
+$definition = New-Action1AutomationConfiguration -Name $runName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
@@ -137,7 +157,7 @@ $source = Get-Action1AutomationInstance `
     -AutomationInstanceId $instances[0].id -ErrorAction Stop
 
 $runName = 'Documentation cloned run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationDefinition -ExistingAutomation $source `
+$definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
     -Name $runName -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
@@ -158,7 +178,7 @@ $beforeIds = @(
     @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
         Select-Object -ExpandProperty id -Unique
 )
-$startResponse = Start-Action1Automation -AutomationDefinition $definition `
+$startResponse = Start-Action1Automation -AutomationConfiguration $definition `
     -Force -ErrorAction Stop
 
 $created = $null
@@ -194,8 +214,8 @@ Stopping leaves execution history readable and does not undo completed actions.
 ### Example 4: Rebuild an unsigned definition from saved JSON
 
 ```powershell
-$saved = Get-Content -LiteralPath '.\AutomationDefinition.json' -Raw | ConvertFrom-Json
-$definition = New-Action1AutomationDefinition -ExistingAutomation $saved `
+$saved = Get-Content -LiteralPath '.\AutomationConfiguration.json' -Raw | ConvertFrom-Json
+$definition = New-Action1AutomationConfiguration -ExistingAutomation $saved `
     -Name ('Rebuilt run ' + [guid]::NewGuid().ToString('N')) -RetryMinutes 11 `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
     -StartTime ([DateTimeOffset]::UtcNow)
@@ -211,13 +231,68 @@ Configure a session for an enterprise without ETP first. Resolve `$action` and
 `$target` as shown in Example 1 for that organization. The builder follows this session.
 
 ```powershell
-$legacyDefinition = New-Action1AutomationDefinition -Name 'Legacy test run' `
+$legacyDefinition = New-Action1AutomationConfiguration -Name 'Legacy test run' `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10
 ```
 
 Output without ETP is flat; omit the
 ETP-only OrganizationId, ConfigurationId, and StartTime parameters. Submit
 this body only through a session configured for an enterprise without ETP.
+
+### Example 6: Build and submit a disabled schedule from scratch
+
+Use the action and target from Example 1 in the configured ETP session.
+
+```powershell
+$scheduleConfiguration = New-Action1AutomationConfiguration `
+    -Name 'Documentation disabled schedule' -Actions @($action) -Endpoints @($target) `
+    -RetryMinutes 10 -Settings DISABLED -SettingsTimezone UTC `
+    -OrganizationId (Get-Action1DefaultOrgId)
+
+$response = New-Action1Automation `
+    -AutomationConfiguration $scheduleConfiguration -Force -ErrorAction Stop
+```
+
+Returns a nested configuration with root-level endpoints and no signatures or default
+start_time. The submission command signs the final ETP configuration. In a session
+without ETP, omit OrganizationId to build the equivalent flat schedule body. See
+**New-Action1Automation** for schedule discovery and cleanup of a test schedule.
+
+### Example 7: Rebuild an existing schedule for an update
+
+```powershell
+$scheduleId = Read-Host 'Test schedule resource ID'
+$details = Get-Action1Automation `
+    -AutomationInstanceId $scheduleId -ErrorAction Stop
+$updateConfiguration = New-Action1AutomationConfiguration -ExistingAutomation $details `
+    -Name 'Documentation updated schedule' -RetryMinutes 11 `
+    -Settings DISABLED -SettingsTimezone UTC
+$response = Update-Action1Automation -AutomationInstanceId $scheduleId `
+    -AutomationConfiguration $updateConfiguration -Force -ErrorAction Stop
+```
+
+Preserves configuration identity, actions, endpoints, and extensions while excluding
+response metadata and stale signatures. The source remains unchanged at the top level.
+The submission command signs the changed configuration before PATCH. ExistingSchedule
+can be used as an alias for ExistingAutomation.
+
+### Example 8: Clone an existing schedule with a new configuration identity
+
+```powershell
+$scheduleId = Read-Host 'Source schedule resource ID'
+$source = Get-Action1Automation `
+    -AutomationInstanceId $scheduleId -ErrorAction Stop
+$cloneConfiguration = New-Action1AutomationConfiguration -ExistingAutomation $source `
+    -Name ('Documentation clone ' + [guid]::NewGuid().ToString('N')) `
+    -Settings DISABLED -SettingsTimezone UTC `
+    -OrganizationId (Get-Action1DefaultOrgId) `
+    -ConfigurationId ([guid]::NewGuid().ToString())
+$response = New-Action1Automation `
+    -AutomationConfiguration $cloneConfiguration -Force -ErrorAction Stop
+```
+
+Reads a full source schedule and assigns a fresh configuration GUID before POST.
+Supply Actions or Endpoints explicitly if the response omits those required fields.
 
 ## PARAMETERS
 
@@ -295,12 +370,12 @@ Accept wildcard characters: False
 
 ### -ExistingAutomation
 
-An instance, schedule, or prepared definition as a dictionary or PSCustomObject. Optional overrides supplement or replace its fields. Supply one object, not a result page, JSON string, or array.
+An instance, schedule, or prepared configuration as a dictionary or PSCustomObject. Optional overrides supplement or replace its fields. Supply one object, not a result page, JSON string, or array. ExistingSchedule is an alias with the same inheritance behavior.
 
 ```yaml
 Type: Object
 Parameter Sets: FromAutomation
-Aliases:
+Aliases: ExistingSchedule
 
 Required: True
 Position: Named
@@ -381,9 +456,47 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Settings
+
+The nonempty API schedule expression, such as DISABLED or ENABLED MONTHLY:4 AT:11-17-00.
+For Create, supplying Settings selects schedule construction; omitting it selects
+run-now construction. FromAutomation inherits the source setting unless explicitly
+overridden. The full scheduling grammar is validated by the service.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None for Create; source value or absence for FromAutomation
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SettingsTimezone
+
+The nonempty API timezone. New schedules default to UTC. FromAutomation preserves
+the source value or absence unless explicitly overridden. Requires Settings in the
+resulting configuration; converting a source without schedule fields requires both
+Settings and SettingsTimezone explicitly.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: UTC for new schedules; source value or absence for FromAutomation
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -StartTime
 
-Requires the API version supporting ETP. Explicit values are converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Create defaults to current UTC time. FromAutomation retains the original value or its absence.
+Requires the API version supporting ETP. Explicit values are converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Create defaults to current UTC time only for run-now construction. New schedules have no default start time. FromAutomation retains the original value or its absence.
 
 ```yaml
 Type: DateTimeOffset
@@ -392,7 +505,7 @@ Aliases:
 
 Required: False
 Position: Named
-Default value: Current UTC time for Create; source value or absence for FromAutomation
+Default value: Current UTC time for new runs; source value or absence for FromAutomation
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -410,8 +523,10 @@ You cannot pipe input to this command.
 
 ### System.Management.Automation.PSCustomObject
 
-Returns one PSCustomObject containing the unsigned version-specific request body,
-not a JSON string or an API response. Nested objects may share source references.
+Returns one Automation Configuration PSCustomObject containing the complete unsigned
+request body, including endpoints. API 3 output is flat. API 4 output contains a
+configuration property with type AutomationScheduleConfiguration and root-level
+endpoints. Nested objects may share source references.
 
 ## NOTES
 
@@ -428,7 +543,8 @@ Create still generates missing action IDs for ETP. FromAutomation retains the
 presence or absence of existing action IDs. `start_time` for ETP, when present,
 is checked for format; an absent source start time is not invented.
 
-**Start-Action1Automation** signs the completed ETP configuration and attaches
+**Start-Action1Automation**, **New-Action1Automation**, and
+**Update-Action1Automation** sign the completed ETP configuration and attach
 root-level signatures using credentials configured with **Set-Action1Sign**.
 Changing a configuration requires a new signature. Generated Create timestamps
 use UTC as the module convention. The service validates submitted action
@@ -437,8 +553,10 @@ parameters and required fields; structural validation does not prove server acce
 ## RELATED LINKS
 
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
-[New-Action1AutomationTarget](New-Action1AutomationTarget.md)
-[New-Action1AutomationScheduleDefinition](New-Action1AutomationScheduleDefinition.md)
+[New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
+[New-Action1Automation](New-Action1Automation.md)
+[Update-Action1Automation](Update-Action1Automation.md)
+[Get-Action1Automation](Get-Action1Automation.md)
 [Get-Action1AutomationInstance](Get-Action1AutomationInstance.md)
 [Start-Action1Automation](Start-Action1Automation.md)
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)

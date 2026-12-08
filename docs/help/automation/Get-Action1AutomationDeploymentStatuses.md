@@ -138,7 +138,7 @@ You cannot pipe input to this command.
 
 ## OUTPUTS
 
-### System.Object
+### System.Management.Automation.PSCustomObject
 
 Returns deployment status objects from Action1. An empty `items` array produces
 no deployment status objects.
@@ -156,6 +156,6 @@ The command uses **Invoke-Action1PagedGetRequest** to retrieve all result pages.
 
 ## RELATED LINKS
 
-[Get-Action1AutomationSchedule](Get-Action1AutomationSchedule.md)
-[Get-Action1AutomationSchedules](Get-Action1AutomationSchedules.md)
+[Get-Action1Automation](Get-Action1Automation.md)
+[Get-Action1Automations](Get-Action1Automations.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)

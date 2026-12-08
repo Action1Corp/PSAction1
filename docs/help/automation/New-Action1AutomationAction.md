@@ -21,7 +21,7 @@ New-Action1AutomationAction -Name <String> -TemplateId <String> -Parameters <Obj
 ## DESCRIPTION
 
 Creates one action containing `name`, `template_id`, `params`, and `id`.
-The action can be reused with definition builders for APIs with or without ETP support.
+The action can be reused with the configuration builder for APIs with or without ETP support.
 No API request is made. Parameter properties populate the local action template
 directly. Nested parameter objects are reused, so later edits to those objects
 can affect the caller's original objects.
@@ -37,8 +37,8 @@ preserved, including properties not present in the local templates.
 
 Build actions before the enclosing Automation definition. The usual flow is
 **New-Action1AutomationActionFilter** -> this command ->
-**New-Action1AutomationTarget** -> **New-Action1AutomationDefinition** or
-**New-Action1AutomationScheduleDefinition** -> the appropriate submission command.
+**New-Action1AutomationEndpoints** -> **New-Action1AutomationConfiguration** ->
+the appropriate submission command.
 Targets and action filters serve different purposes: targets select endpoints;
 filters are parameters of an action.
 
@@ -71,10 +71,10 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationTarget -Id $endpoints[0].id -Type Endpoint
+$target = New-Action1AutomationEndpoints -Id $endpoints[0].id -Type Endpoint
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationDefinition -Name $runName `
+$definition = New-Action1AutomationConfiguration -Name $runName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
@@ -88,9 +88,9 @@ instance discovery, read-back, and stop.
 ### Example 2: Reconstruct an action from an existing schedule
 
 ```powershell
-$schedules = @(Get-Action1AutomationSchedules -ErrorAction Stop)
+$schedules = @(Get-Action1Automations -ErrorAction Stop)
 if ($schedules.Count -eq 0) { throw 'No source schedule was returned.' }
-$source = Get-Action1AutomationSchedule `
+$source = Get-Action1Automation `
     -AutomationInstanceId $schedules[0].id -ErrorAction Stop
 $sourceActions = @($source.configuration.actions | Where-Object { $null -ne $_ })
 if ($sourceActions.Count -eq 0) { throw 'The source schedule has no actions.' }
@@ -104,7 +104,7 @@ if (-not [string]::IsNullOrWhiteSpace([string]$sourceAction.id)) {
     $actionParameters.ActionId = $sourceAction.id
 }
 $rebuiltAction = New-Action1AutomationAction @actionParameters
-$definition = New-Action1AutomationScheduleDefinition -ExistingSchedule $source `
+$definition = New-Action1AutomationConfiguration -ExistingSchedule $source `
     -Actions @($rebuiltAction) -Settings DISABLED
 ```
 
@@ -117,7 +117,7 @@ the first action. Reconstruct all actions when the full source sequence is requi
 
 ```powershell
 $scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationScheduleDefinition -Name $scheduleName `
+$definition = New-Action1AutomationConfiguration -Name $scheduleName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
     -Settings DISABLED -SettingsTimezone UTC `
     -OrganizationId (Get-Action1DefaultOrgId)
@@ -125,7 +125,7 @@ $definition = New-Action1AutomationScheduleDefinition -Name $scheduleName `
 
 Uses `$action` and `$target` from Example 1. Actions are components of either
 run-now or schedule definitions; this builder does not create a remote action.
-See **New-Action1AutomationSchedule** for creation, update, read-back, and removal.
+See **New-Action1Automation** for creation, update, read-back, and removal.
 
 ## PARAMETERS
 
@@ -218,10 +218,9 @@ are examples of supported structure, not exhaustive API schemas.
 ## RELATED LINKS
 
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
-[New-Action1AutomationDefinition](New-Action1AutomationDefinition.md)
-[New-Action1AutomationScheduleDefinition](New-Action1AutomationScheduleDefinition.md)
-[New-Action1AutomationTarget](New-Action1AutomationTarget.md)
+[New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
+[New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
 [Start-Action1Automation](Start-Action1Automation.md)
-[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
+[New-Action1Automation](New-Action1Automation.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)

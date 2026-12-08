@@ -5,8 +5,9 @@
 # Review and test before production deployment
 # (c) Action1 Corporation
 
-function Get-Action1AutomationSchedule {
+function Get-Action1Automation {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true, Position = 0)]
         [ValidateNotNullOrEmpty()]

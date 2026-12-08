@@ -32,8 +32,8 @@ Use the returned object inside the Parameters dictionary of
 **New-Action1AutomationAction**, then place that action in a run-now or schedule
 definition. Filters select action content; they do not select endpoint targets.
 The definition is submitted with **Start-Action1Automation** or
-**New-Action1AutomationSchedule**, and updated schedules use
-**Update-Action1AutomationSchedule**.
+**New-Action1Automation**, and updated schedules use
+**Update-Action1Automation**.
 
 There is no existing-object parameter. Reconstruct a stored filter by explicitly
 passing its name, values, and operator. Enclosing definition builders can also
@@ -63,10 +63,10 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationTarget -Id $endpoints[0].id -Type Endpoint
+$target = New-Action1AutomationEndpoints -Id $endpoints[0].id -Type Endpoint
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationDefinition -Name $runName `
+$definition = New-Action1AutomationConfiguration -Name $runName `
     -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
@@ -79,9 +79,9 @@ the unsigned definition; **Start-Action1Automation** submits it and creates a ru
 ### Example 2: Reconstruct a filter from an existing action
 
 ```powershell
-$schedules = @(Get-Action1AutomationSchedules -ErrorAction Stop)
+$schedules = @(Get-Action1Automations -ErrorAction Stop)
 if ($schedules.Count -eq 0) { throw 'No source schedule was returned.' }
-$source = Get-Action1AutomationSchedule `
+$source = Get-Action1Automation `
     -AutomationInstanceId $schedules[0].id -ErrorAction Stop
 $sourceActions = @($source.configuration.actions | Where-Object { $null -ne $_ })
 if ($sourceActions.Count -eq 0) { throw 'The source schedule has no actions.' }
@@ -98,7 +98,7 @@ foreach ($property in $sourceAction.params.PSObject.Properties) {
 $parameters.filters = @($filter)
 $rebuiltAction = New-Action1AutomationAction -Name $sourceAction.name `
     -TemplateId $sourceAction.template_id -Parameters $parameters
-$definition = New-Action1AutomationScheduleDefinition -ExistingSchedule $source `
+$definition = New-Action1AutomationConfiguration -ExistingSchedule $source `
     -Actions @($rebuiltAction) -Settings DISABLED
 ```
 
@@ -193,9 +193,8 @@ chosen action and API version.
 ## RELATED LINKS
 
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
-[New-Action1AutomationDefinition](New-Action1AutomationDefinition.md)
-[New-Action1AutomationScheduleDefinition](New-Action1AutomationScheduleDefinition.md)
+[New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
 [Start-Action1Automation](Start-Action1Automation.md)
-[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
+[New-Action1Automation](New-Action1Automation.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)

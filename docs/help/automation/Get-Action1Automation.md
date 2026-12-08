@@ -5,7 +5,7 @@ online version:
 schema: 2.0.0
 ---
 
-# Get-Action1AutomationSchedule
+# Get-Action1Automation
 
 ## SYNOPSIS
 
@@ -14,7 +14,7 @@ Gets one automation schedule by ID for the current Action1 organization.
 ## SYNTAX
 
 ```
-Get-Action1AutomationSchedule [-AutomationInstanceId] <String> [<CommonParameters>]
+Get-Action1Automation [-AutomationInstanceId] <String> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,7 +31,7 @@ the response object without changing its properties.
 ### Example 1: Get an automation schedule by ID
 
 ```powershell
-Get-Action1AutomationSchedule -AutomationInstanceId '11111111-1111-1111-1111-111111111111'
+Get-Action1Automation -AutomationInstanceId '11111111-1111-1111-1111-111111111111'
 ```
 
 Gets the specified automation schedule in the current organization.
@@ -39,7 +39,7 @@ Gets the specified automation schedule in the current organization.
 ### Example 2: Display automation schedule details
 
 ```powershell
-Get-Action1AutomationSchedule '11111111-1111-1111-1111-111111111111' |
+Get-Action1Automation '11111111-1111-1111-1111-111111111111' |
     Format-List
 ```
 
@@ -75,7 +75,7 @@ You cannot pipe input to this command.
 
 ## OUTPUTS
 
-### System.Object
+### System.Management.Automation.PSCustomObject
 
 Returns the automation schedule object returned by Action1.
 
@@ -88,5 +88,5 @@ The command uses **Invoke-Action1ApiRequest** to send a single GET request.
 
 ## RELATED LINKS
 
-[Get-Action1AutomationSchedules](Get-Action1AutomationSchedules.md)
+[Get-Action1Automations](Get-Action1Automations.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)

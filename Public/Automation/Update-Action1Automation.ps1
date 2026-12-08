@@ -5,15 +5,17 @@
 # Review and test before production deployment
 # (c) Action1 Corporation
 
-function Update-Action1AutomationSchedule {
+function Update-Action1Automation {
     [CmdletBinding(SupportsShouldProcess = $true)]
+    [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
         [string]$AutomationInstanceId,
 
+        [Alias('AutomationScheduleDefinition')]
         [ValidateNotNullOrEmpty()]
-        [object]$AutomationScheduleDefinition,
+        [object]$AutomationConfiguration,
 
         [switch]$Force
     )
@@ -29,17 +31,17 @@ function Update-Action1AutomationSchedule {
         return
     }
 
-    if ($null -eq $AutomationScheduleDefinition) {
-        Write-Error 'Specify AutomationScheduleDefinition to update an automation schedule.'
+    if ($null -eq $AutomationConfiguration) {
+        Write-Error 'Specify AutomationConfiguration to update an automation schedule.'
         return
     }
 
-    $requestBody = $AutomationScheduleDefinition
+    $requestBody = $AutomationConfiguration
     $apiVersion = Get-Action1ApiVersion
     if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
         $requestBody = Add-Action1Signature -InputObject $requestBody -ErrorAction Stop
         if ($null -eq $requestBody -or -not (Test-Action1Signature -InputObject $requestBody)) {
-            Write-Error 'The signed automation schedule definition has invalid or missing signatures.'
+            Write-Error 'The signed automation configuration has invalid or missing signatures.'
             return
         }
     }

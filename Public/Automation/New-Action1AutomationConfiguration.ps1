@@ -5,33 +5,31 @@
 # Review and test before production deployment
 # (c) Action1 Corporation
 
-function New-Action1AutomationScheduleDefinition {
+function New-Action1AutomationConfiguration {
     [CmdletBinding(DefaultParameterSetName = 'Create', PositionalBinding = $false)]
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
-        [Parameter(ParameterSetName = 'FromSchedule')]
+        [Parameter(ParameterSetName = 'FromAutomation')]
         [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$Name,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
-        [Parameter(ParameterSetName = 'FromSchedule')]
+        [Parameter(ParameterSetName = 'FromAutomation')]
         [ValidateNotNullOrEmpty()]
         [object[]]$Actions,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
-        [Parameter(ParameterSetName = 'FromSchedule')]
+        [Parameter(ParameterSetName = 'FromAutomation')]
         [AllowEmptyCollection()]
         [ValidateNotNull()]
         [object[]]$Endpoints,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
-        [Parameter(ParameterSetName = 'FromSchedule')]
+        [Parameter(ParameterSetName = 'FromAutomation')]
         [ValidateRange(1, [int]::MaxValue)]
         [int]$RetryMinutes,
 
-        [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
-        [Parameter(ParameterSetName = 'FromSchedule')]
         [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$Settings,
 
@@ -44,29 +42,35 @@ function New-Action1AutomationScheduleDefinition {
         [ValidateScript({ Test-Guid -Guid $_ -Label 'ConfigurationId' })]
         [string]$ConfigurationId,
 
-        [Parameter(Mandatory = $true, ParameterSetName = 'FromSchedule')]
-        [Alias('ExistingAutomation')]
+        [DateTimeOffset]$StartTime = [DateTimeOffset]::UtcNow,
+
+        [Parameter(Mandatory = $true, ParameterSetName = 'FromAutomation')]
+        [Alias('ExistingSchedule')]
         [ValidateNotNull()]
-        [object]$ExistingSchedule
+        [object]$ExistingAutomation
     )
 
     $version = Get-Action1ApiVersion
     if ($version -eq $Script:Action1_ApiVersionDefault) {
-        foreach ($parameterName in @('OrganizationId', 'ConfigurationId')) {
+        foreach ($parameterName in @('OrganizationId', 'ConfigurationId', 'StartTime')) {
             if ($PSBoundParameters.ContainsKey($parameterName)) {
-                throw "$parameterName applies only to API $Script:Action1_ApiVersionETP automation definitions."
+                throw "$parameterName applies only to API $Script:Action1_ApiVersionETP automation configurations."
             }
         }
     }
 
-    $fromExisting = $PSCmdlet.ParameterSetName -eq 'FromSchedule'
+    $fromExisting = $PSCmdlet.ParameterSetName -eq 'FromAutomation'
     if ($fromExisting) {
-        $existing = ConvertFrom-Action1AutomationDefinition -InputObject $ExistingSchedule
+        $existing = ConvertFrom-Action1AutomationDefinition -InputObject $ExistingAutomation
         $config = $existing.Configuration
         $targets = $existing.Endpoints
     }
     else {
-        $template = Get-Action1AutomationTemplate -Name Schedule
+        $operation = 'RunNow'
+        if ($PSBoundParameters.ContainsKey('Settings')) {
+            $operation = 'Schedule'
+        }
+        $template = Get-Action1AutomationTemplate -Name $operation
         $config = $template
         if ($version -eq $Script:Action1_ApiVersionETP) {
             $config = $template.configuration
@@ -79,11 +83,18 @@ function New-Action1AutomationScheduleDefinition {
             }
             $config.id = $ConfigurationId
             $config.organization_id = $OrganizationId
+            if ($operation -eq 'RunNow') {
+                $config.start_time = $StartTime.UtcDateTime.ToString(
+                    $Script:Action1_ApiTimestampTemplate, [cultureinfo]::InvariantCulture
+                )
+            }
         }
         else {
             $config.PSObject.Properties.Remove('endpoints')
         }
-        $config.settings_timezone = $SettingsTimezone
+        if ($operation -eq 'Schedule') {
+            $config.settings_timezone = $SettingsTimezone
+        }
         $targets = @($Endpoints)
     }
 
@@ -95,12 +106,18 @@ function New-Action1AutomationScheduleDefinition {
         SettingsTimezone = 'settings_timezone'
         OrganizationId   = 'organization_id'
         ConfigurationId  = 'id'
+        StartTime        = 'start_time'
     }
     foreach ($parameterName in $propertyMap.Keys) {
         if ($PSBoundParameters.ContainsKey($parameterName)) {
             $value = $PSBoundParameters[$parameterName]
             if ($parameterName -eq 'RetryMinutes') {
                 $value = [string]$value
+            }
+            elseif ($parameterName -eq 'StartTime') {
+                $value = $StartTime.UtcDateTime.ToString(
+                    $Script:Action1_ApiTimestampTemplate, [cultureinfo]::InvariantCulture
+                )
             }
             $config | Add-Member -NotePropertyName $propertyMap[$parameterName] `
                 -NotePropertyValue $value -Force
@@ -116,7 +133,15 @@ function New-Action1AutomationScheduleDefinition {
         throw 'The existing automation has no usable actions. Specify Actions explicitly.'
     }
 
+    $operation = 'RunNow'
+    if ($config.PSObject.Properties.Name -contains 'settings') {
+        $operation = 'Schedule'
+    }
+    elseif ($PSBoundParameters.ContainsKey('SettingsTimezone')) {
+        throw 'SettingsTimezone requires schedule Settings, supplied explicitly or inherited.'
+    }
+
     ConvertTo-Action1AutomationRequestBody -Configuration $config `
-        -Endpoints $targets -Operation Schedule `
+        -Endpoints $targets -Operation $operation `
         -PreserveIdentity:$fromExisting
 }
