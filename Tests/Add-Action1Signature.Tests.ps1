@@ -295,8 +295,9 @@ InModuleScope PSAction1 {
                 OrganizationId = $signatureConfig.organization_id
             }
             $runNow = New-Action1AutomationConfiguration @builderParams
+            $builderParams.Remove('RetryMinutes')
             $schedule = New-Action1AutomationConfiguration @builderParams `
-                -Settings 'DISABLED' -SettingsTimezone UTC
+                -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
             foreach ($definition in @($runNow, $schedule)) {
                 $body = Add-Action1Signature -InputObject $definition
                 $body.signatures[0].object_reference.id | Should Be $body.configuration.id

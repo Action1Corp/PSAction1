@@ -99,7 +99,8 @@ $parameters.filters = @($filter)
 $rebuiltAction = New-Action1AutomationAction -Name $sourceAction.name `
     -TemplateId $sourceAction.template_id -Parameters $parameters
 $definition = New-Action1AutomationConfiguration -ExistingSchedule $source `
-    -Actions @($rebuiltAction) -Settings DISABLED
+    -Actions @($rebuiltAction) `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 ```
 
 There is no ExistingFilter parameter. This example passes the retrieved filter
@@ -192,6 +193,7 @@ chosen action and API version.
 
 ## RELATED LINKS
 
+[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
 [Start-Action1Automation](Start-Action1Automation.md)

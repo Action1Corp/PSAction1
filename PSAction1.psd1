@@ -147,8 +147,6 @@
         'Get-Action1AutomationInstance'
         'Get-Action1AutomationInstanceEndpoints'
         'Get-Action1AutomationInstanceEndpointDetails'
-        'Start-Action1Automation'
-        'Stop-Action1Automation'
         'Get-Action1Automation'
         'Get-Action1Automations'
         'Get-Action1AutomationDeploymentStatuses'
@@ -156,9 +154,12 @@
         'New-Action1AutomationAction'
         'New-Action1AutomationActionFilter'
         'New-Action1AutomationEndpoints'
+        'New-Action1AutomationSchedule'
         'New-Action1Automation'
         'Update-Action1Automation'
         'Remove-Action1Automation'
+        'Start-Action1Automation'
+        'Stop-Action1Automation'
 
         # Vulnerability
         'Get-Action1Vulnerabilities'

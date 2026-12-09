@@ -91,8 +91,8 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 
 $scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $scheduleName `
-    -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -Settings DISABLED -SettingsTimezone UTC `
+    -Actions @($action) -Endpoints @($target) `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
     -OrganizationId (Get-Action1DefaultOrgId)
 
 $beforeIds = @(Get-Action1Automations -ErrorAction Stop |
@@ -120,10 +120,10 @@ if ($null -eq $details -or $details.id -ne $scheduleId -or
     throw 'Created schedule read-back failed.'
 }
 
-# Rebuild the whole body with Create parameters; retain the stored configuration identity.
+# Rebuild with CreateSchedule parameters; retain the stored configuration identity.
 $updateDefinition = New-Action1AutomationConfiguration `
     -Name "$scheduleName Updated" -Actions @($action) -Endpoints @($target) `
-    -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11) `
     -OrganizationId (Get-Action1DefaultOrgId) -ConfigurationId $configurationId
 
 $updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
@@ -200,7 +200,8 @@ $source = Get-Action1Automation `
 
 $scheduleName = 'Documentation cloned schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -ExistingSchedule $source `
-    -Name $scheduleName -Settings DISABLED -SettingsTimezone UTC -RetryMinutes 10 `
+    -Name $scheduleName `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString())
 
@@ -231,7 +232,8 @@ if ($null -eq $details -or $details.id -ne $scheduleId -or
 
 # Inherit the stored identity and collections; override only these scalar fields.
 $updateDefinition = New-Action1AutomationConfiguration -ExistingSchedule $details `
-    -Name "$scheduleName Updated" -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC
+    -Name "$scheduleName Updated" `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
 
 $updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
     -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop
@@ -405,6 +407,7 @@ The command reports an error if the request helper returns a null response.
 
 ## RELATED LINKS
 
+[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
 [Get-Action1Automations](Get-Action1Automations.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)

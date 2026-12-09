@@ -87,7 +87,8 @@ $configurationId = [string]$details.configuration.id
 
 # Inherit the stored identity and collections; override only these scalar fields.
 $updateDefinition = New-Action1AutomationConfiguration -ExistingSchedule $details `
-    -Name "$scheduleName Updated" -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC
+    -Name "$scheduleName Updated" `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
 
 $updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
     -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop
@@ -143,10 +144,10 @@ if ($null -eq $details) { throw 'The selected schedule was not returned.' }
 $scheduleName = $details.configuration.name
 $configurationId = [string]$details.configuration.id
 
-# Rebuild the whole body with Create parameters; retain the stored configuration identity.
+# Rebuild with CreateSchedule parameters; retain the stored configuration identity.
 $updateDefinition = New-Action1AutomationConfiguration `
     -Name "$scheduleName Updated" -Actions @($action) -Endpoints @($target) `
-    -RetryMinutes 11 -Settings DISABLED -SettingsTimezone UTC `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11) `
     -OrganizationId (Get-Action1DefaultOrgId) -ConfigurationId $configurationId
 
 $updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
@@ -174,7 +175,7 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
 if (-not $verified) { throw 'Updated schedule fields did not read back before the timeout.' }
 ```
 
-Builds a new filter, action, and real target, then uses the Create parameter set for
+Builds a new filter, action, and real target, then uses the CreateSchedule parameter set for
 the replacement body. Retaining the stored configuration GUID is explicit. This is
 a full definition, not a sparse merge: fields and collections not supplied by this
 flow are not inherited from the selected schedule.
@@ -188,7 +189,7 @@ $current = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction 
 if ($null -eq $current) { throw 'The selected schedule was not returned.' }
 $updateDefinition = New-Action1AutomationConfiguration -ExistingSchedule $saved `
     -ConfigurationId $current.configuration.id -OrganizationId (Get-Action1DefaultOrgId) `
-    -Settings DISABLED -SettingsTimezone UTC
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 Update-Action1Automation -AutomationInstanceId $scheduleId `
     -AutomationConfiguration $updateDefinition -Force -WhatIf
 ```
@@ -316,6 +317,7 @@ The command reports an error if the request helper returns a null response.
 
 ## RELATED LINKS
 
+[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
 [Get-Action1Automations](Get-Action1Automations.md)
 [New-Action1Automation](New-Action1Automation.md)

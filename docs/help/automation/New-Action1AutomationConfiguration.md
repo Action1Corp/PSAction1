@@ -16,16 +16,23 @@ Builds an unsigned automation configuration for a run or schedule.
 ### Create (Default)
 ```
 New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Endpoints <Object[]> -RetryMinutes <Int32>
- [-Settings <String>] [-SettingsTimezone <String>] [-OrganizationId <String>]
+ [-OrganizationId <String>]
  [-ConfigurationId <String>] [-StartTime <DateTimeOffset>] [<CommonParameters>]
 ```
 
 ### FromAutomation
 ```
 New-Action1AutomationConfiguration [-Name <String>] [-Actions <Object[]>] [-Endpoints <Object[]>]
- [-RetryMinutes <Int32>] [-Settings <String>] [-SettingsTimezone <String>]
+ [-RetryMinutes <Int32>] [-Schedule <Object>]
  [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>]
  -ExistingAutomation <Object> [<CommonParameters>]
+```
+
+### CreateSchedule
+
+```
+New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Endpoints <Object[]> -Schedule <Object>
+ [-OrganizationId <String>] [-ConfigurationId <String>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -33,8 +40,10 @@ New-Action1AutomationConfiguration [-Name <String>] [-Actions <Object[]>] [-Endp
 Builds one Automation Configuration PSCustomObject without contacting Action1.
 It replaces **New-Action1AutomationDefinition** and
 **New-Action1AutomationScheduleDefinition**. Create populates a local run-now
-template when Settings is omitted, or a schedule template when Settings is supplied.
-New schedules default SettingsTimezone to UTC and do not receive a default start time.
+template with RetryMinutes. CreateSchedule uses the three-field object returned by
+**New-Action1AutomationSchedule**: retry_minutes, settings, and settings_timezone.
+New schedules do not receive a default start time. Schedule replaces the previous
+raw Settings and SettingsTimezone parameters; existing callers must migrate.
 New run-now configurations for ETP default StartTime to the current UTC time.
 FromAutomation constructs a fresh top-level configuration
 from an existing instance, schedule, or prepared request, then applies only
@@ -60,8 +69,9 @@ explicitly using ConfigurationId and OrganizationId. In particular, a flat
 AutomationInstance.id may contain an execution timestamp and cannot be used as
 an ETP configuration GUID without an explicit caller override.
 
-Name, Actions, Endpoints, and RetryMinutes are mandatory only for Create.
-FromAutomation inherits them; explicit parameters replace the corresponding
+Name, Actions, and Endpoints are mandatory for Create and CreateSchedule.
+Create additionally requires RetryMinutes; CreateSchedule requires Schedule.
+FromAutomation inherits these fields; explicit parameters replace the corresponding
 property or complete collection. A source with empty or missing actions requires
 an explicit Actions value. A source without endpoints requires explicit Endpoints.
 No follow-up API lookup is performed to retrieve missing action configuration.
@@ -71,10 +81,17 @@ only for DISABLED settings. Other definitions require nonempty targets. Nested
 action, parameter, target, and extension objects are reused, so later edits to
 those objects can affect the source. No deep copy or JSON round trip is performed.
 
-Settings and SettingsTimezone may override inherited schedule fields. ExistingSchedule
-is an alias for ExistingAutomation. When converting an instance without schedule fields,
-supply both Settings and SettingsTimezone; creation defaults do not fill missing source
-fields. Supplying SettingsTimezone without explicit or inherited Settings is rejected.
+Schedule replaces all three inherited timing fields together. ExistingSchedule is
+an alias for ExistingAutomation. Converting an instance into a schedule requires
+a complete Schedule object and removes its inherited run-now start_time from the
+new configuration. RetryMinutes and StartTime cannot be supplied for a scheduled
+configuration. Omit Schedule to retain inherited timing fields. Inherited schedules
+are also validated; invalid timing fields require a complete replacement Schedule.
+Schedule accepts a dictionary or PSCustomObject with three nonempty string fields.
+retry_minutes must be a positive Int32 integer string; settings must be DISABLED
+or a valid ONCE, EVERY, WEEKLY, or MONTHLY expression; settings_timezone must be
+UTC or LOCALTIME. Other Schedule properties are ignored. Arrays and JSON text are
+rejected. The three fields are copied without retaining the Schedule object.
 
 Pass the result to **Start-Action1Automation -AutomationConfiguration** for run-now
 POST, **New-Action1Automation -AutomationConfiguration** for schedule POST,
@@ -82,7 +99,7 @@ or **Update-Action1Automation -AutomationConfiguration** for schedule PATCH.
 The builder does not choose POST or PATCH. For a schedule clone, explicitly assign
 a fresh ConfigurationId for ETP; for updates, retain the stored configuration.id.
 The schedule resource ID is passed separately as AutomationInstanceId to the update
-command. Both parameter sets can construct a complete replacement for an update.
+command. Creation parameter sets can construct a complete replacement for an update.
 
 The configured base URI selects the standard or ETP output format at construction
 time. Unsupported API versions are rejected before a definition is constructed.
@@ -246,7 +263,7 @@ Use the action and target from Example 1 in the configured ETP session.
 ```powershell
 $scheduleConfiguration = New-Action1AutomationConfiguration `
     -Name 'Documentation disabled schedule' -Actions @($action) -Endpoints @($target) `
-    -RetryMinutes 10 -Settings DISABLED -SettingsTimezone UTC `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
     -OrganizationId (Get-Action1DefaultOrgId)
 
 $response = New-Action1Automation `
@@ -265,8 +282,8 @@ $scheduleId = Read-Host 'Test schedule resource ID'
 $details = Get-Action1Automation `
     -AutomationInstanceId $scheduleId -ErrorAction Stop
 $updateConfiguration = New-Action1AutomationConfiguration -ExistingAutomation $details `
-    -Name 'Documentation updated schedule' -RetryMinutes 11 `
-    -Settings DISABLED -SettingsTimezone UTC
+    -Name 'Documentation updated schedule' `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
 $response = Update-Action1Automation -AutomationInstanceId $scheduleId `
     -AutomationConfiguration $updateConfiguration -Force -ErrorAction Stop
 ```
@@ -284,7 +301,7 @@ $source = Get-Action1Automation `
     -AutomationInstanceId $scheduleId -ErrorAction Stop
 $cloneConfiguration = New-Action1AutomationConfiguration -ExistingAutomation $source `
     -Name ('Documentation clone ' + [guid]::NewGuid().ToString('N')) `
-    -Settings DISABLED -SettingsTimezone UTC `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString())
 $response = New-Action1Automation `
@@ -298,11 +315,11 @@ Supply Actions or Endpoints explicitly if the response omits those required fiel
 
 ### -Actions
 
-The complete nonempty action array. Required for Create; otherwise inherited. Explicit use replaces the entire array. Null and malformed entries are rejected.
+The complete nonempty action array. Required for Create and CreateSchedule; otherwise inherited. Explicit use replaces the entire array. Null and malformed entries are rejected.
 
 ```yaml
 Type: Object[]
-Parameter Sets: Create
+Parameter Sets: Create, CreateSchedule
 Aliases:
 
 Required: True
@@ -342,11 +359,11 @@ Accept wildcard characters: False
 
 ### -Endpoints
 
-The explicit target array. Required for Create; otherwise inherited. An empty array is accepted only when the resulting definition is a DISABLED schedule. Null is rejected.
+The explicit target array. Required for Create and CreateSchedule; otherwise inherited. An empty array is accepted only when the resulting definition is a DISABLED schedule. Null is rejected.
 
 ```yaml
 Type: Object[]
-Parameter Sets: Create
+Parameter Sets: Create, CreateSchedule
 Aliases:
 
 Required: True
@@ -386,11 +403,11 @@ Accept wildcard characters: False
 
 ### -Name
 
-The automation name. Required for Create; otherwise inherited and replaced only when explicitly supplied. Must be nonempty and non-whitespace.
+The automation name. Required for Create and CreateSchedule; otherwise inherited and replaced only when explicitly supplied. Must be nonempty and non-whitespace.
 
 ```yaml
 Type: String
-Parameter Sets: Create
+Parameter Sets: Create, CreateSchedule
 Aliases:
 
 Required: True
@@ -430,7 +447,11 @@ Accept wildcard characters: False
 
 ### -RetryMinutes
 
-Positive retry deadline/maintenance window in minutes, serialized as retry_minutes string. Required for Create; otherwise inherited.
+Positive catch-up and maintenance window in minutes, serialized as retry_minutes
+string. Required for new run-now configurations (Create). FromAutomation accepts
+this override only for run-now configurations. Scheduled configurations get this
+value from Schedule, or inherit it when Schedule is omitted. This value is
+independent of recurrence minutes in an EVERY expression.
 
 ```yaml
 Type: Int32
@@ -456,51 +477,50 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Settings
+### -Schedule
 
-The nonempty API schedule expression, such as DISABLED or ENABLED MONTHLY:4 AT:11-17-00.
-For Create, supplying Settings selects schedule construction; omitting it selects
-run-now construction. FromAutomation inherits the source setting unless explicitly
-overridden. The full scheduling grammar is validated by the service.
+The validated object returned by New-Action1AutomationSchedule, or a dictionary or
+PSCustomObject with retry_minutes, settings, and settings_timezone string fields.
+Replaces all three timing fields together; cannot be combined with RetryMinutes
+or StartTime. UTC and LOCALTIME are supported. Omission selects run-now creation
+or preserves inherited timing when using ExistingAutomation. DISABLED creates a
+stored, disabled schedule rather than a run-now configuration.
 
 ```yaml
-Type: String
-Parameter Sets: (All)
+Type: Object
+Parameter Sets: CreateSchedule
 Aliases:
 
-Required: False
+Required: True
 Position: Named
-Default value: None for Create; source value or absence for FromAutomation
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -SettingsTimezone
-
-The nonempty API timezone. New schedules default to UTC. FromAutomation preserves
-the source value or absence unless explicitly overridden. Requires Settings in the
-resulting configuration; converting a source without schedule fields requires both
-Settings and SettingsTimezone explicitly.
-
 ```yaml
-Type: String
-Parameter Sets: (All)
+Type: Object
+Parameter Sets: FromAutomation
 Aliases:
 
 Required: False
 Position: Named
-Default value: UTC for new schedules; source value or absence for FromAutomation
+Default value: Source timing fields
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### -StartTime
 
-Requires the API version supporting ETP. Explicit values are converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Create defaults to current UTC time only for run-now construction. New schedules have no default start time. FromAutomation retains the original value or its absence.
+Requires the API version supporting ETP and a run-now configuration. Explicit values
+are converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Create defaults to current
+UTC time. FromAutomation retains the original value or its absence for a run.
+Supplying Schedule removes inherited start_time. Scheduled configurations cannot
+contain a run-now start_time.
 
 ```yaml
 Type: DateTimeOffset
-Parameter Sets: (All)
+Parameter Sets: Create, FromAutomation
 Aliases:
 
 Required: False
@@ -531,7 +551,8 @@ endpoints. Nested objects may share source references.
 ## NOTES
 
 The body version and organization must match the submission URI. The builder does
-not infer POST/PATCH intent or reset inherited identities and timestamps.
+not infer POST/PATCH intent or reset inherited identities. Run timestamps are
+preserved unless overridden, or removed by an explicit Schedule replacement.
 Preserving, removing, or overriding IDs is the caller's responsibility.
 
 A flat instance's execution ID is preserved as supplied, not parsed into a
@@ -552,6 +573,7 @@ parameters and required fields; structural validation does not prove server acce
 
 ## RELATED LINKS
 
+[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
 [New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
 [New-Action1Automation](New-Action1Automation.md)

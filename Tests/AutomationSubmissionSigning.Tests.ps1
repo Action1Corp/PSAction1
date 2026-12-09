@@ -13,7 +13,7 @@ Describe 'New-Action1Automation and Update-Action1Automation public names' {
     It 'exports <CommandName> in place of <PreviousName>' -TestCases @(
         @{
             CommandName = 'New-Action1Automation'
-            PreviousName = 'New-Action1AutomationSchedule'
+            PreviousName = 'New-Action1AutomationScheduleDefinition'
         }
         @{
             CommandName = 'Update-Action1Automation'

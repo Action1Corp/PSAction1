@@ -5,7 +5,7 @@
 # Review and test before production deployment
 # (c) Action1 Corporation
 
-function Test-Action1AutomationDefinition {
+function Test-Action1AutomationConfiguration {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]
@@ -53,13 +53,13 @@ function Test-Action1AutomationDefinition {
     }
 
     if ($Operation -eq 'Schedule') {
-        if (
-            $config.settings -isnot [string] -or
-            [string]::IsNullOrWhiteSpace($config.settings) -or
-            $config.settings_timezone -isnot [string] -or
-            [string]::IsNullOrWhiteSpace($config.settings_timezone)
-        ) {
-            throw 'Schedule settings and settings_timezone must be nonempty strings.'
+        $null = Test-Action1AutomationSchedule -Schedule ([pscustomobject]@{
+            retry_minutes     = $config.retry_minutes
+            settings          = $config.settings
+            settings_timezone = $config.settings_timezone
+        })
+        if ($config.PSObject.Properties.Name -contains 'start_time') {
+            throw 'Scheduled configurations cannot contain a run-now start_time.'
         }
     }
 

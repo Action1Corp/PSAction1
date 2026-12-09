@@ -1,0 +1,368 @@
+---
+external help file: PSAction1-help.xml
+Module Name: PSAction1
+online version:
+schema: 2.0.0
+---
+
+# New-Action1AutomationSchedule
+
+## SYNOPSIS
+
+Builds validated automation schedule settings and a maintenance window locally.
+
+## SYNTAX
+
+### Disabled (Default)
+
+```
+New-Action1AutomationSchedule -Disabled -RetryMinutes <Int32> [-Timezone <String>] [<CommonParameters>]
+```
+
+### Once
+
+```
+New-Action1AutomationSchedule -Once -Date <DateTime> -At <TimeSpan> -RetryMinutes <Int32>
+ [-Timezone <String>] [<CommonParameters>]
+```
+
+### Weekly
+
+```
+New-Action1AutomationSchedule -Weekly -At <TimeSpan> -DaysOfWeek <String[]> -RetryMinutes <Int32>
+ [-Timezone <String>] [<CommonParameters>]
+```
+
+### Monthly
+
+```
+New-Action1AutomationSchedule -Monthly -At <TimeSpan> -DayOfMonth <Int32> -RetryMinutes <Int32>
+ [-Timezone <String>] [<CommonParameters>]
+```
+
+### EveryMinutes
+
+```
+New-Action1AutomationSchedule -EveryMinutes <Int32> -Date <DateTime> -At <TimeSpan>
+ -RetryMinutes <Int32> [-Timezone <String>] [<CommonParameters>]
+```
+
+## DESCRIPTION
+
+Returns one PSCustomObject with exactly three string properties: `retry_minutes`,
+`settings`, and `settings_timezone`. Pass it to the Schedule parameter of
+**New-Action1AutomationConfiguration**. All supported schedule kinds can be used
+with any automation action type. Construction requires no region, credentials,
+organization, signing, or API request, and does not support WhatIf or Confirm.
+
+Select one schedule kind. Disabled produces `DISABLED`. Once and EveryMinutes
+include both a date and a time. Weekly specifies one or more unique weekdays;
+Monthly specifies a day from 1 through 31. Times are formatted as HH-mm-ss and
+dates as yyyy-MM-dd using invariant culture. Weekday spelling and timezone are
+normalized to the API's casing. Weekday order follows the supplied array.
+
+Timezone defaults to UTC. UTC interprets Date and At as UTC calendar and clock
+components. LOCALTIME interprets them in each endpoint's local timezone.
+The builder does not convert through the timezone of the computer running
+PowerShell. Date contributes only its calendar date; At contributes the clock
+time. At must be a whole-second TimeSpan from 00:00:00 through 23:59:59.
+
+RetryMinutes is the missed-schedule catch-up and maintenance window measured
+from the scheduled start. Offline endpoints can start when they reconnect within
+that window, and execution must finish by its deadline. For a 02:00 schedule with
+RetryMinutes 480, the deadline is 10:00. An endpoint reconnecting at 08:00 has two
+hours remaining; one reconnecting at 12:00 does not start. RetryMinutes is
+independent of EveryMinutes, which controls recurrence. Both are positive Int32
+values; neither is derived from the other.
+
+The same private validator checks builder output, manually supplied Schedule
+objects, and the final inherited schedule in the configuration builder. It rejects
+malformed expressions, impossible dates, invalid times, duplicate weekdays,
+unsupported timezones, and missing or incorrectly typed fields. Past dates are
+allowed for rebuilding existing definitions. A monthly day 31 is allowed without
+inventing a policy for months with fewer days.
+
+This command constructs timing settings only. **New-Action1Automation** submits
+a complete automation configuration to create the remote schedule.
+
+## EXAMPLES
+
+### Example 1: Build weekend settings in each endpoint's local timezone
+
+```powershell
+$schedule = New-Action1AutomationSchedule -Weekly -DaysOfWeek Sat,Sun `
+    -At '01:00:00' -RetryMinutes 1500 -Timezone LOCALTIME
+$schedule | ConvertTo-Json
+```
+
+Returns retry_minutes `1500`, settings `ENABLED WEEKLY:Sat,Sun AT:01-00-00`,
+and settings_timezone `LOCALTIME`. All three properties are strings.
+
+### Example 2: Build each of the other schedule kinds
+
+```powershell
+$disabled = New-Action1AutomationSchedule -Disabled -RetryMinutes 1500
+$once = New-Action1AutomationSchedule -Once -Date '2026-12-08' `
+    -At '19:47:00' -RetryMinutes 2820 -Timezone LOCALTIME
+$weekdays = New-Action1AutomationSchedule -Weekly -DaysOfWeek Mon,Tue,Wed,Thu,Fri `
+    -At '18:59:00' -RetryMinutes 1380
+$monthly = New-Action1AutomationSchedule -Monthly -DayOfMonth 3 `
+    -At '20:03:00' -RetryMinutes 11520 -Timezone LOCALTIME
+$every = New-Action1AutomationSchedule -EveryMinutes 360 -Date '2026-12-08' `
+    -At '19:55:00' -RetryMinutes 1500 -Timezone LOCALTIME
+```
+
+EveryMinutes preserves the anchor date/time and a recurrence of 360 minutes.
+Its maintenance window remains 1500 minutes. Disabled and weekdays default to UTC.
+
+### Example 3: Build a complete unsigned configuration
+
+```powershell
+# Configure the module region before constructing the enclosing configuration.
+$action = New-Action1AutomationAction -Name Reboot -TemplateId reboot `
+    -Parameters @{ reboot_options = @{ auto_reboot = 'yes' } }
+$targets = @(New-Action1AutomationEndpoints -Id ALL -Type EndpointGroup)
+$schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 480
+$configuration = New-Action1AutomationConfiguration -Name 'Prepared reboot' `
+    -Actions @($action) -Endpoints $targets -Schedule $schedule
+```
+
+Constructs the action, target references, schedule, and unsigned body locally.
+No automation is submitted or executed. The configuration builder selects the
+flat or nested body for the configured API version. For ETP it uses the configured
+default organization; OrganizationId can instead be supplied explicitly.
+See **New-Action1Automation** for submission, signing, and cleanup examples.
+
+### Example 4: Replace all timing fields while rebuilding an existing automation
+
+```powershell
+$scheduleId = Read-Host 'Test schedule resource ID'
+$source = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction Stop
+$schedule = New-Action1AutomationSchedule -Weekly -DaysOfWeek Sat,Sun `
+    -At '01:00:00' -RetryMinutes 1500 -Timezone LOCALTIME
+$configuration = New-Action1AutomationConfiguration -ExistingAutomation $source `
+    -Schedule $schedule
+```
+
+The getter contacts Action1. The builders only prepare objects. Configuration
+identity, actions, and endpoints are inherited; all three timing fields are
+replaced together. Omitting Schedule preserves the source timing fields.
+
+## PARAMETERS
+
+### -At
+
+Clock time as a TimeSpan, such as '01:00:00'. Must be nonnegative, less than one
+day, and contain no fractional seconds. No timezone conversion is performed.
+
+```yaml
+Type: TimeSpan
+Parameter Sets: Once, Weekly, Monthly, EveryMinutes
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Date
+
+Calendar date for a one-time execution or the anchor of a recurring minute
+schedule. The time-of-day and DateTime Kind are not used. Past dates are allowed.
+
+```yaml
+Type: DateTime
+Parameter Sets: Once, EveryMinutes
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DayOfMonth
+
+Monthly calendar day, from 1 through 31.
+
+```yaml
+Type: Int32
+Parameter Sets: Monthly
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DaysOfWeek
+
+One or more unique weekdays: Mon, Tue, Wed, Thu, Fri, Sat, Sun. Input casing is
+normalized, and the supplied order is retained. Empty arrays are rejected.
+
+```yaml
+Type: String[]
+Parameter Sets: Weekly
+Aliases:
+Accepted values: Mon, Tue, Wed, Thu, Fri, Sat, Sun
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Disabled
+
+Builds a stored automation with scheduling disabled. The switch must be true.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Disabled
+Aliases:
+
+Required: True
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -EveryMinutes
+
+Positive recurrence interval, from 1 through 2147483647 minutes. Requires Date
+and At. Independent of the catch-up and maintenance window in RetryMinutes.
+
+```yaml
+Type: Int32
+Parameter Sets: EveryMinutes
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Monthly
+
+Builds a monthly schedule using DayOfMonth and At. The switch must be true.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Monthly
+Aliases:
+
+Required: True
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Once
+
+Builds a one-time schedule using Date and At. The switch must be true.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Once
+Aliases:
+
+Required: True
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RetryMinutes
+
+Missed-schedule catch-up and maintenance window measured from the scheduled start,
+from 1 through 2147483647 minutes. Required for every schedule kind, including
+Disabled. Serialized as the retry_minutes string.
+
+```yaml
+Type: Int32
+Parameter Sets: (All)
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Timezone
+
+Interprets the calendar and clock components in UTC or each endpoint's local
+timezone (LOCALTIME). Input casing is normalized to uppercase.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+Accepted values: UTC, LOCALTIME
+
+Required: False
+Position: Named
+Default value: UTC
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Weekly
+
+Builds a weekly schedule using DaysOfWeek and At. The switch must be true.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Weekly
+Aliases:
+
+Required: True
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### CommonParameters
+
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+
+## INPUTS
+
+### None
+
+You cannot pipe input to this command.
+
+## OUTPUTS
+
+### System.Management.Automation.PSCustomObject
+
+One fresh object with retry_minutes, settings, and settings_timezone string
+properties, ready for New-Action1AutomationConfiguration -Schedule.
+
+## NOTES
+
+This is a local builder. It does not create a remote automation or calculate next
+execution times. Local validation does not prove server acceptance or execution
+behavior around daylight-saving changes or missing monthly days.
+
+## RELATED LINKS
+
+[New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
+[New-Action1AutomationAction](New-Action1AutomationAction.md)
+[New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
+[New-Action1Automation](New-Action1Automation.md)
+[Update-Action1Automation](Update-Action1Automation.md)
+[Get-Action1Automation](Get-Action1Automation.md)

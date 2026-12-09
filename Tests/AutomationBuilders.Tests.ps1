@@ -26,6 +26,9 @@ InModuleScope PSAction1 {
                 Endpoints    = @($script:builderTarget)
                 RetryMinutes = 60
             }
+            $script:builderSchedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
+            $script:scheduledBuilderParams = $script:builderParams.Clone()
+            $script:scheduledBuilderParams.Remove('RetryMinutes')
             $script:existingFlat = [pscustomobject]@{
                 id                = 'synthetic_schedule'
                 type              = 'AutomationSchedule'
@@ -73,7 +76,8 @@ InModuleScope PSAction1 {
                 $script:Action1_ApiVersionETP = '4.9'
                 $script:Action1_BaseURI = "https://example.invalid/api/$Version"
                 $runNow = New-Action1AutomationConfiguration @builderParams
-                $schedule = New-Action1AutomationConfiguration @builderParams -Settings DISABLED
+                $schedule = New-Action1AutomationConfiguration @scheduledBuilderParams `
+                    -Schedule $builderSchedule
                 foreach ($body in @($runNow, $schedule)) {
                     if ($IsETP) {
                         $body.configuration.name | Should Be 'Synthetic automation'
@@ -90,8 +94,8 @@ InModuleScope PSAction1 {
                             -OrganizationId $script:Action1_Default_Org_Id
                     } | Should Throw 'OrganizationId applies only to API 4.9'
                     {
-                        New-Action1AutomationConfiguration @builderParams `
-                            -Settings DISABLED -OrganizationId $script:Action1_Default_Org_Id
+                        New-Action1AutomationConfiguration @scheduledBuilderParams `
+                            -Schedule $builderSchedule -OrganizationId $script:Action1_Default_Org_Id
                     } | Should Throw 'OrganizationId applies only to API 4.9'
                 }
                 Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
@@ -103,27 +107,27 @@ InModuleScope PSAction1 {
         }
 
         It 'converts flat definitions and rejects nested sources without ETP' {
-            $converted = ConvertFrom-Action1AutomationDefinition -InputObject $existingFlat
+            $converted = ConvertFrom-Action1AutomationConfiguration -InputObject $existingFlat
             $converted.Configuration.name | Should Be 'Existing schedule'
             {
-                ConvertFrom-Action1AutomationDefinition -InputObject $existingNested
+                ConvertFrom-Action1AutomationConfiguration -InputObject $existingNested
             } | Should Throw 'requires an existing flat definition'
         }
 
         It 'uses the ETP session to unwrap configuration and restore a missing type' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             {
-                ConvertFrom-Action1AutomationDefinition -InputObject $existingFlat
+                ConvertFrom-Action1AutomationConfiguration -InputObject $existingFlat
             } | Should Throw 'requires a nested configuration'
             $existingNested.configuration.PSObject.Properties.Remove('type')
-            $converted = ConvertFrom-Action1AutomationDefinition -InputObject $existingNested
+            $converted = ConvertFrom-Action1AutomationConfiguration -InputObject $existingNested
             $converted.Configuration.type | Should Be 'AutomationScheduleConfiguration'
         }
 
         It 'gets the version from the session without exposing an override parameter' {
             foreach ($commandName in @(
                 'New-Action1AutomationConfiguration',
-                'ConvertFrom-Action1AutomationDefinition', 'ConvertTo-Action1AutomationRequestBody',
+                'ConvertFrom-Action1AutomationConfiguration', 'ConvertTo-Action1AutomationRequestBody',
                 'Get-Action1AutomationTemplate', 'Get-Action1ApiVersion'
             )) {
                 (Get-Command $commandName).Parameters.ContainsKey('ApiVersion') |
@@ -170,7 +174,8 @@ InModuleScope PSAction1 {
             foreach ($version in @('3.0', '4.0')) {
                 $script:Action1_BaseURI = "https://example.invalid/api/$version"
                 $body = New-Action1AutomationConfiguration @builderParams
-                $schedule = New-Action1AutomationConfiguration @builderParams -Settings DISABLED
+                $schedule = New-Action1AutomationConfiguration @scheduledBuilderParams `
+                    -Schedule $builderSchedule
                 if ($version -eq '4.0') {
                     $schedule.configuration.name | Should Be 'Synthetic automation'
                     $body.configuration.name | Should Be 'Synthetic automation'
@@ -185,11 +190,11 @@ InModuleScope PSAction1 {
         It 'rejects construction without a configured supported API version' {
             $script:Action1_BaseURI = ''
             { New-Action1AutomationConfiguration @builderParams } | Should Throw
-            { New-Action1AutomationConfiguration @builderParams -Settings DISABLED } |
+            { New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule $builderSchedule } |
                 Should Throw
             $script:Action1_BaseURI = 'https://example.invalid/api/5.0'
             { New-Action1AutomationConfiguration @builderParams } | Should Throw
-            { New-Action1AutomationConfiguration @builderParams -Settings DISABLED } |
+            { New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule $builderSchedule } |
                 Should Throw
         }
 
@@ -378,11 +383,11 @@ InModuleScope PSAction1 {
         }
 
         It 'supports an explicitly empty disabled schedule in both versions' {
-            $builderParams.Endpoints = @()
+            $scheduledBuilderParams.Endpoints = @()
             foreach ($version in @('3.0', '4.0')) {
                 $script:Action1_BaseURI = "https://example.invalid/api/$version"
-                $body = New-Action1AutomationConfiguration @builderParams `
-                    -Settings DISABLED
+                $body = New-Action1AutomationConfiguration @scheduledBuilderParams `
+                    -Schedule $builderSchedule
                 ($body.endpoints -is [array]) | Should Be $true
                 $body.endpoints.Count | Should Be 0
                 $body.signatures | Should BeNullOrEmpty
@@ -398,17 +403,21 @@ InModuleScope PSAction1 {
 
         It 'rejects enabled schedules with no targets' {
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $builderParams.Endpoints = @()
+            $scheduledBuilderParams.Endpoints = @()
             {
-                New-Action1AutomationConfiguration @builderParams `
-                    -Settings 'ENABLED ONCE AT:12-00-00 DATE:2026-01-01'
+                $schedule = New-Action1AutomationSchedule -Once -Date '2026-01-01' `
+                    -At '12:00:00' -RetryMinutes 60
+                New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule $schedule
             } | Should Throw
         }
 
         It 'preserves unmodified v3 fields and excludes response metadata on update' {
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
             $body = New-Action1AutomationConfiguration -ExistingSchedule $existingFlat `
-                -RetryMinutes 120
+                -Schedule ([pscustomobject]@{
+                    retry_minutes = '120'; settings = $existingFlat.settings
+                    settings_timezone = $existingFlat.settings_timezone
+                })
             $body.retry_minutes | Should Be '120'
             $body.settings | Should Be $existingFlat.settings
             $body.name | Should Be $existingFlat.name
@@ -437,22 +446,22 @@ InModuleScope PSAction1 {
 
         It 'retains a nondefault timezone unless explicitly overridden on update' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $existingNested.configuration.settings_timezone = 'Europe/Warsaw'
+            $existingNested.configuration.settings_timezone = 'LOCALTIME'
             $body = New-Action1AutomationConfiguration -ExistingSchedule $existingNested `
-                -RetryMinutes 30
-            $body.configuration.settings_timezone | Should Be 'Europe/Warsaw'
+                -Name Renamed
+            $body.configuration.settings_timezone | Should Be 'LOCALTIME'
             $body = New-Action1AutomationConfiguration -ExistingSchedule $existingNested `
-                -SettingsTimezone UTC
+                -Schedule $builderSchedule
             $body.configuration.settings_timezone | Should Be 'UTC'
         }
 
         It 'distinguishes omitted targets from explicitly clearing disabled schedule targets' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             $body = New-Action1AutomationConfiguration -ExistingSchedule $existingNested `
-                -Settings DISABLED
+                -Schedule $builderSchedule
             $body.endpoints.Count | Should Be 1
             $body = New-Action1AutomationConfiguration -ExistingSchedule $existingNested `
-                -Settings DISABLED -Endpoints @()
+                -Schedule $builderSchedule -Endpoints @()
             $body.endpoints.Count | Should Be 0
             ($body.endpoints -is [array]) | Should Be $true
         }
@@ -677,7 +686,7 @@ InModuleScope PSAction1 {
                 endpoints=@($builderTarget);retry_minutes='60'
             }
             $body = New-Action1AutomationConfiguration -ExistingAutomation $instance `
-                -Settings DISABLED -SettingsTimezone UTC
+                -Schedule $builderSchedule
             $body.settings | Should Be 'DISABLED'
             $body.settings_timezone | Should Be 'UTC'
             $body.name | Should Be 'Previous run'
@@ -725,7 +734,7 @@ InModuleScope PSAction1 {
             $exports.ContainsKey('New-Action1AutomationDefinition') | Should Be $false
             $exports.ContainsKey('New-Action1AutomationScheduleDefinition') | Should Be $false
             $command = Get-Command New-Action1AutomationConfiguration
-            $command.ParameterSets.Count | Should Be 2
+            $command.ParameterSets.Count | Should Be 3
             $command.Parameters['ExistingAutomation'].Aliases -contains 'ExistingSchedule' |
                 Should Be $true
         }
@@ -733,14 +742,14 @@ InModuleScope PSAction1 {
         It 'returns one fresh PSCustomObject for each configuration format' {
             foreach ($version in @('3.0', '4.0')) {
                 $script:Action1_BaseURI = "https://example.invalid/api/$version"
-                foreach ($options in @(@{}, @{ Settings = 'DISABLED' })) {
-                    $output = @(New-Action1AutomationConfiguration @builderParams @options)
+                foreach ($options in @(@{ RetryMinutes = 60 }, @{ Schedule = $builderSchedule })) {
+                    $output = @(New-Action1AutomationConfiguration @scheduledBuilderParams @options)
                     $output.Count | Should Be 1
                     ($output[0] -is [PSCustomObject]) | Should Be $true
                     $config = $output[0]
                     if ($version -eq '4.0') { $config = $output[0].configuration }
                     $config.name = 'Changed locally'
-                    $next = New-Action1AutomationConfiguration @builderParams @options
+                    $next = New-Action1AutomationConfiguration @scheduledBuilderParams @options
                     if ($version -eq '4.0') { $next = $next.configuration }
                     $next.name | Should Be 'Synthetic automation'
                 }
@@ -748,42 +757,42 @@ InModuleScope PSAction1 {
         }
 
         It 'uses explicit schedule settings and timezone without adding a default start time' {
+            $schedule = New-Action1AutomationSchedule -Monthly -DayOfMonth 4 `
+                -At '11:17:00' -RetryMinutes 60 -Timezone LOCALTIME
             foreach ($version in @('3.0', '4.0')) {
                 $script:Action1_BaseURI = "https://example.invalid/api/$version"
-                $body = New-Action1AutomationConfiguration @builderParams `
-                    -Settings 'ENABLED MONTHLY:4 AT:11-17-00' -SettingsTimezone Europe/Warsaw
+                $body = New-Action1AutomationConfiguration @scheduledBuilderParams `
+                    -Schedule $schedule
                 $config = $body
                 if ($version -eq '4.0') { $config = $body.configuration }
                 $config.settings | Should Be 'ENABLED MONTHLY:4 AT:11-17-00'
-                $config.settings_timezone | Should Be 'Europe/Warsaw'
+                $config.settings_timezone | Should Be 'LOCALTIME'
                 $config.start_time | Should BeNullOrEmpty
             }
         }
 
-        It 'requires settings when supplying a timezone for a run-now configuration' {
+        It 'rejects the removed raw settings and timezone parameters' {
+            { New-Action1AutomationConfiguration @builderParams -Settings DISABLED } |
+                Should Throw
             { New-Action1AutomationConfiguration @builderParams -SettingsTimezone UTC } |
-                Should Throw 'SettingsTimezone requires schedule Settings'
+                Should Throw
         }
 
-        It 'requires a missing timezone explicitly when converting an existing run to a schedule' {
+        It 'uses all three schedule fields when converting an existing run to a schedule' {
             $source = New-Action1AutomationConfiguration @builderParams
-            {
-                New-Action1AutomationConfiguration -ExistingAutomation $source -Settings DISABLED
-            } | Should Throw 'settings_timezone must be nonempty strings'
             $body = New-Action1AutomationConfiguration -ExistingAutomation $source `
-                -Settings DISABLED -SettingsTimezone UTC
+                -Schedule $builderSchedule
             $body.settings | Should Be 'DISABLED'
             $body.settings_timezone | Should Be 'UTC'
+            $body.retry_minutes | Should Be '60'
             $source.settings | Should BeNullOrEmpty
         }
 
         It 'rejects null and whitespace schedule overrides' {
-            { New-Action1AutomationConfiguration @builderParams -Settings $null } | Should Throw
-            { New-Action1AutomationConfiguration @builderParams -Settings ' ' } | Should Throw
-            {
-                New-Action1AutomationConfiguration @builderParams -Settings DISABLED `
-                    -SettingsTimezone ' '
-            } | Should Throw
+            { New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule $null } |
+                Should Throw
+            { New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule ' ' } |
+                Should Throw
         }
     }
 
@@ -826,8 +835,9 @@ InModuleScope PSAction1 {
                     Should Be 'synthetic-result'
                 $capturedAutomationRequest.Method | Should Be 'POST'
                 $capturedAutomationRequest.Uri | Should Match '/automations/instances/'
+                $common.Remove('RetryMinutes')
                 $scheduleBody = New-Action1AutomationConfiguration @common `
-                    -Settings DISABLED
+                    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 60)
                 $null = New-Action1Automation `
                     -AutomationConfiguration $scheduleBody -Force
                 $capturedAutomationRequest.Method | Should Be 'POST'

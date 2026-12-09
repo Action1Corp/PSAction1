@@ -5,7 +5,7 @@
 # Review and test before production deployment
 # (c) Action1 Corporation
 
-function ConvertFrom-Action1AutomationDefinition {
+function ConvertFrom-Action1AutomationConfiguration {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]

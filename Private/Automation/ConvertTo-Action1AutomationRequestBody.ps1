@@ -26,7 +26,7 @@ function ConvertTo-Action1AutomationRequestBody {
 
     $apiVersion = Get-Action1ApiVersion
 
-    $null = Test-Action1AutomationDefinition -Configuration $Configuration `
+    $null = Test-Action1AutomationConfiguration -Configuration $Configuration `
         -Endpoints $Endpoints -Operation $Operation
     $config = [pscustomobject]$Configuration
     $config.retry_minutes = [string]$config.retry_minutes

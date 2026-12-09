@@ -10,16 +10,19 @@ function New-Action1AutomationConfiguration {
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
+        [Parameter(Mandatory = $true, ParameterSetName = 'CreateSchedule')]
         [Parameter(ParameterSetName = 'FromAutomation')]
         [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$Name,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
+        [Parameter(Mandatory = $true, ParameterSetName = 'CreateSchedule')]
         [Parameter(ParameterSetName = 'FromAutomation')]
         [ValidateNotNullOrEmpty()]
         [object[]]$Actions,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
+        [Parameter(Mandatory = $true, ParameterSetName = 'CreateSchedule')]
         [Parameter(ParameterSetName = 'FromAutomation')]
         [AllowEmptyCollection()]
         [ValidateNotNull()]
@@ -30,11 +33,11 @@ function New-Action1AutomationConfiguration {
         [ValidateRange(1, [int]::MaxValue)]
         [int]$RetryMinutes,
 
-        [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
-        [string]$Settings,
-
-        [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
-        [string]$SettingsTimezone = 'UTC',
+        [Parameter(Mandatory = $true, ParameterSetName = 'CreateSchedule')]
+        [Parameter(ParameterSetName = 'FromAutomation')]
+        [ValidateNotNull()]
+        [ValidateScript({ Test-Action1AutomationSchedule -Schedule $_ })]
+        [object]$Schedule,
 
         [ValidateScript({ Test-Guid -Guid $_ -Label 'OrganizationId' })]
         [string]$OrganizationId,
@@ -42,6 +45,8 @@ function New-Action1AutomationConfiguration {
         [ValidateScript({ Test-Guid -Guid $_ -Label 'ConfigurationId' })]
         [string]$ConfigurationId,
 
+        [Parameter(ParameterSetName = 'Create')]
+        [Parameter(ParameterSetName = 'FromAutomation')]
         [DateTimeOffset]$StartTime = [DateTimeOffset]::UtcNow,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'FromAutomation')]
@@ -50,6 +55,10 @@ function New-Action1AutomationConfiguration {
         [object]$ExistingAutomation
     )
 
+    if ($PSBoundParameters.ContainsKey('Schedule')) {
+        # ValidateScript validates collection elements; also reject the collection itself.
+        $null = Test-Action1AutomationSchedule -Schedule $Schedule
+    }
     $version = Get-Action1ApiVersion
     if ($version -eq $Script:Action1_ApiVersionDefault) {
         foreach ($parameterName in @('OrganizationId', 'ConfigurationId', 'StartTime')) {
@@ -61,13 +70,13 @@ function New-Action1AutomationConfiguration {
 
     $fromExisting = $PSCmdlet.ParameterSetName -eq 'FromAutomation'
     if ($fromExisting) {
-        $existing = ConvertFrom-Action1AutomationDefinition -InputObject $ExistingAutomation
+        $existing = ConvertFrom-Action1AutomationConfiguration -InputObject $ExistingAutomation
         $config = $existing.Configuration
         $targets = $existing.Endpoints
     }
     else {
         $operation = 'RunNow'
-        if ($PSBoundParameters.ContainsKey('Settings')) {
+        if ($PSBoundParameters.ContainsKey('Schedule')) {
             $operation = 'Schedule'
         }
         $template = Get-Action1AutomationTemplate -Name $operation
@@ -92,21 +101,25 @@ function New-Action1AutomationConfiguration {
         else {
             $config.PSObject.Properties.Remove('endpoints')
         }
-        if ($operation -eq 'Schedule') {
-            $config.settings_timezone = $SettingsTimezone
-        }
         $targets = @($Endpoints)
     }
 
     $propertyMap = [ordered]@{
-        Name             = 'name'
-        Actions          = 'actions'
-        RetryMinutes     = 'retry_minutes'
-        Settings         = 'settings'
-        SettingsTimezone = 'settings_timezone'
-        OrganizationId   = 'organization_id'
-        ConfigurationId  = 'id'
-        StartTime        = 'start_time'
+        Name            = 'name'
+        Actions         = 'actions'
+        RetryMinutes    = 'retry_minutes'
+        OrganizationId  = 'organization_id'
+        ConfigurationId = 'id'
+        StartTime       = 'start_time'
+    }
+    if ($PSBoundParameters.ContainsKey('Schedule')) {
+        $scheduleObject = [pscustomobject]$Schedule
+        foreach ($propertyName in @('retry_minutes', 'settings', 'settings_timezone')) {
+            $config | Add-Member -NotePropertyName $propertyName `
+                -NotePropertyValue $scheduleObject.$propertyName -Force
+        }
+        # A schedule uses its expression's clock time, not a run-now start time.
+        $config.PSObject.Properties.Remove('start_time')
     }
     foreach ($parameterName in $propertyMap.Keys) {
         if ($PSBoundParameters.ContainsKey($parameterName)) {
@@ -136,9 +149,11 @@ function New-Action1AutomationConfiguration {
     $operation = 'RunNow'
     if ($config.PSObject.Properties.Name -contains 'settings') {
         $operation = 'Schedule'
-    }
-    elseif ($PSBoundParameters.ContainsKey('SettingsTimezone')) {
-        throw 'SettingsTimezone requires schedule Settings, supplied explicitly or inherited.'
+        foreach ($parameterName in @('RetryMinutes', 'StartTime')) {
+            if ($PSBoundParameters.ContainsKey($parameterName)) {
+                throw "$parameterName applies only to run-now configurations. Supply schedule timing through Schedule."
+            }
+        }
     }
 
     ConvertTo-Action1AutomationRequestBody -Configuration $config `

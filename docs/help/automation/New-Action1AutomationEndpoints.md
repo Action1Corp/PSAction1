@@ -88,8 +88,8 @@ if ($groups.Count -eq 0) { throw 'No endpoint group was returned.' }
 $groupTargets = @(New-Action1AutomationEndpoints -Id $groups.id -Type EndpointGroup)
 $scheduleName = 'Documentation group schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $scheduleName `
-    -Actions @($action) -Endpoints $groupTargets -RetryMinutes 10 `
-    -Settings DISABLED -SettingsTimezone UTC `
+    -Actions @($action) -Endpoints $groupTargets `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
     -OrganizationId (Get-Action1DefaultOrgId)
 ```
 
@@ -110,7 +110,8 @@ $automationEndpoints = @(foreach ($sourceTarget in $sourceTargets) {
     New-Action1AutomationEndpoints -Id $sourceTarget.id -Type $sourceTarget.type
 })
 $definition = New-Action1AutomationConfiguration -ExistingSchedule $source `
-    -Endpoints $automationEndpoints -Settings DISABLED
+    -Endpoints $automationEndpoints `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 ```
 
 There is no ExistingTarget parameter. Existing IDs and types are passed
@@ -179,6 +180,7 @@ It does not require credentials, a region, or a default organization.
 
 ## RELATED LINKS
 
+[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
 [Start-Action1Automation](Start-Action1Automation.md)

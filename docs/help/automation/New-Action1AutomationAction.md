@@ -105,7 +105,8 @@ if (-not [string]::IsNullOrWhiteSpace([string]$sourceAction.id)) {
 }
 $rebuiltAction = New-Action1AutomationAction @actionParameters
 $definition = New-Action1AutomationConfiguration -ExistingSchedule $source `
-    -Actions @($rebuiltAction) -Settings DISABLED
+    -Actions @($rebuiltAction) `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 ```
 
 There is no ExistingAction parameter. Pass the existing action fields explicitly.
@@ -118,8 +119,8 @@ the first action. Reconstruct all actions when the full source sequence is requi
 ```powershell
 $scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $scheduleName `
-    -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
-    -Settings DISABLED -SettingsTimezone UTC `
+    -Actions @($action) -Endpoints @($target) `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
     -OrganizationId (Get-Action1DefaultOrgId)
 ```
 
@@ -217,6 +218,7 @@ are examples of supported structure, not exhaustive API schemas.
 
 ## RELATED LINKS
 
+[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
 [New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
