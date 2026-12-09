@@ -120,5 +120,59 @@ InModuleScope PSAction1 {
                 ($reference.id -is [string]) | Should Be $true
             }
         }
+
+        It 'preserves <TargetMode> targets in new and cloned API <Version> configurations' -TestCases @(
+            @{ Version = '3.0'; TargetMode = 'EndpointOnly' }
+            @{ Version = '3.0'; TargetMode = 'EndpointGroupOnly' }
+            @{ Version = '3.0'; TargetMode = 'Mixed' }
+            @{ Version = '4.0'; TargetMode = 'EndpointOnly' }
+            @{ Version = '4.0'; TargetMode = 'EndpointGroupOnly' }
+            @{ Version = '4.0'; TargetMode = 'Mixed' }
+        ) {
+            param($Version, $TargetMode)
+
+            $script:Action1_BaseURI = "https://example.invalid/api/$Version"
+            $endpoint = New-Action1AutomationEndpoints -Id $endpointIds[0] -Type Endpoint
+            $group = New-Action1AutomationEndpoints -Id 'LVDefaultGroup_synthetic' -Type EndpointGroup
+            $references = switch ($TargetMode) {
+                EndpointOnly { @($endpoint) }
+                EndpointGroupOnly { @($group) }
+                Mixed { @($endpoint, $group) }
+            }
+            $references = @($references)
+            $action = New-Action1AutomationAction -Name Test -TemplateId reboot -Parameters @{}
+            foreach ($scheduled in @($false, $true)) {
+                $options = @{ RetryMinutes = 60 }
+                if ($scheduled) {
+                    $options = @{
+                        Schedule = New-Action1AutomationSchedule -Weekly -DaysOfWeek Mon,Wed `
+                            -At '18:59:00' -RetryMinutes 1500 -Timezone LOCALTIME
+                    }
+                }
+                if ($Version -eq '4.0') { $options.OrganizationId = $endpointIds[0] }
+                $created = New-Action1AutomationConfiguration -Name Created -Actions @($action) `
+                    -Endpoints $references @options
+                $inherited = New-Action1AutomationConfiguration -ExistingAutomation $created `
+                    -Name Inherited
+                $source = New-Action1AutomationConfiguration -Name Source -Actions @($action) `
+                    -Endpoints @($endpoint) @options
+                $overridden = New-Action1AutomationConfiguration -ExistingAutomation $source `
+                    -Name Overridden -Endpoints $references
+                foreach ($body in @($created, $inherited, $overridden)) {
+                    $parsed = $body | ConvertTo-Json -Depth 100 | ConvertFrom-Json
+                    foreach ($candidate in @($body, $parsed)) {
+                        ($candidate.endpoints -is [array]) | Should Be $true
+                        $candidate.endpoints.Count | Should Be $references.Count
+                        for ($index = 0; $index -lt $references.Count; $index++) {
+                            $candidate.endpoints[$index].id | Should BeExactly $references[$index].id
+                            $candidate.endpoints[$index].type | Should BeExactly $references[$index].type
+                        }
+                    }
+                }
+                $source.endpoints.Count | Should Be 1
+                $source.endpoints[0].id | Should Be $endpoint.id
+                $source.endpoints[0].type | Should Be 'Endpoint'
+            }
+        }
     }
 }
