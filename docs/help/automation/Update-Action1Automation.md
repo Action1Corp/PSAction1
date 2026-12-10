@@ -131,11 +131,8 @@ $target = New-Action1AutomationEndpoints -Id $endpoints[0].id -Type Endpoint
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
 $action = New-Action1AutomationAction -Name 'Security updates' `
-    -TemplateId deploy_update -Parameters @{
-        scope = 'MatchingFilters'
-        filters = @($filter)
-        reboot_options = @{ auto_reboot = 'no' }
-    }
+    -ActionType DeployUpdate -Scope MatchingFilters -Filters @($filter) `
+    -RebootOptions @{ auto_reboot = 'no' }
 
 # Supply the resource ID of the test schedule whose full definition will be replaced.
 $scheduleId = Read-Host 'Test schedule resource ID'

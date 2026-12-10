@@ -28,9 +28,10 @@ combine with OR. The include/exclude operator controls whether matching values
 are selected or excluded. Filter names and values are not restricted to a
 hard-coded catalogue; API support depends on the action and API version.
 
-Use the returned object inside the Parameters dictionary of
-**New-Action1AutomationAction**, then place that action in a run-now or schedule
-definition. Filters select action content; they do not select endpoint targets.
+Use the returned object with the typed Filters parameter or inside the raw
+Parameters dictionary of **New-Action1AutomationAction**, then place that action
+in a run-now or scheduled configuration. Filters select action content; they do
+not select endpoint targets.
 The definition is submitted with **Start-Action1Automation** or
 **New-Action1Automation**, and updated schedules use
 **Update-Action1Automation**.
@@ -55,11 +56,8 @@ submission command for the complete create/read/cleanup flow.
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
 $action = New-Action1AutomationAction -Name 'Security updates' `
-    -TemplateId deploy_update -Parameters @{
-        scope = 'MatchingFilters'
-        filters = @($filter)
-        reboot_options = @{ auto_reboot = 'no' }
-    }
+    -ActionType DeployUpdate -Scope MatchingFilters -Filters @($filter) `
+    -RebootOptions @{ auto_reboot = 'no' }
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }

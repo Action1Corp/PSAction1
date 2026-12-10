@@ -9,12 +9,29 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Builds an automation action locally from a template and parameter object.
+Builds an automation action locally from named type-specific parameters or a raw template.
 
 ## SYNTAX
 
-```
+### Raw (Default)
+
+```powershell
 New-Action1AutomationAction -Name <String> -TemplateId <String> -Parameters <Object> [-ActionId <String>]
+ [<CommonParameters>]
+```
+
+### Typed
+
+```powershell
+New-Action1AutomationAction -Name <String> -ActionType <String>
+ [-DisplaySummary <String>] [-Packages <Object[]>] [-Scope <String>]
+ [-Filters <Object[]>] [-ExcludedUpdates <Object[]>]
+ [-RequireUpdateApproval <Boolean>] [-AutomaticApproveUpdates <Boolean>]
+ [-AutomaticInstallDelayDays <Int32>] [-ScriptId <String>] [-ScriptText <String>]
+ [-ScriptFileName <String>] [-ScriptLanguage <String>] [-Platform <String>]
+ [-ScriptParameters <Object[]>] [-ConditionScriptText <String>]
+ [-ConditionScriptFileName <String>] [-ConditionScriptLanguage <String>]
+ [-RebootExitCodes <String>] [-RebootOptions <Object>] [-ActionId <String>]
  [<CommonParameters>]
 ```
 
@@ -22,20 +39,45 @@ New-Action1AutomationAction -Name <String> -TemplateId <String> -Parameters <Obj
 
 Creates one action containing `name`, `template_id`, `params`, and `id`.
 The action can be reused with the configuration builder for APIs with or without ETP support.
-No API request is made. Parameter properties populate the local action template
-directly. Nested parameter objects are reused, so later edits to those objects
-can affect the caller's original objects.
+No API request is made, and no configured region or credentials are required to
+construct the action itself. ActionType selects a supported action and maps its
+named parameters to the API's params object. ActionType is not added to the output.
 
-Local JSON templates cover run_script, deploy_update, and deploy_package.
-The run_script template supplies an empty run_script_params array unless
-overridden. No reboot, update approval, target, or deployment scope is selected
-automatically. Unknown template IDs are accepted with the caller's parameter
-object. Server-specific required parameters are the caller's responsibility.
+| ActionType | template_id | Typed requirements and additional parameters |
+|---|---|---|
+| DeploySoftware | deploy_package | Packages is required. |
+| DeployUpdate | deploy_update | Scope is required. Supports Filters, ExcludedUpdates, RequireUpdateApproval, AutomaticApproveUpdates, and AutomaticInstallDelayDays. |
+| RunScript | run_script | Exactly one of ScriptId or ScriptText is required. Supports script arguments, condition scripts, and reboot exit codes. Inline ScriptText also requires ScriptLanguage and Platform. |
+| Reboot | reboot | RebootOptions is required. |
+| UninstallSoftware | uninstall_program | Packages is required. |
+| UpdateRing | update_ring | Scope is required. Supports the same update parameters as DeployUpdate. |
 
-Supplied filters are structurally validated. Additional action parameters are
-preserved, including properties not present in the local templates.
+DisplaySummary and RebootOptions are supported by all six types. Parameters for
+another type are rejected, including explicitly supplied false or empty values.
+PowerShell parameter sets distinguish Raw and Typed construction; the ActionType
+value does not select a parameter set. Type-specific requirements are checked
+after parameter binding. ScriptLanguage and ConditionScriptLanguage accept
+PowerShell, Command, or Bash; Platform accepts Windows, Mac, or Linux.
 
-Build actions before the enclosing Automation definition. The usual flow is
+The run_script template supplies a fresh empty run_script_params array unless
+overridden. No reboot, approval policy, installation delay, or scope is selected
+automatically. Explicit Boolean approval values become yes/no strings; installation
+delay remains an integer. Omitted optional fields remain absent. Scope
+MatchingFilters requires a nonempty Filters collection. Other nonempty scope
+values are passed through; server support depends on the action and API version.
+
+The Raw set preserves the existing TemplateId/Parameters interface. Unknown
+nonempty template IDs and extra parameter fields are accepted. Only the existing
+action and filter structure is validated in Raw mode; server-specific required
+parameters remain the caller's responsibility. Use Raw mode for unsupported
+fields or future API extensions. Local templates cover all six supported types.
+
+Nested selections, arguments, and filters retain their supplied references and
+types. Typed RebootOptions is copied before normalizing its yes/no fields.
+Construction does not modify caller-owned objects; later edits to shared nested
+objects can affect the originals.
+
+Build actions before the enclosing Automation Configuration. The usual flow is
 **New-Action1AutomationActionFilter** -> this command ->
 **New-Action1AutomationEndpoints** -> **New-Action1AutomationConfiguration** ->
 the appropriate submission command.
@@ -45,7 +87,8 @@ filters are parameters of an action.
 There is no existing-object parameter on this command. To reconstruct an action
 from a retrieved Automation, pass its name, template_id, params, and optional id
 explicitly. Alternatively, the enclosing definition builders can inherit the
-entire existing action array without rebuilding each action.
+entire existing action array without rebuilding each action. A configuration can
+contain different action types in order; no configuration-level template_id is added.
 
 Unless stated otherwise, the examples use the API version supporting ETP and
 the configured default test organization. Configure credentials first, then
@@ -57,17 +100,15 @@ submission command for the complete create/read/cleanup flow.
 
 ## EXAMPLES
 
-### Example 1: Build an action and include it in a new run-now definition
+### Example 1: Build a typed update action and a run-now configuration
 
 ```powershell
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
 $action = New-Action1AutomationAction -Name 'Security updates' `
-    -TemplateId deploy_update -Parameters @{
-        scope = 'MatchingFilters'
-        filters = @($filter)
-        reboot_options = @{ auto_reboot = 'no' }
-    }
+    -ActionType DeployUpdate -Scope MatchingFilters -Filters @($filter) `
+    -RequireUpdateApproval $true -AutomaticApproveUpdates $false `
+    -AutomaticInstallDelayDays 1 -RebootOptions @{ auto_reboot = 'no' }
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
@@ -114,7 +155,7 @@ A present action ID is preserved; omitting ActionId generates a new one. Supplyi
 Actions replaces the whole action array, so this example intentionally retains only
 the first action. Reconstruct all actions when the full source sequence is required.
 
-### Example 3: Reuse a newly built action in a disabled schedule definition
+### Example 3: Reuse a newly built action in a disabled scheduled configuration
 
 ```powershell
 $scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
@@ -127,6 +168,82 @@ $definition = New-Action1AutomationConfiguration -Name $scheduleName `
 Uses `$action` and `$target` from Example 1. Actions are components of either
 run-now or schedule definitions; this builder does not create a remote action.
 See **New-Action1Automation** for creation, update, read-back, and removal.
+
+### Example 4: Build inline script and reboot actions
+
+```powershell
+$scriptAction = New-Action1AutomationAction -Name 'Maintenance message' `
+    -ActionType RunScript -ScriptText "Write-Output 'Maintenance preparation'" `
+    -ScriptLanguage PowerShell -Platform Windows -ScriptParameters @() `
+    -ConditionScriptText '' -ConditionScriptLanguage PowerShell `
+    -RebootExitCodes '' -RebootOptions @{ auto_reboot = 'no' }
+
+$rebootAction = New-Action1AutomationAction -Name 'Maintenance reboot' `
+    -ActionType Reboot -DisplaySummary 'Show a maintenance message' `
+    -RebootOptions @{
+        auto_reboot = 'yes'
+        show_message = 'yes'
+        message_text = 'Please save your work before maintenance.'
+        timeout = 240
+    }
+```
+
+Constructs two local actions. Neither script execution nor reboot occurs during
+construction. For a library script, use ScriptId with a real library identifier
+instead of ScriptText, ScriptLanguage, Platform, and ScriptFileName. Invocation
+arguments use name/type/value objects, for example
+`@{ name = 'Force'; type = 'String'; value = 'No' }`.
+**New-Action1ScriptParam** creates name/type/default definitions and is not an
+invocation-argument builder.
+
+### Example 5: Build deployment and uninstallation actions from stored package selections
+
+```powershell
+$softwareAction = @($source.configuration.actions | Where-Object {
+    $_.template_id -eq 'deploy_package'
+} | Select-Object -First 1)
+if ($softwareAction.Count -eq 0) {
+    throw 'Select a source automation containing a Deploy software action.'
+}
+$deployAction = New-Action1AutomationAction -Name 'Deploy selected versions' `
+    -ActionType DeploySoftware -Packages @($softwareAction[0].params.packages) `
+    -RebootOptions @{ auto_reboot = 'no' }
+
+$uninstallPackages = @(foreach ($selection in $softwareAction[0].params.packages) {
+    foreach ($property in ([pscustomobject]$selection).PSObject.Properties) {
+        $package = @{}
+        $package[$property.Name] = '*'
+        $package
+    }
+})
+$uninstallAction = New-Action1AutomationAction -Name 'Uninstall all selected versions' `
+    -ActionType UninstallSoftware -Packages $uninstallPackages `
+    -RebootOptions @{ auto_reboot = 'no' }
+```
+
+Uses the retrieved source from Example 2. Package IDs come from that source;
+deployment retains its version selectors, while uninstallation explicitly uses
+the all-versions wildcard. Each array entry maps one package ID to a version string.
+
+### Example 6: Combine a script and Update Ring in a scheduled configuration
+
+```powershell
+$ringAction = New-Action1AutomationAction -Name 'Update Ring' `
+    -ActionType UpdateRing -Scope MatchingFilters -Filters @($filter) `
+    -RequireUpdateApproval $true -AutomaticApproveUpdates $false `
+    -AutomaticInstallDelayDays 0 -ExcludedUpdates @() `
+    -RebootOptions @{ auto_reboot = 'no' }
+
+$ringConfiguration = New-Action1AutomationConfiguration -Name 'Maintenance ring' `
+    -Actions @($scriptAction, $ringAction) -Endpoints @($target) `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 1500) `
+    -OrganizationId (Get-Action1DefaultOrgId)
+```
+
+Uses the filter and target from Example 1 and script action from Example 4.
+Preserves the supplied action order and a zero-day installation delay. No
+preparatory script is inserted automatically. Use an enabled Schedule object
+when the configuration should execute on a schedule.
 
 ## PARAMETERS
 
@@ -168,7 +285,7 @@ A dictionary or PSCustomObject mapped to params. JSON strings, scalars, and null
 
 ```yaml
 Type: Object
-Parameter Sets: (All)
+Parameter Sets: Raw
 Aliases:
 
 Required: True
@@ -180,14 +297,335 @@ Accept wildcard characters: False
 
 ### -TemplateId
 
-The API action template ID, such as run_script, deploy_update, or deploy_package. Unknown nonempty IDs are allowed.
+The API action template ID. Unknown nonempty IDs are allowed. Use either
+TemplateId with Parameters or ActionType with named typed parameters.
 
 ```yaml
 Type: String
-Parameter Sets: (All)
+Parameter Sets: Raw
 Aliases:
 
 Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ActionType
+
+The supported action to construct: DeploySoftware, DeployUpdate, RunScript, Reboot, UninstallSoftware, or UpdateRing. Values are case-insensitive. Maps to the action's template_id. Required in Typed mode.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisplaySummary
+
+Optional display_summary for any typed action. An explicitly empty string is preserved.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Packages
+
+Package selections for DeploySoftware or UninstallSoftware; required for both types. Supply a nonempty array of dictionaries or PSCustomObjects, each with exactly one nonempty package ID mapped to a nonempty version string. Selectors such as Latest and * are preserved.
+
+```yaml
+Type: Object[]
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Scope
+
+Required for DeployUpdate and UpdateRing. MatchingFilters is normalized to that casing and requires nonempty Filters. Other nonempty scope strings are passed through without selecting or validating additional server-specific modes.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Filters
+
+Filters for DeployUpdate or UpdateRing. Use New-Action1AutomationActionFilter or objects with name, values, and operator. Each values collection must contain nonempty strings; operator is include or exclude. MatchingFilters requires at least one filter.
+
+```yaml
+Type: Object[]
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ExcludedUpdates
+
+Excluded package/version selections for DeployUpdate or UpdateRing. Uses the same entry shape as Packages. An explicitly empty array is allowed and preserved.
+
+```yaml
+Type: Object[]
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RequireUpdateApproval
+
+For DeployUpdate and UpdateRing, explicitly selects whether update approval is required. Serializes true as yes and false as no. Omission does not add require_update_approval.
+
+```yaml
+Type: Boolean
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -AutomaticApproveUpdates
+
+For DeployUpdate and UpdateRing, explicitly selects automatic approval. Serializes true as yes and false as no. Omission does not add automatic_approve_updates.
+
+```yaml
+Type: Boolean
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -AutomaticInstallDelayDays
+
+Optional nonnegative installation delay for DeployUpdate and UpdateRing. Zero is preserved as an integer. Omission does not add automatic_install_delay_days.
+
+```yaml
+Type: Int32
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ScriptId
+
+Real library script identifier for RunScript. Must be nonempty and non-whitespace. Supply exactly one of ScriptId or ScriptText. Inline ScriptFileName, ScriptLanguage, and Platform cannot accompany ScriptId.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ScriptText
+
+Nonempty inline script text for RunScript. Requires ScriptLanguage and Platform. Cannot accompany ScriptId.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ScriptFileName
+
+Optional inline run_script_file_name for RunScript with ScriptText. An empty string is allowed.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ScriptLanguage
+
+Inline script language: PowerShell, Command, or Bash. Required with ScriptText and normalized to canonical casing. Windows supports PowerShell or Command; Mac and Linux require Bash.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Platform
+
+Inline script platform: Windows, Mac, or Linux. Required with ScriptText and normalized to canonical casing.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ScriptParameters
+
+RunScript invocation arguments mapped to run_script_params. Entries must be dictionaries or PSCustomObjects with nonempty name and type strings and a present, non-null scalar value; empty string values are allowed. These are name/type/value arguments, not name/type/default script definitions. Empty arrays are allowed; omission uses the template's empty array.
+
+```yaml
+Type: Object[]
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ConditionScriptText
+
+Optional condition_script_text for RunScript. A nonempty condition requires ConditionScriptLanguage. Empty text is allowed and preserved.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ConditionScriptFileName
+
+Optional condition_script_file_name for RunScript. Empty strings are allowed and preserved.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ConditionScriptLanguage
+
+Condition-script language for RunScript: PowerShell, Command, or Bash. Required when ConditionScriptText is nonempty and normalized to canonical casing.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RebootExitCodes
+
+Optional reboot_exit_codes string for RunScript. Empty strings are allowed and preserved. Omission leaves the field absent.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RebootOptions
+
+Reboot behavior for any typed action; required for Reboot. Supply a dictionary or PSCustomObject with auto_reboot as yes or no. Optional show_message also accepts yes or no. If show_message is yes, provide nonempty message_text and a nonnegative integer timeout. Optional message_text must be a string; timeout must be an Int32 or Int64. A copy is returned with canonical lowercase yes/no values; extra option fields are preserved.
+
+```yaml
+Type: Object
+Parameter Sets: Typed
+Aliases:
+
+Required: False
 Position: Named
 Default value: None
 Accept pipeline input: False
@@ -207,8 +645,10 @@ You cannot pipe input to this command.
 
 ### System.Management.Automation.PSCustomObject
 
-Returns one PSCustomObject containing the action definition. Nested parameter
-objects retain their supplied references and types.
+Returns one PSCustomObject containing name, template_id, params, and id. Raw
+parameters retain their nested references and types. Typed selections, arguments,
+and filters also retain nested references; typed RebootOptions is copied and its
+yes/no fields are normalized.
 
 ## NOTES
 

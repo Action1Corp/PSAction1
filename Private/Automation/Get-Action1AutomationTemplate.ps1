@@ -9,7 +9,10 @@ function Get-Action1AutomationTemplate {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]
-        [ValidateSet('RunNow', 'Schedule', 'RunScript', 'DeployUpdate', 'DeployPackage')]
+        [ValidateSet(
+            'RunNow', 'Schedule', 'RunScript', 'DeployUpdate', 'DeployPackage',
+            'Reboot', 'UninstallSoftware', 'UpdateRing'
+        )]
         [string]$Name
     )
 
