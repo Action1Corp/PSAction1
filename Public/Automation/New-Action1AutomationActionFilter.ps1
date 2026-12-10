@@ -22,15 +22,11 @@ function New-Action1AutomationActionFilter {
         [string]$Operator
     )
 
-    foreach ($value in $Values) {
-        if ([string]::IsNullOrWhiteSpace($value)) {
-            throw 'Filter Values cannot contain null, empty, or whitespace entries.'
-        }
-    }
-
-    [pscustomobject][ordered]@{
+    $filter = [pscustomobject][ordered]@{
         name     = $Name
         values   = @($Values)
         operator = $Operator.ToLowerInvariant()
     }
+    $null = Test-Action1AutomationActionFilter -Filter $filter
+    return $filter
 }

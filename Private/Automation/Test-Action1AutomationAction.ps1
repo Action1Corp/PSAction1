@@ -45,26 +45,7 @@ function Test-Action1AutomationAction {
             throw 'Action filters must be an array.'
         }
         foreach ($filter in $parameterObject.filters) {
-            if (
-                $filter -isnot [System.Collections.IDictionary] -and
-                $filter -isnot [PSCustomObject]
-            ) {
-                throw 'Each filter must be an object.'
-            }
-            $filterObject = [pscustomobject]$filter
-            if ($filterObject.name -isnot [string] -or $filterObject.operator -isnot [string]) {
-                throw 'Each filter must have name and operator strings.'
-            }
-            if ($filterObject.values -isnot [array]) {
-                throw 'Filter values must be an array.'
-            }
-            foreach ($value in $filterObject.values) {
-                if ($value -isnot [string]) {
-                    throw 'Filter values must be strings.'
-                }
-            }
-            $null = New-Action1AutomationActionFilter -Name $filterObject.name `
-                -Values $filterObject.values -Operator $filterObject.operator
+            $null = Test-Action1AutomationActionFilter -Filter $filter
         }
     }
     return $true

@@ -244,8 +244,8 @@ InModuleScope PSAction1 {
             @{ Label = 'explicit false still invalid'; Arguments = @{ ActionType = 'RunScript'; ScriptId = 'id'; AutomaticApproveUpdates = $false } }
             @{ Label = 'missing filters'; Arguments = @{ ActionType = 'UpdateRing'; Scope = 'MatchingFilters' } }
             @{ Label = 'empty filters'; Arguments = @{ ActionType = 'DeployUpdate'; Scope = 'MatchingFilters'; Filters = @() } }
-            @{ Label = 'malformed filter'; Arguments = @{ ActionType = 'UpdateRing'; Scope = 'MatchingFilters'; Filters = @(@{ name = 'update_types'; values = @('x'); operator = 'equals' }) } }
-            @{ Label = 'invalid excluded update'; Arguments = @{ ActionType = 'UpdateRing'; Scope = 'MatchingFilters'; Filters = @(@{ name = 'update_types'; values = @('x'); operator = 'include' }); ExcludedUpdates = @(@{ id = $null }) } }
+            @{ Label = 'malformed filter'; Arguments = @{ ActionType = 'UpdateRing'; Scope = 'MatchingFilters'; Filters = @(@{ name = 'update_types'; values = @('Security Updates'); operator = 'equals' }) } }
+            @{ Label = 'invalid excluded update'; Arguments = @{ ActionType = 'UpdateRing'; Scope = 'MatchingFilters'; Filters = @(@{ name = 'update_types'; values = @('Security Updates'); operator = 'include' }); ExcludedUpdates = @(@{ id = $null }) } }
             @{ Label = 'negative installation delay'; Arguments = @{ ActionType = 'UpdateRing'; AutomaticInstallDelayDays = -1 } }
             @{ Label = 'missing script source'; Arguments = @{ ActionType = 'RunScript' } }
             @{ Label = 'both script sources'; Arguments = @{ ActionType = 'RunScript'; ScriptId = 'id'; ScriptText = 'exit 0' } }

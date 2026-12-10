@@ -76,6 +76,14 @@ property or complete collection. A source with empty or missing actions requires
 an explicit Actions value. A source without endpoints requires explicit Endpoints.
 No follow-up API lookup is performed to retrieve missing action configuration.
 
+Filters in supplied or inherited actions use the same local validation as
+[New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md).
+update_security_severities, update_sources, and update_types require supported
+fixed choices. update_names and update_vendors preserve free text, including
+asterisks and other symbols. Unknown filter names retain structural validation.
+Invalid known choices are rejected when constructing or rebuilding either a
+run-now or scheduled configuration. Filter ordering and contents are preserved.
+
 Definitions containing settings are checked as schedules, allowing empty targets
 only for DISABLED settings. Other definitions require nonempty targets. Nested
 action, parameter, target, and extension objects are reused, so later edits to

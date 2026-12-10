@@ -25,8 +25,28 @@ when there is only one value. The operator is normalized to lowercase.
 
 Separate update filters combine with AND; included values within one filter
 combine with OR. The include/exclude operator controls whether matching values
-are selected or excluded. Filter names and values are not restricted to a
-hard-coded catalogue; API support depends on the action and API version.
+are selected or excluded. Known filter values are checked against local definitions shared
+by DeployUpdate and UpdateRing:
+
+| Filter name | Accepted values |
+|---|---|
+| update_names | Any nonempty, non-whitespace string, including asterisks and other symbols. |
+| update_security_severities | Critical, Important, Low, Moderate, Unspecified. |
+| update_sources | OS - Mandatory, OS - Optional, Applications. |
+| update_types | Security Updates, Definition Updates, Regular Updates, Drivers, Other Updates, Update Rollups, Critical - Non-Security. |
+| update_vendors | Any nonempty, non-whitespace string, including asterisks and other symbols. |
+
+Choice matching and known-name lookup are case-insensitive exact comparisons.
+The supplied name, value text, ordering, and duplicate entries are preserved.
+Wildcards and partial matches are rejected for fixed-choice filters. Free-text
+values are passed through without trimming, interpreting, or expanding symbols.
+Unknown nonblank filter names remain supported with structural validation for
+future API extensions; API support depends on the action and API version.
+
+The same validation applies to filters supplied directly in raw action objects
+and filters inherited by **New-Action1AutomationConfiguration**. An unsupported
+choice produces a terminating error identifying the filter, rejected value, and
+supported choices.
 
 Use the returned object with the typed Filters parameter or inside the raw
 Parameters dictionary of **New-Action1AutomationAction**, then place that action
@@ -114,14 +134,34 @@ $excludedSources = New-Action1AutomationActionFilter -Name update_sources `
 ```
 
 Builds another local filter object. Add it to the action filters array only when
-the selected action and API version support that key and value. Structural
-validation does not check the server catalogue or execute an Automation.
+the selected action and API version support that key and value. Validation uses
+the local filter definitions without querying the server or executing an Automation.
+
+### Example 4: Combine free-text and fixed-choice filters
+
+```powershell
+$nameFilter = New-Action1AutomationActionFilter -Name update_names `
+    -Values '*zip*', '*Browser*' -Operator include
+$vendorFilter = New-Action1AutomationActionFilter -Name update_vendors `
+    -Values '*Oracle*', 'Example & Co.' -Operator exclude
+$severityFilter = New-Action1AutomationActionFilter -Name update_security_severities `
+    -Values Critical, Important -Operator include
+$action = New-Action1AutomationAction -Name 'Filtered updates' `
+    -ActionType DeployUpdate -Scope MatchingFilters `
+    -Filters @($nameFilter, $vendorFilter, $severityFilter)
+```
+
+Preserves the name and vendor patterns exactly. Every severity must be one of the
+documented choices; an unknown severity such as Critcal is rejected locally.
 
 ## PARAMETERS
 
 ### -Name
 
-The API filter key. Known captured keys are update_types, update_sources, and update_security_severities. Must be nonempty and non-whitespace.
+The API filter key. Known keys are update_names, update_security_severities,
+update_sources, update_types, and update_vendors. Must be nonempty and
+non-whitespace. Known-name lookup is case-insensitive. Unknown names retain
+structural validation for future API extensions. The supplied name is preserved.
 
 ```yaml
 Type: String
@@ -155,6 +195,11 @@ Accept wildcard characters: False
 ### -Values
 
 One or more nonempty, non-whitespace filter values. Null entries are rejected.
+For update_security_severities, update_sources, and update_types, each value must
+exactly match one of the choices listed in DESCRIPTION, ignoring case. For
+update_names, update_vendors, and unknown filter names, any nonblank string is
+accepted. Value text, ordering, and duplicate entries are preserved. Asterisks and
+other symbols in free-text values pass through for Action1 to interpret.
 
 ```yaml
 Type: String[]
@@ -185,9 +230,11 @@ Returns one PSCustomObject containing `name`, `values` as an array, and `operato
 
 ## NOTES
 
-This command validates filter structure. It does not discover filter keys or
-validate values against the server. Select keys and values supported by the
-chosen action and API version.
+This command validates filter structure and locally defined fixed choices.
+Unsupported choices for known fixed-choice filters are rejected, including in
+raw actions and inherited configurations. Unknown filter names retain structural
+validation. No server catalogue is queried; select keys and values supported by
+the chosen action and API version.
 
 ## RELATED LINKS
 

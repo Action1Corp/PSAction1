@@ -67,10 +67,11 @@ MatchingFilters requires a nonempty Filters collection. Other nonempty scope
 values are passed through; server support depends on the action and API version.
 
 The Raw set preserves the existing TemplateId/Parameters interface. Unknown
-nonempty template IDs and extra parameter fields are accepted. Only the existing
-action and filter structure is validated in Raw mode; server-specific required
-parameters remain the caller's responsibility. Use Raw mode for unsupported
-fields or future API extensions. Local templates cover all six supported types.
+nonempty template IDs and extra parameter fields are accepted. Action and filter
+structure is validated in Raw mode, including local fixed-choice rules for known
+filter names. Unknown filter names retain structural validation. Server-specific
+required parameters remain the caller's responsibility. Use Raw mode for
+unsupported fields or future API extensions. Local templates cover all six supported types.
 
 Nested selections, arguments, and filters retain their supplied references and
 types. Typed RebootOptions is copied before normalizing its yes/no fields.
@@ -379,6 +380,14 @@ Accept wildcard characters: False
 ### -Filters
 
 Filters for DeployUpdate or UpdateRing. Use New-Action1AutomationActionFilter or objects with name, values, and operator. Each values collection must contain nonempty strings; operator is include or exclude. MatchingFilters requires at least one filter.
+
+Known fixed-choice filters (update_security_severities, update_sources, and
+update_types) are validated using the same local definitions as
+[New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md), which
+lists the supported choices. Matching is case-insensitive and exact. update_names
+and update_vendors preserve free text, including asterisks and other symbols.
+Unknown names retain structural validation. Raw Parameters filters use these
+same rules. Filter ordering and contents are preserved.
 
 ```yaml
 Type: Object[]

@@ -11,7 +11,7 @@ function Get-Action1AutomationTemplate {
         [Parameter(Mandatory = $true)]
         [ValidateSet(
             'RunNow', 'Schedule', 'RunScript', 'DeployUpdate', 'DeployPackage',
-            'Reboot', 'UninstallSoftware', 'UpdateRing'
+            'Reboot', 'UninstallSoftware', 'UpdateRing', 'FilterDefinitions'
         )]
         [string]$Name
     )
