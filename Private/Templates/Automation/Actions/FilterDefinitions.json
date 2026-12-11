@@ -1,0 +1,38 @@
+{
+  "update_names": {
+    "value_mode": "FreeText"
+  },
+  "update_security_severities": {
+    "value_mode": "Choice",
+    "allowed_values": [
+      "Critical",
+      "Important",
+      "Low",
+      "Moderate",
+      "Unspecified"
+    ]
+  },
+  "update_sources": {
+    "value_mode": "Choice",
+    "allowed_values": [
+      "OS - Mandatory",
+      "OS - Optional",
+      "Applications"
+    ]
+  },
+  "update_types": {
+    "value_mode": "Choice",
+    "allowed_values": [
+      "Security Updates",
+      "Definition Updates",
+      "Regular Updates",
+      "Drivers",
+      "Other Updates",
+      "Update Rollups",
+      "Critical - Non-Security"
+    ]
+  },
+  "update_vendors": {
+    "value_mode": "FreeText"
+  }
+}
