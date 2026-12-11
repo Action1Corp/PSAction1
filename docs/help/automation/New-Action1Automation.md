@@ -153,7 +153,7 @@ if ($null -eq $owned -or $owned.id -ne $scheduleId -or $scheduleId -in $beforeId
     throw 'Refusing removal: the schedule does not belong to this example run.'
 }
 $removeResponse = Remove-Action1Automation `
-    -AutomationInstanceId $scheduleId -Force -ErrorAction Stop
+    -AutomationId $scheduleId -Force -ErrorAction Stop
 if ($removeResponse.Status -ne 'Removed') { throw 'The schedule was not removed.' }
 
 $remaining = @()
@@ -262,7 +262,7 @@ if ($null -eq $owned -or $owned.id -ne $scheduleId -or $scheduleId -in $beforeId
     throw 'Refusing removal: the schedule does not belong to this example run.'
 }
 $removeResponse = Remove-Action1Automation `
-    -AutomationInstanceId $scheduleId -Force -ErrorAction Stop
+    -AutomationId $scheduleId -Force -ErrorAction Stop
 if ($removeResponse.Status -ne 'Removed') { throw 'The schedule was not removed.' }
 
 $remaining = @()

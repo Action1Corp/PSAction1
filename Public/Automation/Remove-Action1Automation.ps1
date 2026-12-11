@@ -10,8 +10,9 @@ function Remove-Action1Automation {
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true)]
+        [Alias('AutomationInstanceId')]
         [ValidateNotNullOrEmpty()]
-        [string]$AutomationInstanceId,
+        [string]$AutomationId,
 
         [switch]$Force
     )
@@ -20,13 +21,13 @@ function Remove-Action1Automation {
         $ConfirmPreference = 'None'
     }
 
-    $scheduleLabel = "automation schedule '$AutomationInstanceId'"
+    $scheduleLabel = "automation schedule '$AutomationId'"
 
     if (-not $PSCmdlet.ShouldProcess($scheduleLabel, 'Delete automation schedule')) {
         Write-Action1Debug "Skipped deleting $scheduleLabel."
 
         [pscustomobject]@{
-            AutomationInstanceId = $AutomationInstanceId
+            AutomationInstanceId = $AutomationId
             Status               = 'Skipped'
             Response             = $null
         }
@@ -39,7 +40,7 @@ function Remove-Action1Automation {
 
     $uriPathBuilder = Get-UriMapValue -Key 'D_AutomationSchedule'
 
-    $uri = & $uriPathBuilder $orgId $AutomationInstanceId
+    $uri = & $uriPathBuilder $orgId $AutomationId
     $path = "$Script:Action1_BaseURI{0}" -f $uri
 
     Write-Action1Debug "Deleting $scheduleLabel."
@@ -54,7 +55,7 @@ function Remove-Action1Automation {
         Write-Error "Failed to delete $scheduleLabel."
 
         [pscustomobject]@{
-            AutomationInstanceId = $AutomationInstanceId
+            AutomationInstanceId = $AutomationId
             Status               = 'Failed'
             Response             = $null
         }
@@ -64,7 +65,7 @@ function Remove-Action1Automation {
     Write-Action1Debug "$scheduleLabel was deleted successfully."
 
     [pscustomobject]@{
-        AutomationInstanceId = $AutomationInstanceId
+        AutomationInstanceId = $AutomationId
         Status               = 'Removed'
         Response             = $response
     }

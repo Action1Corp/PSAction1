@@ -7668,7 +7668,7 @@ if ($null -eq $owned -or $owned.id -ne $scheduleId -or $scheduleId -in $beforeId
     throw 'Refusing removal: the schedule does not belong to this example run.'
 }
 $removeResponse = Remove-Action1Automation `
-    -AutomationInstanceId $scheduleId -Force -ErrorAction Stop
+    -AutomationId $scheduleId -Force -ErrorAction Stop
 if ($removeResponse.Status -ne 'Removed') { throw 'The schedule was not removed.' }
 
 $remaining = @()
@@ -7771,7 +7771,7 @@ if ($null -eq $owned -or $owned.id -ne $scheduleId -or $scheduleId -in $beforeId
     throw 'Refusing removal: the schedule does not belong to this example run.'
 }
 $removeResponse = Remove-Action1Automation `
-    -AutomationInstanceId $scheduleId -Force -ErrorAction Stop
+    -AutomationId $scheduleId -Force -ErrorAction Stop
 if ($removeResponse.Status -ne 'Removed') { throw 'The schedule was not removed.' }
 
 $remaining = @()
@@ -12375,16 +12375,16 @@ $configuration = New-Action1ScriptConfiguration -Name 'Report TTL' -Platform Win
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Deletes an automation schedule by sending a DELETE request to `/automations/schedules/{orgId}/{automationId}` using the module default organization configured by Set-Action1DefaultOrg . The AutomationInstanceId parameter supplies the `{automationId}` path segment and identifies the schedule to delete.</maml:para>
+      <maml:para>Deletes an automation schedule by sending a DELETE request to `/automations/schedules/{orgId}/{automationId}` using the module default organization configured by Set-Action1DefaultOrg . The AutomationId parameter supplies the `{automationId}` path segment and identifies the schedule to delete.</maml:para>
       <maml:para>The command uses ConfirmImpact = High and prompts for confirmation with the default confirmation preference. Use -WhatIf to preview the operation without initializing the default organization or sending the DELETE request. Use -Force or -Confirm:$false to suppress confirmation prompts. -Force still honors -WhatIf .</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
         <maml:name>Remove-Action1Automation</maml:name>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
-          <maml:name>AutomationInstanceId</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="AutomationInstanceId">
+          <maml:name>AutomationId</maml:name>
           <maml:description>
-            <maml:para>Specifies the ID of the automation schedule to delete. Despite the parameter name, this value identifies the schedule and supplies the `{automationId}` path segment. The value cannot be null or empty.</maml:para>
+            <maml:para>Specifies the ID of the automation schedule to delete. This value supplies the `{automationId}` path segment. The value cannot be null or empty. AutomationInstanceId remains available as an alias for compatibility.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -12429,10 +12429,10 @@ $configuration = New-Action1ScriptConfiguration -Name 'Report TTL' -Platform Win
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
-        <maml:name>AutomationInstanceId</maml:name>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="AutomationInstanceId">
+        <maml:name>AutomationId</maml:name>
         <maml:description>
-          <maml:para>Specifies the ID of the automation schedule to delete. Despite the parameter name, this value identifies the schedule and supplies the `{automationId}` path segment. The value cannot be null or empty.</maml:para>
+          <maml:para>Specifies the ID of the automation schedule to delete. This value supplies the `{automationId}` path segment. The value cannot be null or empty. AutomationInstanceId remains available as an alias for compatibility.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -12494,7 +12494,7 @@ $configuration = New-Action1ScriptConfiguration -Name 'Report TTL' -Platform Win
           <maml:name>System.Management.Automation.PSCustomObject</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>Returns a result containing AutomationInstanceId , Status , and Response . Status is Removed when the request succeeds, Skipped when ShouldProcess declines the operation, or Failed when the request helper returns null. Response contains the raw API response content on success and is null for skipped or failed operations. Successful empty response content is returned as an empty string in Response .</maml:para>
+          <maml:para>Returns a result containing AutomationInstanceId , Status , and Response . AutomationInstanceId contains the ID supplied through AutomationId and retains its existing name for compatibility. Status is Removed when the request succeeds, Skipped when ShouldProcess declines the operation, or Failed when the request helper returns null. Response contains the raw API response content on success and is null for skipped or failed operations. Successful empty response content is returned as an empty string in Response .</maml:para>
         </maml:description>
       </command:returnValue>
     </command:returnValues>
@@ -12508,7 +12508,7 @@ $configuration = New-Action1ScriptConfiguration -Name 'Report TTL' -Platform Win
       <command:example>
         <maml:title>----------- Example 1: Delete an automation schedule -----------</maml:title>
         <dev:code>Remove-Action1Automation `
-    -AutomationInstanceId '11111111-1111-1111-1111-111111111111'</dev:code>
+    -AutomationId '11111111-1111-1111-1111-111111111111'</dev:code>
         <dev:remarks>
           <maml:para>Prompts for confirmation and deletes the specified schedule in the current organization if confirmed.</maml:para>
         </dev:remarks>
@@ -12516,7 +12516,7 @@ $configuration = New-Action1ScriptConfiguration -Name 'Report TTL' -Platform Win
       <command:example>
         <maml:title>-- Example 2: Delete an automation schedule without prompting --</maml:title>
         <dev:code>Remove-Action1Automation `
-    -AutomationInstanceId '11111111-1111-1111-1111-111111111111' `
+    -AutomationId '11111111-1111-1111-1111-111111111111' `
     -Force</dev:code>
         <dev:remarks>
           <maml:para>Deletes the specified schedule without prompting for confirmation.</maml:para>
@@ -12525,7 +12525,7 @@ $configuration = New-Action1ScriptConfiguration -Name 'Report TTL' -Platform Win
       <command:example>
         <maml:title>------ Example 3: Preview an automation schedule deletion ------</maml:title>
         <dev:code>Remove-Action1Automation `
-    -AutomationInstanceId '11111111-1111-1111-1111-111111111111' `
+    -AutomationId '11111111-1111-1111-1111-111111111111' `
     -Force `
     -WhatIf</dev:code>
         <dev:remarks>

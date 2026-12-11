@@ -14,7 +14,7 @@ Deletes an automation schedule in the current Action1 organization.
 ## SYNTAX
 
 ```
-Remove-Action1Automation [-AutomationInstanceId] <String> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-Action1Automation [-AutomationId] <String> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,7 +22,7 @@ Remove-Action1Automation [-AutomationInstanceId] <String> [-Force] [-WhatIf] [-C
 Deletes an automation schedule by sending a DELETE request to
 `/automations/schedules/{orgId}/{automationId}` using the module default
 organization configured by **Set-Action1DefaultOrg**. The
-**AutomationInstanceId** parameter supplies the `{automationId}` path segment
+**AutomationId** parameter supplies the `{automationId}` path segment
 and identifies the schedule to delete.
 
 The command uses **ConfirmImpact = High** and prompts for confirmation with the
@@ -37,7 +37,7 @@ still honors **-WhatIf**.
 
 ```powershell
 Remove-Action1Automation `
-    -AutomationInstanceId '11111111-1111-1111-1111-111111111111'
+    -AutomationId '11111111-1111-1111-1111-111111111111'
 ```
 
 Prompts for confirmation and deletes the specified schedule in the current
@@ -47,7 +47,7 @@ organization if confirmed.
 
 ```powershell
 Remove-Action1Automation `
-    -AutomationInstanceId '11111111-1111-1111-1111-111111111111' `
+    -AutomationId '11111111-1111-1111-1111-111111111111' `
     -Force
 ```
 
@@ -57,7 +57,7 @@ Deletes the specified schedule without prompting for confirmation.
 
 ```powershell
 Remove-Action1Automation `
-    -AutomationInstanceId '11111111-1111-1111-1111-111111111111' `
+    -AutomationId '11111111-1111-1111-1111-111111111111' `
     -Force `
     -WhatIf
 ```
@@ -67,16 +67,17 @@ Shows the deletion operation and returns a result with **Status** set to
 
 ## PARAMETERS
 
-### -AutomationInstanceId
+### -AutomationId
 
-Specifies the ID of the automation schedule to delete. Despite the parameter
-name, this value identifies the schedule and supplies the `{automationId}` path
-segment. The value cannot be null or empty.
+Specifies the ID of the automation schedule to delete. This value supplies the
+`{automationId}` path segment. The value cannot be null or empty.
+
+**AutomationInstanceId** remains available as an alias for compatibility.
 
 ```yaml
 Type: String
 Parameter Sets: (All)
-Aliases:
+Aliases: AutomationInstanceId
 
 Required: True
 Position: 0
@@ -147,6 +148,8 @@ You cannot pipe input to this command.
 ### System.Management.Automation.PSCustomObject
 
 Returns a result containing **AutomationInstanceId**, **Status**, and **Response**.
+**AutomationInstanceId** contains the ID supplied through **AutomationId** and
+retains its existing name for compatibility.
 **Status** is **Removed** when the request succeeds, **Skipped** when
 **ShouldProcess** declines the operation, or **Failed** when the request helper
 returns null. **Response** contains the raw API response content on success and

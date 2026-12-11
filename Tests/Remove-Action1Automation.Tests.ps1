@@ -10,9 +10,12 @@ $modulePath = Join-Path (Split-Path $PSScriptRoot -Parent) 'PSAction1.psd1'
 Import-Module $modulePath -Force -ErrorAction Stop
 
 Describe 'Remove-Action1Automation public contract' {
-    It 'exports the renamed command with its existing confirmation and output metadata' {
+    It 'exports AutomationId with a compatible alias and existing confirmation metadata' {
         $command = Get-Command Remove-Action1Automation -Module PSAction1
-        $command.Parameters.ContainsKey('AutomationInstanceId') | Should Be $true
+        $command.Parameters['AutomationId'].ParameterType | Should Be ([string])
+        $command.Parameters['AutomationId'].Aliases -contains 'AutomationInstanceId' |
+            Should Be $true
+        $command.Parameters.ContainsKey('AutomationInstanceId') | Should Be $false
         $command.Parameters.ContainsKey('Force') | Should Be $true
         $command.Parameters.ContainsKey('WhatIf') | Should Be $true
         $command.Parameters.ContainsKey('Confirm') | Should Be $true
@@ -47,6 +50,23 @@ InModuleScope PSAction1 {
             param($Version)
 
             $script:Action1_BaseURI = "https://example.invalid/api/$Version"
+            $output = Remove-Action1Automation -AutomationId synthetic_schedule -Force
+            $output.AutomationInstanceId | Should Be 'synthetic_schedule'
+            $output.Status | Should Be 'Removed'
+            $output.Response | Should Be ''
+            ($output.PSObject.Properties.Name -join ',') |
+                Should Be 'AutomationInstanceId,Status,Response'
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It `
+                -ParameterFilter {
+                    $Method -eq 'DELETE' -and $RawResponse -and
+                    $Path -eq ($script:Action1_BaseURI + '/automations/schedules/' +
+                        '22222222-2222-2222-2222-222222222222/synthetic_schedule') -and
+                    $Label -eq "Delete automation schedule 'synthetic_schedule'" -and
+                    $null -eq $Body
+                }
+        }
+
+        It 'still accepts AutomationInstanceId as an alias' {
             $output = Remove-Action1Automation -AutomationInstanceId synthetic_schedule -Force
             $output.AutomationInstanceId | Should Be 'synthetic_schedule'
             $output.Status | Should Be 'Removed'
@@ -55,31 +75,48 @@ InModuleScope PSAction1 {
                 -ParameterFilter {
                     $Method -eq 'DELETE' -and $RawResponse -and
                     $Path -eq ($script:Action1_BaseURI + '/automations/schedules/' +
-                        '22222222-2222-2222-2222-222222222222/synthetic_schedule') -and
-                    $null -eq $Body
+                        '22222222-2222-2222-2222-222222222222/synthetic_schedule')
                 }
         }
 
+        It 'still accepts the automation ID positionally' {
+            $output = Remove-Action1Automation synthetic_schedule -Force
+            $output.AutomationInstanceId | Should Be 'synthetic_schedule'
+            $output.Status | Should Be 'Removed'
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It
+        }
+
+        It 'allows confirmation to be suppressed without Force' {
+            $output = Remove-Action1Automation -AutomationId synthetic_schedule -Confirm:$false
+            $output.AutomationInstanceId | Should Be 'synthetic_schedule'
+            $output.Status | Should Be 'Removed'
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It
+        }
+
         It 'honors WhatIf with Force and returns the existing skipped result' {
-            $output = Remove-Action1Automation -AutomationInstanceId synthetic_schedule `
+            $output = Remove-Action1Automation -AutomationId synthetic_schedule `
                 -Force -WhatIf
             $output.AutomationInstanceId | Should Be 'synthetic_schedule'
             $output.Status | Should Be 'Skipped'
             $output.Response | Should BeNullOrEmpty
+            Assert-MockCalled Initialize-Action1DefaultOrg -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
         It 'preserves the error and failed result for a null response' {
             Mock Invoke-Action1ApiRequest { $null }
             $removeErrors = @()
-            $output = Remove-Action1Automation -AutomationInstanceId synthetic_schedule `
+            $output = Remove-Action1Automation -AutomationId synthetic_schedule `
                 -Force -ErrorAction SilentlyContinue -ErrorVariable removeErrors
+            $output.AutomationInstanceId | Should Be 'synthetic_schedule'
             $output.Status | Should Be 'Failed'
             $output.Response | Should BeNullOrEmpty
             $removeErrors.Count | Should Be 1
         }
 
         It 'rejects null and empty IDs before making a request' {
+            { Remove-Action1Automation -AutomationId $null -Force } | Should Throw
+            { Remove-Action1Automation -AutomationId '' -Force } | Should Throw
             { Remove-Action1Automation -AutomationInstanceId $null -Force } | Should Throw
             { Remove-Action1Automation -AutomationInstanceId '' -Force } | Should Throw
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
