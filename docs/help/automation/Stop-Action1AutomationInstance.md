@@ -5,7 +5,7 @@ online version:
 schema: 2.0.0
 ---
 
-# Stop-Action1Automation
+# Stop-Action1AutomationInstance
 
 ## SYNOPSIS
 
@@ -14,7 +14,7 @@ Stops an automation instance in the current Action1 organization.
 ## SYNTAX
 
 ```
-Stop-Action1Automation [-AutomationInstanceId] <String> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Stop-Action1AutomationInstance [-AutomationInstanceId] <String> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -60,7 +60,7 @@ $selected = @($instances | Where-Object { $_.id -eq $instanceId })
 if ($selected.Count -ne 1) { throw 'Select exactly one returned instance ID.' }
 $details = Get-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
 if ($null -eq $details -or $details.id -ne $instanceId) { throw 'Instance read-back failed.' }
-$response = Stop-Action1Automation -AutomationInstanceId $instanceId -ErrorAction Stop
+$response = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
 ```
 
 Lists active executions, reads the explicitly selected instance, and prompts before
@@ -99,7 +99,7 @@ $instanceId = [string]$created.id
 $details = Get-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
 if ($null -eq $details -or $details.id -ne $instanceId) { throw 'Instance read-back failed.' }
 
-$stopResponse = Stop-Action1Automation -AutomationInstanceId $instanceId `
+$stopResponse = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId `
     -Force -ErrorAction Stop
 ```
 
@@ -113,7 +113,7 @@ that have already completed; the instance remains available in execution history
 
 ```powershell
 # $instanceId is the ID selected or discovered above.
-Stop-Action1Automation -AutomationInstanceId $instanceId -Force -WhatIf
+Stop-Action1AutomationInstance -AutomationInstanceId $instanceId -Force -WhatIf
 $history = Get-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
 ```
 

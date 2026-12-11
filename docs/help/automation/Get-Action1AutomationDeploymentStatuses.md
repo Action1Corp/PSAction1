@@ -15,12 +15,12 @@ Gets deployment statuses for an automation schedule in the current Action1 organ
 
 ### AllDeploymentStatuses (Default)
 ```
-Get-Action1AutomationDeploymentStatuses [-AutomationInstanceId] <String> [-Limit <Int32>] [<CommonParameters>]
+Get-Action1AutomationDeploymentStatuses [-AutomationId] <String> [-Limit <Int32>] [<CommonParameters>]
 ```
 
 ### AsPage
 ```
-Get-Action1AutomationDeploymentStatuses [-AutomationInstanceId] <String> [-AsPages] [-Limit <Int32>]
+Get-Action1AutomationDeploymentStatuses [-AutomationId] <String> [-AsPages] [-Limit <Int32>]
  [<CommonParameters>]
 ```
 
@@ -42,7 +42,7 @@ be from 1 through 200. The default value is 200.
 ### Example 1: Get deployment statuses for an automation schedule
 
 ```powershell
-Get-Action1AutomationDeploymentStatuses -AutomationInstanceId '11111111-1111-1111-1111-111111111111'
+Get-Action1AutomationDeploymentStatuses -AutomationId '11111111-1111-1111-1111-111111111111'
 ```
 
 Gets deployment statuses for the specified automation schedule in the current organization.
@@ -90,16 +90,18 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -AutomationInstanceId
+### -AutomationId
 
 Specifies the ID of the automation schedule whose deployment statuses are requested.
 The value cannot be null or empty. This parameter supplies the `{automationId}`
 path segment.
 
+**AutomationInstanceId** remains available as an alias for compatibility.
+
 ```yaml
 Type: String
 Parameter Sets: (All)
-Aliases:
+Aliases: AutomationInstanceId
 
 Required: True
 Position: 0

@@ -103,7 +103,7 @@ submitted through **New-Action1Automation**.
 $schedules = @(Get-Action1Automations -ErrorAction Stop)
 if ($schedules.Count -eq 0) { throw 'No source schedule was returned.' }
 $source = Get-Action1Automation `
-    -AutomationInstanceId $schedules[0].id -ErrorAction Stop
+    -AutomationId $schedules[0].id -ErrorAction Stop
 $sourceTargets = @($source.endpoints | Where-Object { $null -ne $_ })
 if ($sourceTargets.Count -eq 0) { throw 'The source schedule has no targets.' }
 $automationEndpoints = @(foreach ($sourceTarget in $sourceTargets) {

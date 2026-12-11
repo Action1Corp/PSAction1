@@ -43,22 +43,54 @@ InModuleScope PSAction1 {
 
         AfterEach {
             $script:Action1_BaseURI = $savedDeploymentBaseUri
+            Assert-MockCalled Invoke-WebRequest -Times 0 -Exactly -Scope It
         }
 
-        It 'requests the deployment statuses route with default organization and page size' {
-            $output = Get-Action1AutomationDeploymentStatuses -AutomationInstanceId 'synthetic_schedule'
+        It 'requests deployment statuses using AutomationId for API <Version>' -TestCases @(
+            @{ Version = '3.0' }
+            @{ Version = '4.0' }
+        ) {
+            param($Version)
+
+            $script:Action1_BaseURI = "https://example.invalid/api/$Version"
+            $output = Get-Action1AutomationDeploymentStatuses -AutomationId 'synthetic_schedule'
             [object]::ReferenceEquals($output, $deploymentResponse) | Should Be $true
             Assert-MockCalled Initialize-Action1DefaultOrg -Times 1 -Exactly -Scope It
             Assert-MockCalled Get-Action1DefaultOrgId -Times 1 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It `
                 -ParameterFilter {
                     $Method -eq 'GET' -and
-                    $Path -eq ('https://example.invalid/api/4.0/automations/schedules/' +
+                    $Path -eq ($script:Action1_BaseURI + '/automations/schedules/' +
                         '22222222-2222-2222-2222-222222222222/synthetic_schedule/deployment-statuses') -and
                     $Label -eq "Automation schedule 'synthetic_schedule' deployment statuses" -and
                     $null -eq $Body -and $AddArgs -eq 'from=0&limit=200'
                 }
-            Assert-MockCalled Invoke-WebRequest -Times 0 -Exactly -Scope It
+        }
+
+        It 'accepts AutomationInstanceId as an alias with AsPages <UsePages>' -TestCases @(
+            @{ UsePages = $false }
+            @{ UsePages = $true }
+        ) {
+            param($UsePages)
+
+            $script:deploymentPage.limit = '50'
+            $output = @(Get-Action1AutomationDeploymentStatuses `
+                -AutomationInstanceId 'synthetic_schedule' -AsPages:$UsePages -Limit 50)
+            $output.Count | Should Be 1
+            if ($UsePages) {
+                [object]::ReferenceEquals($output[0].Items[0], $deploymentResponse) |
+                    Should Be $true
+            }
+            else {
+                [object]::ReferenceEquals($output[0], $deploymentResponse) | Should Be $true
+            }
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It `
+                -ParameterFilter {
+                    $Method -eq 'GET' -and
+                    $Path -eq ($script:Action1_BaseURI + '/automations/schedules/' +
+                        '22222222-2222-2222-2222-222222222222/synthetic_schedule/deployment-statuses') -and
+                    $AddArgs -eq 'from=0&limit=50'
+                }
         }
 
         It 'accepts the schedule ID positionally' {
@@ -89,7 +121,8 @@ InModuleScope PSAction1 {
 
         It 'emits page envelopes with AsPages and honors a custom page size' {
             $script:deploymentPage.limit = '50'
-            $output = @(Get-Action1AutomationDeploymentStatuses 'synthetic_schedule' -AsPages -Limit 50)
+            $output = @(Get-Action1AutomationDeploymentStatuses `
+                -AutomationId 'synthetic_schedule' -AsPages -Limit 50)
             $output.Count | Should Be 1
             $output[0].PageNumber | Should Be 1
             $output[0].Items.Count | Should Be 1
@@ -156,6 +189,10 @@ InModuleScope PSAction1 {
         }
 
         It 'rejects null and empty IDs before requesting data' {
+            { Get-Action1AutomationDeploymentStatuses -AutomationId $null } |
+                Should Throw
+            { Get-Action1AutomationDeploymentStatuses -AutomationId '' } |
+                Should Throw
             { Get-Action1AutomationDeploymentStatuses -AutomationInstanceId $null } |
                 Should Throw
             { Get-Action1AutomationDeploymentStatuses -AutomationInstanceId '' } |
@@ -163,10 +200,12 @@ InModuleScope PSAction1 {
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
-        It 'declares a mandatory positional string without pipeline input' {
+        It 'declares AutomationId with a compatible alias and existing binding metadata' {
             $command = Get-Command Get-Action1AutomationDeploymentStatuses
-            $parameter = $command.Parameters['AutomationInstanceId']
+            $parameter = $command.Parameters['AutomationId']
             $parameter.ParameterType | Should Be ([string])
+            $parameter.Aliases -contains 'AutomationInstanceId' | Should Be $true
+            $command.Parameters.ContainsKey('AutomationInstanceId') | Should Be $false
             $binding = @($parameter.Attributes | Where-Object {
                 $_ -is [System.Management.Automation.ParameterAttribute]
             })[0]

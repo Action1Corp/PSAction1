@@ -159,7 +159,7 @@
         'Update-Action1Automation'
         'Remove-Action1Automation'
         'Start-Action1Automation'
-        'Stop-Action1Automation'
+        'Stop-Action1AutomationInstance'
 
         # Vulnerability
         'Get-Action1Vulnerabilities'

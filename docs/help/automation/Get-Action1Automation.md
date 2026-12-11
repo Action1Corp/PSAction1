@@ -14,7 +14,7 @@ Gets one automation schedule by ID for the current Action1 organization.
 ## SYNTAX
 
 ```
-Get-Action1Automation [-AutomationInstanceId] <String> [<CommonParameters>]
+Get-Action1Automation [-AutomationId] <String> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,7 +31,7 @@ the response object without changing its properties.
 ### Example 1: Get an automation schedule by ID
 
 ```powershell
-Get-Action1Automation -AutomationInstanceId '11111111-1111-1111-1111-111111111111'
+Get-Action1Automation -AutomationId '11111111-1111-1111-1111-111111111111'
 ```
 
 Gets the specified automation schedule in the current organization.
@@ -47,15 +47,17 @@ Passes the automation schedule ID positionally and displays all returned fields.
 
 ## PARAMETERS
 
-### -AutomationInstanceId
+### -AutomationId
 
 Specifies the ID of the automation schedule to retrieve. The value cannot be
 null or empty. This parameter supplies the `{automationId}` path segment.
 
+**AutomationInstanceId** remains available as an alias for compatibility.
+
 ```yaml
 Type: String
 Parameter Sets: (All)
-Aliases:
+Aliases: AutomationInstanceId
 
 Required: True
 Position: 0

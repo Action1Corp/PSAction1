@@ -121,7 +121,7 @@ Automation instance with **Start-Action1Automation**. There is no separate publi
 Automation Instance Definition builder: this command supplies that role. The
 instance is the execution resource returned by the service and read with
 **Get-Action1AutomationInstance**. Its resource ID is used by
-**Stop-Action1Automation**, while the ETP `configuration.id` identifies the
+**Stop-Action1AutomationInstance**, while the ETP `configuration.id` identifies the
 signed configuration. Do not interchange those IDs.
 
 The construction flow is filter -> action -> real target reference -> unsigned
@@ -223,7 +223,7 @@ $instanceId = [string]$created.id
 $details = Get-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
 if ($null -eq $details -or $details.id -ne $instanceId) { throw 'Instance read-back failed.' }
 
-$stopResponse = Stop-Action1Automation -AutomationInstanceId $instanceId `
+$stopResponse = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId `
     -Force -ErrorAction Stop
 ```
 
@@ -285,7 +285,7 @@ without ETP, omit OrganizationId to build the equivalent flat schedule body. See
 ```powershell
 $scheduleId = Read-Host 'Test schedule resource ID'
 $details = Get-Action1Automation `
-    -AutomationInstanceId $scheduleId -ErrorAction Stop
+    -AutomationId $scheduleId -ErrorAction Stop
 $updateConfiguration = New-Action1AutomationConfiguration -ExistingAutomation $details `
     -Name 'Documentation updated schedule' `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
@@ -303,7 +303,7 @@ can be used as an alias for ExistingAutomation.
 ```powershell
 $scheduleId = Read-Host 'Source schedule resource ID'
 $source = Get-Action1Automation `
-    -AutomationInstanceId $scheduleId -ErrorAction Stop
+    -AutomationId $scheduleId -ErrorAction Stop
 $cloneConfiguration = New-Action1AutomationConfiguration -ExistingAutomation $source `
     -Name ('Documentation clone ' + [guid]::NewGuid().ToString('N')) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
@@ -588,6 +588,6 @@ parameters and required fields; structural validation does not prove server acce
 [Start-Action1Automation](Start-Action1Automation.md)
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
 [Get-Action1AutomationInstances](Get-Action1AutomationInstances.md)
-[Stop-Action1Automation](Stop-Action1Automation.md)
+[Stop-Action1AutomationInstance](Stop-Action1AutomationInstance.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)

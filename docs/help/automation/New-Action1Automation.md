@@ -110,7 +110,7 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
 }
 if ($null -eq $created) { throw 'The new schedule did not appear before the timeout.' }
 $scheduleId = [string]$created.id
-$details = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction Stop
+$details = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
 if ($null -eq $details -or $details.id -ne $scheduleId -or
     $details.configuration.id -ne $configurationId -or
     $details.configuration.name -cne $scheduleName) {
@@ -133,7 +133,7 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
         $_.id -eq $scheduleId -and $_.configuration.name -ceq "$scheduleName Updated"
     })
     $updated = Get-Action1Automation `
-        -AutomationInstanceId $scheduleId -ErrorAction Stop
+        -AutomationId $scheduleId -ErrorAction Stop
     if ($listed.Count -eq 1 -and $null -ne $updated -and
         $updated.configuration.id -eq $configurationId -and
         $updated.configuration.name -ceq "$scheduleName Updated" -and
@@ -148,7 +148,7 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
 if (-not $verified) { throw 'Updated schedule fields did not read back before the timeout.' }
 
 # Remove only the schedule discovered for this generated name and absent from the baseline.
-$owned = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction Stop
+$owned = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
 if ($null -eq $owned -or $owned.id -ne $scheduleId -or $scheduleId -in $beforeIds -or
     -not $owned.configuration.name.StartsWith($scheduleName, [StringComparison]::Ordinal)) {
     throw 'Refusing removal: the schedule does not belong to this example run.'
@@ -167,7 +167,7 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
 if ($remaining.Count -gt 0) { throw 'The removed schedule is still listed.' }
 try {
     $deleted = Get-Action1Automation `
-        -AutomationInstanceId $scheduleId -ErrorAction Stop
+        -AutomationId $scheduleId -ErrorAction Stop
     throw 'Expected HTTP 400 after schedule removal.'
 }
 catch {
@@ -193,7 +193,7 @@ only the matching HTTP 400 not-found error from the direct getter.
 $schedules = @(Get-Action1Automations -ErrorAction Stop)
 if ($schedules.Count -eq 0) { throw 'No source schedule was returned.' }
 $source = Get-Action1Automation `
-    -AutomationInstanceId $schedules[0].id -ErrorAction Stop
+    -AutomationId $schedules[0].id -ErrorAction Stop
 
 $scheduleName = 'Documentation cloned schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -ExistingSchedule $source `
@@ -220,7 +220,7 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
 }
 if ($null -eq $created) { throw 'The new schedule did not appear before the timeout.' }
 $scheduleId = [string]$created.id
-$details = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction Stop
+$details = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
 if ($null -eq $details -or $details.id -ne $scheduleId -or
     $details.configuration.id -ne $configurationId -or
     $details.configuration.name -cne $scheduleName) {
@@ -242,7 +242,7 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
         $_.id -eq $scheduleId -and $_.configuration.name -ceq "$scheduleName Updated"
     })
     $updated = Get-Action1Automation `
-        -AutomationInstanceId $scheduleId -ErrorAction Stop
+        -AutomationId $scheduleId -ErrorAction Stop
     if ($listed.Count -eq 1 -and $null -ne $updated -and
         $updated.configuration.id -eq $configurationId -and
         $updated.configuration.name -ceq "$scheduleName Updated" -and
@@ -257,7 +257,7 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
 if (-not $verified) { throw 'Updated schedule fields did not read back before the timeout.' }
 
 # Remove only the schedule discovered for this generated name and absent from the baseline.
-$owned = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction Stop
+$owned = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
 if ($null -eq $owned -or $owned.id -ne $scheduleId -or $scheduleId -in $beforeIds -or
     -not $owned.configuration.name.StartsWith($scheduleName, [StringComparison]::Ordinal)) {
     throw 'Refusing removal: the schedule does not belong to this example run.'
@@ -276,7 +276,7 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
 if ($remaining.Count -gt 0) { throw 'The removed schedule is still listed.' }
 try {
     $deleted = Get-Action1Automation `
-        -AutomationInstanceId $scheduleId -ErrorAction Stop
+        -AutomationId $scheduleId -ErrorAction Stop
     throw 'Expected HTTP 400 after schedule removal.'
 }
 catch {

@@ -80,7 +80,7 @@ in these examples remain `DISABLED`.
 ```powershell
 # Supply the resource ID of a test schedule you intend to update.
 $scheduleId = Read-Host 'Test schedule resource ID'
-$details = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction Stop
+$details = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
 if ($null -eq $details) { throw 'The selected schedule was not returned.' }
 $scheduleName = $details.configuration.name
 $configurationId = [string]$details.configuration.id
@@ -100,7 +100,7 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
         $_.id -eq $scheduleId -and $_.configuration.name -ceq "$scheduleName Updated"
     })
     $updated = Get-Action1Automation `
-        -AutomationInstanceId $scheduleId -ErrorAction Stop
+        -AutomationId $scheduleId -ErrorAction Stop
     if ($listed.Count -eq 1 -and $null -ne $updated -and
         $updated.configuration.id -eq $configurationId -and
         $updated.configuration.name -ceq "$scheduleName Updated" -and
@@ -136,7 +136,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 
 # Supply the resource ID of the test schedule whose full definition will be replaced.
 $scheduleId = Read-Host 'Test schedule resource ID'
-$details = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction Stop
+$details = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
 if ($null -eq $details) { throw 'The selected schedule was not returned.' }
 $scheduleName = $details.configuration.name
 $configurationId = [string]$details.configuration.id
@@ -157,7 +157,7 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
         $_.id -eq $scheduleId -and $_.configuration.name -ceq "$scheduleName Updated"
     })
     $updated = Get-Action1Automation `
-        -AutomationInstanceId $scheduleId -ErrorAction Stop
+        -AutomationId $scheduleId -ErrorAction Stop
     if ($listed.Count -eq 1 -and $null -ne $updated -and
         $updated.configuration.id -eq $configurationId -and
         $updated.configuration.name -ceq "$scheduleName Updated" -and
@@ -182,7 +182,7 @@ flow are not inherited from the selected schedule.
 ```powershell
 $saved = Get-Content -LiteralPath '.\AutomationConfiguration.json' -Raw | ConvertFrom-Json
 $scheduleId = Read-Host 'Test schedule resource ID'
-$current = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction Stop
+$current = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
 if ($null -eq $current) { throw 'The selected schedule was not returned.' }
 $updateDefinition = New-Action1AutomationConfiguration -ExistingSchedule $saved `
     -ConfigurationId $current.configuration.id -OrganizationId (Get-Action1DefaultOrgId) `

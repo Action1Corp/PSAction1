@@ -100,7 +100,7 @@ the unsigned definition; **Start-Action1Automation** submits it and creates a ru
 $schedules = @(Get-Action1Automations -ErrorAction Stop)
 if ($schedules.Count -eq 0) { throw 'No source schedule was returned.' }
 $source = Get-Action1Automation `
-    -AutomationInstanceId $schedules[0].id -ErrorAction Stop
+    -AutomationId $schedules[0].id -ErrorAction Stop
 $sourceActions = @($source.configuration.actions | Where-Object { $null -ne $_ })
 if ($sourceActions.Count -eq 0) { throw 'The source schedule has no actions.' }
 $sourceAction = $sourceActions[0]

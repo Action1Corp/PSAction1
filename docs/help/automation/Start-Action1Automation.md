@@ -58,7 +58,7 @@ Definition. An Automation instance itself exists only after submission. Its
 execution ID, the ETP configuration GUID, and a schedule resource ID have
 different roles. Discover the new instance from completed and active lists using
 the baseline IDs and a generated name, read it by that instance ID, then pass the
-same ID to **Stop-Action1Automation**. There is no public instance update or delete
+same ID to **Stop-Action1AutomationInstance**. There is no public instance update or delete
 command; starting a revised definition creates a separate run.
 
 The examples use an authenticated session configured for ETP,
@@ -119,7 +119,7 @@ $instanceId = [string]$created.id
 $details = Get-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
 if ($null -eq $details -or $details.id -ne $instanceId) { throw 'Instance read-back failed.' }
 
-$stopResponse = Stop-Action1Automation -AutomationInstanceId $instanceId `
+$stopResponse = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId `
     -Force -ErrorAction Stop
 ```
 
@@ -176,7 +176,7 @@ $instanceId = [string]$created.id
 $details = Get-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
 if ($null -eq $details -or $details.id -ne $instanceId) { throw 'Instance read-back failed.' }
 
-$stopResponse = Stop-Action1Automation -AutomationInstanceId $instanceId `
+$stopResponse = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId `
     -Force -ErrorAction Stop
 ```
 
@@ -312,6 +312,6 @@ The command reports an error if the request helper returns a null response.
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
 [New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
-[Stop-Action1Automation](Stop-Action1Automation.md)
+[Stop-Action1AutomationInstance](Stop-Action1AutomationInstance.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)

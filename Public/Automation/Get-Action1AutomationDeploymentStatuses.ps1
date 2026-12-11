@@ -10,8 +10,9 @@ function Get-Action1AutomationDeploymentStatuses {
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true, Position = 0)]
+        [Alias('AutomationInstanceId')]
         [ValidateNotNullOrEmpty()]
-        [string]$AutomationInstanceId,
+        [string]$AutomationId,
 
         [Parameter(Mandatory = $false, ParameterSetName = 'AsPage')]
         [Alias('AsPage')]
@@ -33,14 +34,14 @@ function Get-Action1AutomationDeploymentStatuses {
 
     $uriPathBuilder = Get-UriMapValue -Key 'G_AutomationDeploymentStatuses'
 
-    $uri = & $uriPathBuilder $orgId $AutomationInstanceId
+    $uri = & $uriPathBuilder $orgId $AutomationId
     $path = "$Script:Action1_BaseURI{0}" -f $uri
 
-    Write-Action1Debug "Getting automation schedule '$AutomationInstanceId' deployment statuses."
+    Write-Action1Debug "Getting automation schedule '$AutomationId' deployment statuses."
 
     $requestParams = @{
         Path  = $path
-        Label = "Automation schedule '$AutomationInstanceId' deployment statuses"
+        Label = "Automation schedule '$AutomationId' deployment statuses"
         Limit = $Limit
     }
 

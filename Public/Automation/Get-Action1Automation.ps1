@@ -10,8 +10,9 @@ function Get-Action1Automation {
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true, Position = 0)]
+        [Alias('AutomationInstanceId')]
         [ValidateNotNullOrEmpty()]
-        [string]$AutomationInstanceId
+        [string]$AutomationId
     )
 
     if (Initialize-Action1DefaultOrg) {
@@ -20,13 +21,13 @@ function Get-Action1Automation {
 
     $uriPathBuilder = Get-UriMapValue -Key 'G_AutomationSchedule'
 
-    $uri = & $uriPathBuilder $orgId $AutomationInstanceId
+    $uri = & $uriPathBuilder $orgId $AutomationId
     $path = "$Script:Action1_BaseURI{0}" -f $uri
 
-    Write-Action1Debug "Getting automation schedule '$AutomationInstanceId' details."
+    Write-Action1Debug "Getting automation schedule '$AutomationId' details."
 
     Invoke-Action1ApiRequest `
         -Method GET `
         -Path $path `
-        -Label "Automation schedule '$AutomationInstanceId'"
+        -Label "Automation schedule '$AutomationId'"
 }

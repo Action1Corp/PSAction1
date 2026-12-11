@@ -137,7 +137,7 @@ See **New-Action1Automation** for submission, signing, and cleanup examples.
 
 ```powershell
 $scheduleId = Read-Host 'Test schedule resource ID'
-$source = Get-Action1Automation -AutomationInstanceId $scheduleId -ErrorAction Stop
+$source = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
 $schedule = New-Action1AutomationSchedule -Weekly -DaysOfWeek Sat,Sun `
     -At '01:00:00' -RetryMinutes 1500 -Timezone LOCALTIME
 $configuration = New-Action1AutomationConfiguration -ExistingAutomation $source `
