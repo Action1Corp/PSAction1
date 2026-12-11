@@ -14,8 +14,8 @@ Updates an Action1 script from a supplied definition.
 ## SYNTAX
 
 ```
-Update-Action1Script [-ScriptId] <String> [[-ScriptConfiguration] <Object>]
- [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-Action1Script [-ScriptId] <String> [[-ScriptConfiguration] <Object>] [-Force] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -137,19 +137,34 @@ Previews the update without changing or signing the definition or sending PATCH.
 
 ## PARAMETERS
 
-### -ScriptId
+### -Confirm
 
-Specifies the resource ID of the script to update in the request path. The value
-cannot be null or empty. Script resource IDs can be non-GUID strings.
+Prompts you for confirmation before updating the script.
 
 ```yaml
-Type: String
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases: cf
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Force
+
+Suppresses confirmation prompts. This parameter does not override **-WhatIf**.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: (All)
 Aliases:
 
-Required: True
-Position: 0
-Default value: None
+Required: False
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -182,34 +197,19 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Confirm
+### -ScriptId
 
-Prompts you for confirmation before updating the script.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: (All)
-Aliases: cf
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Force
-
-Suppresses confirmation prompts. This parameter does not override **-WhatIf**.
+Specifies the resource ID of the script to update in the request path. The value
+cannot be null or empty. Script resource IDs can be non-GUID strings.
 
 ```yaml
-Type: SwitchParameter
+Type: String
 Parameter Sets: (All)
 Aliases:
 
-Required: False
-Position: Named
-Default value: False
+Required: True
+Position: 0
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

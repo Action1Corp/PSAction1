@@ -20,8 +20,7 @@ Get-Action1Scripts [-Limit <Int32>] [-Type <String>] [-Platform <String>] [<Comm
 
 ### AsPage
 ```
-Get-Action1Scripts [-AsPages] [-Limit <Int32>] [-Type <String>] [-Platform <String>]
- [<CommonParameters>]
+Get-Action1Scripts [-AsPages] [-Limit <Int32>] [-Type <String>] [-Platform <String>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -142,25 +141,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Type
-
-Filters scripts by type. `Builtin` sends `builtin=yes`; `Custom` sends
-`builtin=no`. Omit this parameter to leave the `builtin` query parameter absent.
-Explicit null, empty, or unsupported values are rejected.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases:
-Accepted values: Builtin, Custom
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Platform
 
 Filters scripts by platform. Accepted values are `Windows`, `Mac`, and `Linux`.
@@ -173,6 +153,25 @@ Type: String
 Parameter Sets: (All)
 Aliases:
 Accepted values: Windows, Mac, Linux
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Type
+
+Filters scripts by type. `Builtin` sends `builtin=yes`; `Custom` sends
+`builtin=no`. Omit this parameter to leave the `builtin` query parameter absent.
+Explicit null, empty, or unsupported values are rejected.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+Accepted values: Builtin, Custom
 
 Required: False
 Position: Named

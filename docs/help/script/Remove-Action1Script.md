@@ -14,8 +14,7 @@ Deletes an Action1 script by ID.
 ## SYNTAX
 
 ```
-Remove-Action1Script [-ScriptId] <String> [-Force] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+Remove-Action1Script [-ScriptId] <String> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -59,22 +58,6 @@ Shows the deletion operation and returns a result with **Status** set to
 
 ## PARAMETERS
 
-### -ScriptId
-
-Specifies the ID of the script to delete. The value cannot be null or empty.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases:
-
-Required: True
-Position: 0
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Confirm
 
 Prompts you for confirmation before deleting the script.
@@ -103,6 +86,22 @@ Aliases:
 Required: False
 Position: Named
 Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ScriptId
+
+Specifies the ID of the script to delete. The value cannot be null or empty.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: True
+Position: 0
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

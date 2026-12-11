@@ -14,20 +14,17 @@ Builds an unsigned Action1 script request body locally.
 ## SYNTAX
 
 ### Create (Default)
-
 ```
-New-Action1ScriptConfiguration -Name <String> [-Id <String>] [-Description <String>]
- [-Platform <String>] [-Language <String>] -ScriptText <String> [-Builtin <String>]
- [-RebootExitCodes <Int32[]>] [-ScriptParams <PSCustomObject[]>] [<CommonParameters>]
+New-Action1ScriptConfiguration -Name <String> [-Id <String>] [-Description <String>] [-Platform <String>]
+ [-Language <String>] -ScriptText <String> [-Builtin <String>] [-RebootExitCodes <Int32[]>]
+ [-ScriptParams <PSObject[]>] [<CommonParameters>]
 ```
 
 ### FromExistingScript
-
 ```
-New-Action1ScriptConfiguration [-Name <String>] [-Id <String>] [-Description <String>]
- [-Platform <String>] [-Language <String>] -ScriptText <String> [-Builtin <String>]
- [-RebootExitCodes <Int32[]>] [-ScriptParams <PSCustomObject[]>] [-ExistingScript <Object>]
- [<CommonParameters>]
+New-Action1ScriptConfiguration [-Name <String>] [-Id <String>] [-Description <String>] [-Platform <String>]
+ [-Language <String>] -ScriptText <String> [-Builtin <String>] [-RebootExitCodes <Int32[]>]
+ [-ScriptParams <PSObject[]>] [-ExistingScript <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -146,50 +143,22 @@ the service determines whether the operation is permitted.
 
 ## PARAMETERS
 
-### -Name
+### -Builtin
 
-The script name. Required for Create; inherited with ExistingScript unless explicitly
-overridden. Null, empty, and whitespace names are rejected.
-
-```yaml
-Type: String
-Parameter Sets: Create
-Aliases:
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-```yaml
-Type: String
-Parameter Sets: FromExistingScript
-Aliases:
-
-Required: False
-Position: Named
-Default value: Existing name
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Id
-
-The ETP configuration ID, which can be a non-GUID string. New objects generate it
-from Name and a timestamp when omitted. Existing objects retain their ID unless
-overridden; a missing existing ID must be supplied explicitly. Explicit null,
-empty, and whitespace values are rejected. The flat format omits this field.
+The `builtin` flag for non-ETP request bodies. Accepted values: yes, no. New objects
+default to no. Existing objects inherit the response value unless explicitly
+overridden. Output is normalized to lowercase. ETP bodies omit this field even
+when Builtin is supplied.
 
 ```yaml
 Type: String
 Parameter Sets: (All)
 Aliases:
+Accepted values: yes, no
 
 Required: False
 Position: Named
-Default value: Generated for new ETP objects; existing ID for rebuilt ETP objects
+Default value: no for new non-ETP objects; existing value for rebuilt non-ETP objects
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -210,20 +179,42 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Platform
+### -ExistingScript
 
-The target platform. Accepted values: Mac, Windows, Linux. The resulting language
-must be compatible with this platform.
+A single **Get-Action1Script** response as a dictionary or PSCustomObject. Without
+ETP the script fields are at the root; with ETP they are under `configuration`.
+Supply a parsed object rather than JSON text, an array, or a result page.
+Recognized fields are copied, ScriptText is replaced with the required argument,
+and optional overrides are applied. Prepared bodies and configuration objects
+are also accepted when they contain the required source fields.
+
+```yaml
+Type: Object
+Parameter Sets: FromExistingScript
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Id
+
+The ETP configuration ID, which can be a non-GUID string. New objects generate it
+from Name and a timestamp when omitted. Existing objects retain their ID unless
+overridden; a missing existing ID must be supplied explicitly. Explicit null,
+empty, and whitespace values are rejected. The flat format omits this field.
 
 ```yaml
 Type: String
 Parameter Sets: (All)
 Aliases:
-Accepted values: Mac, Windows, Linux
 
 Required: False
 Position: Named
-Default value: Windows for new objects; existing value for rebuilt objects
+Default value: Generated for new ETP objects; existing ID for rebuilt ETP objects
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -248,16 +239,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -ScriptText
+### -Name
 
-The script source text. Required in both parameter sets; null and empty strings
-are rejected. Pass the text from the Get-Action1Script response explicitly to keep
-it, or supply replacement text. Script text is stored as supplied and is not
-executed by the builder.
+The script name. Required for Create; inherited with ExistingScript unless explicitly
+overridden. Null, empty, and whitespace names are rejected.
 
 ```yaml
 Type: String
-Parameter Sets: (All)
+Parameter Sets: Create
 Aliases:
 
 Required: True
@@ -267,22 +256,32 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Builtin
+```yaml
+Type: String
+Parameter Sets: FromExistingScript
+Aliases:
 
-The `builtin` flag for non-ETP request bodies. Accepted values: yes, no. New objects
-default to no. Existing objects inherit the response value unless explicitly
-overridden. Output is normalized to lowercase. ETP bodies omit this field even
-when Builtin is supplied.
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Platform
+
+The target platform. Accepted values: Mac, Windows, Linux. The resulting language
+must be compatible with this platform.
 
 ```yaml
 Type: String
 Parameter Sets: (All)
 Aliases:
-Accepted values: yes, no
+Accepted values: Mac, Windows, Linux
 
 Required: False
 Position: Named
-Default value: no for new non-ETP objects; existing value for rebuilt non-ETP objects
+Default value: Windows for new objects; existing value for rebuilt objects
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -312,7 +311,7 @@ optional and defaults to an empty string. Null, null entries, missing names, and
 unsupported types are rejected. An empty array clears existing parameters.
 
 ```yaml
-Type: PSCustomObject[]
+Type: PSObject[]
 Parameter Sets: (All)
 Aliases:
 
@@ -323,21 +322,19 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -ExistingScript
+### -ScriptText
 
-A single **Get-Action1Script** response as a dictionary or PSCustomObject. Without
-ETP the script fields are at the root; with ETP they are under `configuration`.
-Supply a parsed object rather than JSON text, an array, or a result page.
-Recognized fields are copied, ScriptText is replaced with the required argument,
-and optional overrides are applied. Prepared bodies and configuration objects
-are also accepted when they contain the required source fields.
+The script source text. Required in both parameter sets; null and empty strings
+are rejected. Pass the text from the Get-Action1Script response explicitly to keep
+it, or supply replacement text. Script text is stored as supplied and is not
+executed by the builder.
 
 ```yaml
-Type: Object
-Parameter Sets: FromExistingScript
+Type: String
+Parameter Sets: (All)
 Aliases:
 
-Required: False
+Required: True
 Position: Named
 Default value: None
 Accept pipeline input: False

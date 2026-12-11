@@ -14,25 +14,20 @@ Builds an automation action locally from named type-specific parameters or a raw
 ## SYNTAX
 
 ### Raw (Default)
-
-```powershell
+```
 New-Action1AutomationAction -Name <String> -TemplateId <String> -Parameters <Object> [-ActionId <String>]
  [<CommonParameters>]
 ```
 
 ### Typed
-
-```powershell
-New-Action1AutomationAction -Name <String> -ActionType <String>
- [-DisplaySummary <String>] [-Packages <Object[]>] [-Scope <String>]
- [-Filters <Object[]>] [-ExcludedUpdates <Object[]>]
- [-RequireUpdateApproval <Boolean>] [-AutomaticApproveUpdates <Boolean>]
- [-AutomaticInstallDelayDays <Int32>] [-ScriptId <String>] [-ScriptText <String>]
- [-ScriptFileName <String>] [-ScriptLanguage <String>] [-Platform <String>]
- [-ScriptParameters <Object[]>] [-ConditionScriptText <String>]
- [-ConditionScriptFileName <String>] [-ConditionScriptLanguage <String>]
- [-RebootExitCodes <String>] [-RebootOptions <Object>] [-ActionId <String>]
- [<CommonParameters>]
+```
+New-Action1AutomationAction -Name <String> -ActionType <String> [-DisplaySummary <String>]
+ [-Packages <Object[]>] [-Scope <String>] [-Filters <Object[]>] [-ExcludedUpdates <Object[]>]
+ [-RequireUpdateApproval <Boolean>] [-AutomaticApproveUpdates <Boolean>] [-AutomaticInstallDelayDays <Int32>]
+ [-ScriptId <String>] [-ScriptText <String>] [-ScriptFileName <String>] [-ScriptLanguage <String>]
+ [-Platform <String>] [-ScriptParameters <Object[]>] [-ConditionScriptText <String>]
+ [-ConditionScriptFileName <String>] [-ConditionScriptLanguage <String>] [-RebootExitCodes <String>]
+ [-RebootOptions <Object>] [-ActionId <String>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -264,55 +259,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Name
-
-The action display name. Must be nonempty and non-whitespace.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases:
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Parameters
-
-A dictionary or PSCustomObject mapped to params. JSON strings, scalars, and null are rejected. Nested filters must be arrays of valid filter objects.
-
-```yaml
-Type: Object
-Parameter Sets: Raw
-Aliases:
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -TemplateId
-
-The API action template ID. Unknown nonempty IDs are allowed. Use either
-TemplateId with Parameters or ActionType with named typed parameters.
-
-```yaml
-Type: String
-Parameter Sets: Raw
-Aliases:
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -ActionType
 
 The supported action to construct: DeploySoftware, DeployUpdate, RunScript, Reboot, UninstallSoftware, or UpdateRing. Values are case-insensitive. Maps to the action's template_id. Required in Typed mode.
@@ -321,112 +267,9 @@ The supported action to construct: DeploySoftware, DeployUpdate, RunScript, Rebo
 Type: String
 Parameter Sets: Typed
 Aliases:
+Accepted values: DeploySoftware, DeployUpdate, RunScript, Reboot, UninstallSoftware, UpdateRing
 
 Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -DisplaySummary
-
-Optional display_summary for any typed action. An explicitly empty string is preserved.
-
-```yaml
-Type: String
-Parameter Sets: Typed
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Packages
-
-Package selections for DeploySoftware or UninstallSoftware; required for both types. Supply a nonempty array of dictionaries or PSCustomObjects, each with exactly one nonempty package ID mapped to a nonempty version string. Selectors such as Latest and * are preserved.
-
-```yaml
-Type: Object[]
-Parameter Sets: Typed
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Scope
-
-Required for DeployUpdate and UpdateRing. MatchingFilters is normalized to that casing and requires nonempty Filters. Other nonempty scope strings are passed through without selecting or validating additional server-specific modes.
-
-```yaml
-Type: String
-Parameter Sets: Typed
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Filters
-
-Filters for DeployUpdate or UpdateRing. Use New-Action1AutomationActionFilter or objects with name, values, and operator. Each values collection must contain nonempty strings; operator is include or exclude. MatchingFilters requires at least one filter.
-
-Known fixed-choice filters (update_security_severities, update_sources, and
-update_types) are validated using the same local definitions as
-[New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md), which
-lists the supported choices. Matching is case-insensitive and exact. update_names
-and update_vendors preserve free text, including asterisks and other symbols.
-Unknown names retain structural validation. Raw Parameters filters use these
-same rules. Filter ordering and contents are preserved.
-
-```yaml
-Type: Object[]
-Parameter Sets: Typed
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ExcludedUpdates
-
-Excluded package/version selections for DeployUpdate or UpdateRing. Uses the same entry shape as Packages. An explicitly empty array is allowed and preserved.
-
-```yaml
-Type: Object[]
-Parameter Sets: Typed
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -RequireUpdateApproval
-
-For DeployUpdate and UpdateRing, explicitly selects whether update approval is required. Serializes true as yes and false as no. Omission does not add require_update_approval.
-
-```yaml
-Type: Boolean
-Parameter Sets: Typed
-Aliases:
-
-Required: False
 Position: Named
 Default value: None
 Accept pipeline input: False
@@ -465,118 +308,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -ScriptId
-
-Real library script identifier for RunScript. Must be nonempty and non-whitespace. Supply exactly one of ScriptId or ScriptText. Inline ScriptFileName, ScriptLanguage, and Platform cannot accompany ScriptId.
-
-```yaml
-Type: String
-Parameter Sets: Typed
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ScriptText
-
-Nonempty inline script text for RunScript. Requires ScriptLanguage and Platform. Cannot accompany ScriptId.
-
-```yaml
-Type: String
-Parameter Sets: Typed
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ScriptFileName
-
-Optional inline run_script_file_name for RunScript with ScriptText. An empty string is allowed.
-
-```yaml
-Type: String
-Parameter Sets: Typed
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ScriptLanguage
-
-Inline script language: PowerShell, Command, or Bash. Required with ScriptText and normalized to canonical casing. Windows supports PowerShell or Command; Mac and Linux require Bash.
-
-```yaml
-Type: String
-Parameter Sets: Typed
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Platform
-
-Inline script platform: Windows, Mac, or Linux. Required with ScriptText and normalized to canonical casing.
-
-```yaml
-Type: String
-Parameter Sets: Typed
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ScriptParameters
-
-RunScript invocation arguments mapped to run_script_params. Entries must be dictionaries or PSCustomObjects with nonempty name and type strings and a present, non-null scalar value; empty string values are allowed. These are name/type/value arguments, not name/type/default script definitions. Empty arrays are allowed; omission uses the template's empty array.
-
-```yaml
-Type: Object[]
-Parameter Sets: Typed
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ConditionScriptText
-
-Optional condition_script_text for RunScript. A nonempty condition requires ConditionScriptLanguage. Empty text is allowed and preserved.
-
-```yaml
-Type: String
-Parameter Sets: Typed
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -ConditionScriptFileName
 
 Optional condition_script_file_name for RunScript. Empty strings are allowed and preserved.
@@ -601,6 +332,144 @@ Condition-script language for RunScript: PowerShell, Command, or Bash. Required 
 Type: String
 Parameter Sets: Typed
 Aliases:
+Accepted values: PowerShell, Command, Bash
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ConditionScriptText
+
+Optional condition_script_text for RunScript. A nonempty condition requires ConditionScriptLanguage. Empty text is allowed and preserved.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DisplaySummary
+
+Optional display_summary for any typed action. An explicitly empty string is preserved.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ExcludedUpdates
+
+Excluded package/version selections for DeployUpdate or UpdateRing. Uses the same entry shape as Packages. An explicitly empty array is allowed and preserved.
+
+```yaml
+Type: Object[]
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Filters
+
+Filters for DeployUpdate or UpdateRing. Use New-Action1AutomationActionFilter or objects with name, values, and operator. Each values collection must contain nonempty strings; operator is include or exclude. MatchingFilters requires at least one filter.
+
+Known fixed-choice filters (update_security_severities, update_sources, and
+update_types) are validated using the same local definitions as
+[New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md), which
+lists the supported choices. Matching is case-insensitive and exact. update_names
+and update_vendors preserve free text, including asterisks and other symbols.
+Unknown names retain structural validation. Raw Parameters filters use these
+same rules. Filter ordering and contents are preserved.
+
+```yaml
+Type: Object[]
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Name
+
+The action display name. Must be nonempty and non-whitespace.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Packages
+
+Package selections for DeploySoftware or UninstallSoftware; required for both types. Supply a nonempty array of dictionaries or PSCustomObjects, each with exactly one nonempty package ID mapped to a nonempty version string. Selectors such as Latest and * are preserved.
+
+```yaml
+Type: Object[]
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Parameters
+
+A dictionary or PSCustomObject mapped to params. JSON strings, scalars, and null are rejected. Nested filters must be arrays of valid filter objects.
+
+```yaml
+Type: Object
+Parameter Sets: Raw
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Platform
+
+Inline script platform: Windows, Mac, or Linux. Required with ScriptText and normalized to canonical casing.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+Accepted values: Windows, Mac, Linux
 
 Required: False
 Position: Named
@@ -635,6 +504,136 @@ Parameter Sets: Typed
 Aliases:
 
 Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RequireUpdateApproval
+
+For DeployUpdate and UpdateRing, explicitly selects whether update approval is required. Serializes true as yes and false as no. Omission does not add require_update_approval.
+
+```yaml
+Type: Boolean
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Scope
+
+Required for DeployUpdate and UpdateRing. MatchingFilters is normalized to that casing and requires nonempty Filters. Other nonempty scope strings are passed through without selecting or validating additional server-specific modes.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ScriptFileName
+
+Optional inline run_script_file_name for RunScript with ScriptText. An empty string is allowed.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ScriptId
+
+Real library script identifier for RunScript. Must be nonempty and non-whitespace. Supply exactly one of ScriptId or ScriptText. Inline ScriptFileName, ScriptLanguage, and Platform cannot accompany ScriptId.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ScriptLanguage
+
+Inline script language: PowerShell, Command, or Bash. Required with ScriptText and normalized to canonical casing. Windows supports PowerShell or Command; Mac and Linux require Bash.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+Accepted values: PowerShell, Command, Bash
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ScriptParameters
+
+RunScript invocation arguments mapped to run_script_params. Entries must be dictionaries or PSCustomObjects with nonempty name and type strings and a present, non-null scalar value; empty string values are allowed. These are name/type/value arguments, not name/type/default script definitions. Empty arrays are allowed; omission uses the template's empty array.
+
+```yaml
+Type: Object[]
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ScriptText
+
+Nonempty inline script text for RunScript. Requires ScriptLanguage and Platform. Cannot accompany ScriptId.
+
+```yaml
+Type: String
+Parameter Sets: Typed
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TemplateId
+
+The API action template ID. Unknown nonempty IDs are allowed. Use either
+TemplateId with Parameters or ActionType with named typed parameters.
+
+```yaml
+Type: String
+Parameter Sets: Raw
+Aliases:
+
+Required: True
 Position: Named
 Default value: None
 Accept pipeline input: False

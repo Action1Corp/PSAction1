@@ -14,7 +14,8 @@ Stops an automation instance in the current Action1 organization.
 ## SYNTAX
 
 ```
-Stop-Action1AutomationInstance [-AutomationInstanceId] <String> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Stop-Action1AutomationInstance [-AutomationInstanceId] <String> [-Force] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION

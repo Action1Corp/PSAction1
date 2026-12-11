@@ -14,8 +14,7 @@ Deletes an automation schedule in the current Action1 organization.
 ## SYNTAX
 
 ```
-Remove-Action1Automation [-AutomationInstanceId] <String> [-Force] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+Remove-Action1Automation [-AutomationInstanceId] <String> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

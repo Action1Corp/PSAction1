@@ -51,6 +51,23 @@ preserved as supplied.
 
 ## PARAMETERS
 
+### -DefaultValue
+
+The default value as a string. An empty string is allowed. Omitted or null values
+produce an empty string.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: Empty string
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Name
 
 The parameter name. Null, empty, and whitespace names are rejected.
@@ -81,23 +98,6 @@ Accepted values: Int, String, Float, DateTimeString
 Required: True
 Position: Named
 Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -DefaultValue
-
-The default value as a string. An empty string is allowed. Omitted or null values
-produce an empty string.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases:
-
-Required: False
-Position: Named
-Default value: Empty string
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

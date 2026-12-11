@@ -14,37 +14,32 @@ Builds validated automation schedule settings and a maintenance window locally.
 ## SYNTAX
 
 ### Disabled (Default)
-
 ```
-New-Action1AutomationSchedule -Disabled -RetryMinutes <Int32> [-Timezone <String>] [<CommonParameters>]
+New-Action1AutomationSchedule [-Disabled] -RetryMinutes <Int32> [-Timezone <String>] [<CommonParameters>]
 ```
 
 ### Once
-
 ```
-New-Action1AutomationSchedule -Once -Date <DateTime> -At <TimeSpan> -RetryMinutes <Int32>
+New-Action1AutomationSchedule [-Once] -Date <DateTime> -At <TimeSpan> -RetryMinutes <Int32>
  [-Timezone <String>] [<CommonParameters>]
 ```
 
 ### Weekly
-
 ```
-New-Action1AutomationSchedule -Weekly -At <TimeSpan> -DaysOfWeek <String[]> -RetryMinutes <Int32>
+New-Action1AutomationSchedule [-Weekly] -At <TimeSpan> -DaysOfWeek <String[]> -RetryMinutes <Int32>
  [-Timezone <String>] [<CommonParameters>]
 ```
 
 ### Monthly
-
 ```
-New-Action1AutomationSchedule -Monthly -At <TimeSpan> -DayOfMonth <Int32> -RetryMinutes <Int32>
+New-Action1AutomationSchedule [-Monthly] -At <TimeSpan> -DayOfMonth <Int32> -RetryMinutes <Int32>
  [-Timezone <String>] [<CommonParameters>]
 ```
 
 ### EveryMinutes
-
 ```
-New-Action1AutomationSchedule -EveryMinutes <Int32> -Date <DateTime> -At <TimeSpan>
- -RetryMinutes <Int32> [-Timezone <String>] [<CommonParameters>]
+New-Action1AutomationSchedule -EveryMinutes <Int32> -Date <DateTime> -At <TimeSpan> -RetryMinutes <Int32>
+ [-Timezone <String>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -336,7 +331,6 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS

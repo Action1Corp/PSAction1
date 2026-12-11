@@ -14,8 +14,8 @@ Updates an automation schedule in the current Action1 organization.
 ## SYNTAX
 
 ```
-Update-Action1Automation [-AutomationInstanceId] <String> [[-AutomationConfiguration] <Object>]
- [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-Action1Automation [-AutomationInstanceId] <String> [[-AutomationConfiguration] <Object>] [-Force]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -196,24 +196,6 @@ signing and PATCH but does not skip the preceding file read, GET, or builder cal
 
 ## PARAMETERS
 
-### -AutomationInstanceId
-
-Specifies the ID of the automation schedule to update. Despite the parameter
-name, this value identifies the schedule and supplies the `{automationId}` path
-segment. The value cannot be null or empty.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases:
-
-Required: True
-Position: 0
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -AutomationConfiguration
 
 Specifies the automation schedule definition as a PowerShell object, such as a
@@ -236,6 +218,24 @@ Aliases: AutomationScheduleDefinition
 
 Required: False
 Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -AutomationInstanceId
+
+Specifies the ID of the automation schedule to update. Despite the parameter
+name, this value identifies the schedule and supplies the `{automationId}` path
+segment. The value cannot be null or empty.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: True
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

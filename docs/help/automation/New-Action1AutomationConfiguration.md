@@ -15,21 +15,19 @@ Builds an unsigned automation configuration for a run or schedule.
 
 ### Create (Default)
 ```
-New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Endpoints <Object[]> -RetryMinutes <Int32>
- [-OrganizationId <String>]
- [-ConfigurationId <String>] [-StartTime <DateTimeOffset>] [<CommonParameters>]
+New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Endpoints <Object[]>
+ -RetryMinutes <Int32> [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>]
+ [<CommonParameters>]
 ```
 
 ### FromAutomation
 ```
 New-Action1AutomationConfiguration [-Name <String>] [-Actions <Object[]>] [-Endpoints <Object[]>]
- [-RetryMinutes <Int32>] [-Schedule <Object>]
- [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>]
- -ExistingAutomation <Object> [<CommonParameters>]
+ [-RetryMinutes <Int32>] [-Schedule <Object>] [-OrganizationId <String>] [-ConfigurationId <String>]
+ [-StartTime <DateTimeOffset>] -ExistingAutomation <Object> [<CommonParameters>]
 ```
 
 ### CreateSchedule
-
 ```
 New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Endpoints <Object[]> -Schedule <Object>
  [-OrganizationId <String>] [-ConfigurationId <String>] [<CommonParameters>]
@@ -493,10 +491,10 @@ stored, disabled schedule rather than a run-now configuration.
 
 ```yaml
 Type: Object
-Parameter Sets: CreateSchedule
+Parameter Sets: FromAutomation
 Aliases:
 
-Required: True
+Required: False
 Position: Named
 Default value: None
 Accept pipeline input: False
@@ -505,12 +503,12 @@ Accept wildcard characters: False
 
 ```yaml
 Type: Object
-Parameter Sets: FromAutomation
+Parameter Sets: CreateSchedule
 Aliases:
 
-Required: False
+Required: True
 Position: Named
-Default value: Source timing fields
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

@@ -125,30 +125,6 @@ definition, signing it, or sending a POST request.
 
 ## PARAMETERS
 
-### -ScriptConfiguration
-
-Specifies the script request body as a PowerShell object, such as a hashtable or
-an object returned by **ConvertFrom-Json** or **New-Action1ScriptConfiguration**.
-The value cannot be null or empty. Use **New-Action1ScriptParam** to create the
-parameter objects passed through the builder's ScriptParams argument.
-For ETP, provide a nested `configuration` containing the script fields; its
-`type` is `ScriptConfiguration`. For shared scripts, `organization_id` can be
-omitted or set to `all`; use an organization GUID for a dedicated scope.
-Optional root signatures are replaced during signing. The command
-does not convert a JSON string into an object.
-
-```yaml
-Type: Object
-Parameter Sets: (All)
-Aliases:
-
-Required: True
-Position: 0
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Confirm
 
 Prompts you for confirmation before creating the script.
@@ -177,6 +153,30 @@ Aliases:
 Required: False
 Position: Named
 Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ScriptConfiguration
+
+Specifies the script request body as a PowerShell object, such as a hashtable or
+an object returned by **ConvertFrom-Json** or **New-Action1ScriptConfiguration**.
+The value cannot be null or empty. Use **New-Action1ScriptParam** to create the
+parameter objects passed through the builder's ScriptParams argument.
+For ETP, provide a nested `configuration` containing the script fields; its
+`type` is `ScriptConfiguration`. For shared scripts, `organization_id` can be
+omitted or set to `all`; use an organization GUID for a dedicated scope.
+Optional root signatures are replaced during signing. The command
+does not convert a JSON string into an object.
+
+```yaml
+Type: Object
+Parameter Sets: (All)
+Aliases:
+
+Required: True
+Position: 0
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

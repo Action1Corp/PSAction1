@@ -14,8 +14,7 @@ Creates an automation schedule in the current Action1 organization.
 ## SYNTAX
 
 ```
-New-Action1Automation [-AutomationConfiguration] <Object> [-Force] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+New-Action1Automation [-AutomationConfiguration] <Object> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
