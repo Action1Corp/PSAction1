@@ -70,7 +70,11 @@ Shows the deletion operation and returns a result with **Status** set to
 ### -AutomationId
 
 Specifies the ID of the automation schedule to delete. This value supplies the
-`{automationId}` path segment. The value cannot be null or empty.
+`{automationId}` path segment. Supply a single ID containing only ASCII letters,
+digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty,
+`.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and
+fragments are rejected during parameter binding, before confirmation or any API
+request. This validation also applies with **-Force** and **-WhatIf**.
 
 **AutomationInstanceId** remains available as an alias for compatibility.
 

@@ -33,8 +33,10 @@ The command accepts an endpoint group ID or an endpoint group name. When
 groups in the current organization and then calls the endpoint group API path
 with the resolved ID.
 
-Use **-WhatIf** to preview the operation. Use **-Force** to bypass confirmation
-prompts.
+The command uses **ConfirmImpact = High** and prompts for confirmation with the
+default confirmation preference. Use **-WhatIf** to preview the operation without
+sending the DELETE request. Use **-Force** to bypass confirmation prompts.
+**-Force** still honors **-WhatIf**.
 
 The command uses the module default organization configured by
 **Set-Action1DefaultOrg**.
@@ -116,6 +118,12 @@ Specifies the ID of the endpoint group to remove.
 
 Endpoint group IDs are opaque strings, not GUIDs.
 
+Supply a single ID containing only ASCII letters, digits, hyphens, underscores,
+periods, or tildes. The value cannot be null, empty, `.` or `..`. URLs, paths,
+percent-encoded values, whitespace, query strings, and fragments are rejected
+during parameter binding, before confirmation or any API request. This validation
+also applies with **-Force** and **-WhatIf**.
+
 ```yaml
 Type: String
 Parameter Sets: ByGroupId
@@ -135,6 +143,9 @@ Specifies the name of the endpoint group to remove.
 The command resolves the name by calling `Resolve-Action1EndpointGroupByName`.
 If the name is not found or is not unique, the command writes a terminating
 error.
+
+The resolved ID must meet the same validation rules as **-GroupId** before the
+DELETE request is sent. Group names can contain spaces and punctuation.
 
 ```yaml
 Type: String

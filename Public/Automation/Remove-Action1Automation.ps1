@@ -12,6 +12,9 @@ function Remove-Action1Automation {
         [Parameter(Mandatory = $true)]
         [Alias('AutomationInstanceId')]
         [ValidateNotNullOrEmpty()]
+        [ValidateScript({
+            Test-Action1ObjectId -ObjectId $_ -ParameterName 'AutomationId'
+        })]
         [string]$AutomationId,
 
         [switch]$Force

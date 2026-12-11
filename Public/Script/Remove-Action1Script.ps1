@@ -10,6 +10,9 @@ function Remove-Action1Script {
     param(
         [Parameter(Mandatory = $true, Position = 0)]
         [ValidateNotNullOrEmpty()]
+        [ValidateScript({
+            Test-Action1ObjectId -ObjectId $_ -ParameterName 'ScriptId'
+        })]
         [string]$ScriptId,
 
         [switch]$Force

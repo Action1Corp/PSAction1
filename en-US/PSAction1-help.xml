@@ -12384,7 +12384,7 @@ $configuration = New-Action1ScriptConfiguration -Name 'Report TTL' -Platform Win
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="AutomationInstanceId">
           <maml:name>AutomationId</maml:name>
           <maml:description>
-            <maml:para>Specifies the ID of the automation schedule to delete. This value supplies the `{automationId}` path segment. The value cannot be null or empty. AutomationInstanceId remains available as an alias for compatibility.</maml:para>
+            <maml:para>Specifies the ID of the automation schedule to delete. This value supplies the `{automationId}` path segment. Supply a single ID containing only ASCII letters, digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty, `.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and fragments are rejected during parameter binding, before confirmation or any API request. This validation also applies with -Force and -WhatIf . AutomationInstanceId remains available as an alias for compatibility.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -12432,7 +12432,7 @@ $configuration = New-Action1ScriptConfiguration -Name 'Report TTL' -Platform Win
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="AutomationInstanceId">
         <maml:name>AutomationId</maml:name>
         <maml:description>
-          <maml:para>Specifies the ID of the automation schedule to delete. This value supplies the `{automationId}` path segment. The value cannot be null or empty. AutomationInstanceId remains available as an alias for compatibility.</maml:para>
+          <maml:para>Specifies the ID of the automation schedule to delete. This value supplies the `{automationId}` path segment. Supply a single ID containing only ASCII letters, digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty, `.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and fragments are rejected during parameter binding, before confirmation or any API request. This validation also applies with -Force and -WhatIf . AutomationInstanceId remains available as an alias for compatibility.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -12565,7 +12565,7 @@ $configuration = New-Action1ScriptConfiguration -Name 'Report TTL' -Platform Win
       <maml:para>Deletes a specific remediation record for a specific vulnerability in the current Action1 organization.</maml:para>
       <maml:para>The Action1 API requires both the CVE ID and the remediation ID to delete a remediation record.</maml:para>
       <maml:para>The CVE ID must use the standard CVE format, with a 4-digit year and a CVE number of four or more digits, such as `CVE-2024-12345`.</maml:para>
-      <maml:para>This command supports PowerShell confirmation. Use -WhatIf to preview the delete operation. Use -Force to bypass the confirmation prompt.</maml:para>
+      <maml:para>The command uses ConfirmImpact = High and prompts for confirmation with the default confirmation preference. Use -WhatIf to preview the delete operation without sending the DELETE request. Use -Force to bypass the confirmation prompt. -Force still honors -WhatIf .</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -12587,6 +12587,7 @@ $configuration = New-Action1ScriptConfiguration -Name 'Report TTL' -Platform Win
           <maml:name>RemediationId</maml:name>
           <maml:description>
             <maml:para>Specifies the remediation record ID to delete.</maml:para>
+            <maml:para>Supply a single ID containing only ASCII letters, digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty, `.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and fragments are rejected during parameter binding, before confirmation or any API request. This validation also applies with -Force and -WhatIf .</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -12672,6 +12673,7 @@ $configuration = New-Action1ScriptConfiguration -Name 'Report TTL' -Platform Win
         <maml:name>RemediationId</maml:name>
         <maml:description>
           <maml:para>Specifies the remediation record ID to delete.</maml:para>
+          <maml:para>Supply a single ID containing only ASCII letters, digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty, `.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and fragments are rejected during parameter binding, before confirmation or any API request. This validation also applies with -Force and -WhatIf .</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -13597,7 +13599,7 @@ Remove-Action1Endpoint -EndpointObject $endpoint</dev:code>
     <maml:description>
       <maml:para>Removes an endpoint group from the current Action1 organization by calling the Action1 endpoint group API.</maml:para>
       <maml:para>The command accepts an endpoint group ID or an endpoint group name. When -GroupName is used, the command resolves the name by searching endpoint groups in the current organization and then calls the endpoint group API path with the resolved ID.</maml:para>
-      <maml:para>Use -WhatIf to preview the operation. Use -Force to bypass confirmation prompts.</maml:para>
+      <maml:para>The command uses ConfirmImpact = High and prompts for confirmation with the default confirmation preference. Use -WhatIf to preview the operation without sending the DELETE request. Use -Force to bypass confirmation prompts. -Force still honors -WhatIf .</maml:para>
       <maml:para>The command uses the module default organization configured by Set-Action1DefaultOrg .</maml:para>
     </maml:description>
     <command:syntax>
@@ -13608,6 +13610,7 @@ Remove-Action1Endpoint -EndpointObject $endpoint</dev:code>
           <maml:description>
             <maml:para>Specifies the ID of the endpoint group to remove.</maml:para>
             <maml:para>Endpoint group IDs are opaque strings, not GUIDs.</maml:para>
+            <maml:para>Supply a single ID containing only ASCII letters, digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty, `.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and fragments are rejected during parameter binding, before confirmation or any API request. This validation also applies with -Force and -WhatIf .</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -13679,6 +13682,7 @@ Remove-Action1Endpoint -EndpointObject $endpoint</dev:code>
           <maml:description>
             <maml:para>Specifies the name of the endpoint group to remove.</maml:para>
             <maml:para>The command resolves the name by calling `Resolve-Action1EndpointGroupByName`. If the name is not found or is not unique, the command writes a terminating error.</maml:para>
+            <maml:para>The resolved ID must meet the same validation rules as -GroupId before the DELETE request is sent. Group names can contain spaces and punctuation.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -13730,6 +13734,7 @@ Remove-Action1Endpoint -EndpointObject $endpoint</dev:code>
         <maml:description>
           <maml:para>Specifies the ID of the endpoint group to remove.</maml:para>
           <maml:para>Endpoint group IDs are opaque strings, not GUIDs.</maml:para>
+          <maml:para>Supply a single ID containing only ASCII letters, digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty, `.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and fragments are rejected during parameter binding, before confirmation or any API request. This validation also applies with -Force and -WhatIf .</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -13743,6 +13748,7 @@ Remove-Action1Endpoint -EndpointObject $endpoint</dev:code>
         <maml:description>
           <maml:para>Specifies the name of the endpoint group to remove.</maml:para>
           <maml:para>The command resolves the name by calling `Resolve-Action1EndpointGroupByName`. If the name is not found or is not unique, the command writes a terminating error.</maml:para>
+          <maml:para>The resolved ID must meet the same validation rules as -GroupId before the DELETE request is sent. Group names can contain spaces and punctuation.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -13872,6 +13878,7 @@ Remove-Action1Endpoint -EndpointObject $endpoint</dev:code>
           <maml:description>
             <maml:para>Specifies the ID of the endpoint group that contains the endpoints.</maml:para>
             <maml:para>Endpoint group IDs are opaque strings, not GUIDs.</maml:para>
+            <maml:para>Supply a single ID containing only ASCII letters, digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty, `.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and fragments are rejected during parameter binding, before confirmation or any API request. This validation also applies with -Force and -WhatIf .</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -13969,6 +13976,7 @@ Remove-Action1Endpoint -EndpointObject $endpoint</dev:code>
           <maml:description>
             <maml:para>Specifies the name of the endpoint group that contains the endpoints.</maml:para>
             <maml:para>The command resolves the name by calling `Resolve-Action1EndpointGroupByName`. If the name is not found or is not unique, the command writes a terminating error.</maml:para>
+            <maml:para>The resolved ID must meet the same validation rules as -GroupId before the POST request is sent. Group names can contain spaces and punctuation.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -13996,6 +14004,7 @@ Remove-Action1Endpoint -EndpointObject $endpoint</dev:code>
           <maml:description>
             <maml:para>Specifies the ID of the endpoint group that contains the endpoints.</maml:para>
             <maml:para>Endpoint group IDs are opaque strings, not GUIDs.</maml:para>
+            <maml:para>Supply a single ID containing only ASCII letters, digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty, `.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and fragments are rejected during parameter binding, before confirmation or any API request. This validation also applies with -Force and -WhatIf .</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -14093,6 +14102,7 @@ Remove-Action1Endpoint -EndpointObject $endpoint</dev:code>
           <maml:description>
             <maml:para>Specifies the name of the endpoint group that contains the endpoints.</maml:para>
             <maml:para>The command resolves the name by calling `Resolve-Action1EndpointGroupByName`. If the name is not found or is not unique, the command writes a terminating error.</maml:para>
+            <maml:para>The resolved ID must meet the same validation rules as -GroupId before the POST request is sent. Group names can contain spaces and punctuation.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -14170,6 +14180,7 @@ Remove-Action1Endpoint -EndpointObject $endpoint</dev:code>
         <maml:description>
           <maml:para>Specifies the ID of the endpoint group that contains the endpoints.</maml:para>
           <maml:para>Endpoint group IDs are opaque strings, not GUIDs.</maml:para>
+          <maml:para>Supply a single ID containing only ASCII letters, digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty, `.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and fragments are rejected during parameter binding, before confirmation or any API request. This validation also applies with -Force and -WhatIf .</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -14183,6 +14194,7 @@ Remove-Action1Endpoint -EndpointObject $endpoint</dev:code>
         <maml:description>
           <maml:para>Specifies the name of the endpoint group that contains the endpoints.</maml:para>
           <maml:para>The command resolves the name by calling `Resolve-Action1EndpointGroupByName`. If the name is not found or is not unique, the command writes a terminating error.</maml:para>
+          <maml:para>The resolved ID must meet the same validation rules as -GroupId before the POST request is sent. Group names can contain spaces and punctuation.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -14871,7 +14883,7 @@ Remove-Action1Endpoints -EndpointObjects $endpoints</dev:code>
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>ScriptId</maml:name>
           <maml:description>
-            <maml:para>Specifies the ID of the script to delete. The value cannot be null or empty.</maml:para>
+            <maml:para>Specifies the ID of the script to delete. Supply a single ID containing only ASCII letters, digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty, `.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and fragments are rejected during parameter binding, before confirmation or any API request. This validation also applies with -Force and -WhatIf .</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -14943,7 +14955,7 @@ Remove-Action1Endpoints -EndpointObjects $endpoints</dev:code>
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>ScriptId</maml:name>
         <maml:description>
-          <maml:para>Specifies the ID of the script to delete. The value cannot be null or empty.</maml:para>
+          <maml:para>Specifies the ID of the script to delete. Supply a single ID containing only ASCII letters, digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty, `.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and fragments are rejected during parameter binding, before confirmation or any API request. This validation also applies with -Force and -WhatIf .</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>

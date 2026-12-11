@@ -92,7 +92,12 @@ Accept wildcard characters: False
 
 ### -ScriptId
 
-Specifies the ID of the script to delete. The value cannot be null or empty.
+Specifies the ID of the script to delete. Supply a single ID containing only
+ASCII letters, digits, hyphens, underscores, periods, or tildes. The value cannot
+be null, empty, `.` or `..`. URLs, paths, percent-encoded values, whitespace,
+query strings, and fragments are rejected during parameter binding, before
+confirmation or any API request. This validation also applies with **-Force**
+and **-WhatIf**.
 
 ```yaml
 Type: String
