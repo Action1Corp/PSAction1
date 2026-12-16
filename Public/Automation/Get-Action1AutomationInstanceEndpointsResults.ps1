@@ -5,7 +5,7 @@
 # Review and test before production deployment
 # (c) Action1 Corporation
 
-function Get-Action1AutomationInstanceEndpoints {
+function Get-Action1AutomationInstanceEndpointsResults {
     [CmdletBinding(DefaultParameterSetName = 'AllEndpoints')]
     [OutputType([PSCustomObject])]
     param(

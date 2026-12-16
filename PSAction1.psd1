@@ -145,7 +145,7 @@
         # Automation
         'Get-Action1AutomationInstances'
         'Get-Action1AutomationInstance'
-        'Get-Action1AutomationInstanceEndpoints'
+        'Get-Action1AutomationInstanceEndpointsResults'
         'Get-Action1AutomationInstanceEndpointDetails'
         'Get-Action1Automation'
         'Get-Action1Automations'

@@ -179,7 +179,7 @@ the Action1 API.
 
 ## RELATED LINKS
 
-[Get-Action1AutomationInstanceEndpoints](Get-Action1AutomationInstanceEndpoints.md)
+[Get-Action1AutomationInstanceEndpointsResults](Get-Action1AutomationInstanceEndpointsResults.md)
 [Get-Action1AutomationInstance](Get-Action1AutomationInstance.md)
 [Get-Action1AutomationInstances](Get-Action1AutomationInstances.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)

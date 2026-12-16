@@ -5,7 +5,7 @@ online version:
 schema: 2.0.0
 ---
 
-# Get-Action1AutomationInstanceEndpoints
+# Get-Action1AutomationInstanceEndpointsResults
 
 ## SYNOPSIS
 
@@ -15,12 +15,12 @@ Gets endpoint results for an automation instance in the current Action1 organiza
 
 ### AllEndpoints (Default)
 ```
-Get-Action1AutomationInstanceEndpoints [-AutomationInstanceId] <String> [-Limit <Int32>] [<CommonParameters>]
+Get-Action1AutomationInstanceEndpointsResults [-AutomationInstanceId] <String> [-Limit <Int32>] [<CommonParameters>]
 ```
 
 ### AsPage
 ```
-Get-Action1AutomationInstanceEndpoints [-AutomationInstanceId] <String> [-AsPages] [-Limit <Int32>]
+Get-Action1AutomationInstanceEndpointsResults [-AutomationInstanceId] <String> [-AsPages] [-Limit <Int32>]
  [<CommonParameters>]
 ```
 
@@ -42,7 +42,7 @@ from 1 through 200. The default value is 200.
 ### Example 1: Get all endpoint results for an automation instance
 
 ```powershell
-Get-Action1AutomationInstanceEndpoints -AutomationInstanceId '11111111-1111-1111-1111-111111111111'
+Get-Action1AutomationInstanceEndpointsResults -AutomationInstanceId '11111111-1111-1111-1111-111111111111'
 ```
 
 Gets all endpoint results for the specified automation instance in the current
@@ -51,7 +51,7 @@ organization.
 ### Example 2: Use a smaller API page size
 
 ```powershell
-Get-Action1AutomationInstanceEndpoints '11111111-1111-1111-1111-111111111111' -Limit 50
+Get-Action1AutomationInstanceEndpointsResults '11111111-1111-1111-1111-111111111111' -Limit 50
 ```
 
 Passes the automation instance ID positionally and retrieves all endpoint
@@ -60,7 +60,7 @@ results, requesting up to 50 records per API page.
 ### Example 3: Get endpoint results as pages
 
 ```powershell
-Get-Action1AutomationInstanceEndpoints `
+Get-Action1AutomationInstanceEndpointsResults `
     -AutomationInstanceId '11111111-1111-1111-1111-111111111111' `
     -AsPages `
     -Limit 50
