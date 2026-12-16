@@ -87,10 +87,9 @@ only for DISABLED settings. Other definitions require nonempty targets. Nested
 action, parameter, target, and extension objects are reused, so later edits to
 those objects can affect the source. No deep copy or JSON round trip is performed.
 
-Schedule replaces all three inherited timing fields together. ExistingSchedule is
-an alias for ExistingAutomation. Converting an instance into a schedule requires
-a complete Schedule object and removes its inherited run-now start_time from the
-new configuration. RetryMinutes and StartTime cannot be supplied for a scheduled
+Schedule replaces all three inherited timing fields together. Converting an instance
+into a schedule requires a complete Schedule object and removes its inherited run-now
+start_time from the new configuration. RetryMinutes and StartTime cannot be supplied for a scheduled
 configuration. Omit Schedule to retain inherited timing fields. Inherited schedules
 are also validated; invalid timing fields require a complete replacement Schedule.
 Schedule accepts a dictionary or PSCustomObject with three nonempty string fields.
@@ -293,8 +292,7 @@ $response = Update-Action1Automation -AutomationInstanceId $scheduleId `
 
 Preserves configuration identity, actions, endpoints, and extensions while excluding
 response metadata and stale signatures. The source remains unchanged at the top level.
-The submission command signs the changed configuration before PATCH. ExistingSchedule
-can be used as an alias for ExistingAutomation.
+The submission command signs the changed configuration before PATCH.
 
 ### Example 8: Clone an existing schedule with a new configuration identity
 
@@ -390,12 +388,12 @@ Accept wildcard characters: False
 
 ### -ExistingAutomation
 
-An instance, schedule, or prepared configuration as a dictionary or PSCustomObject. Optional overrides supplement or replace its fields. Supply one object, not a result page, JSON string, or array. ExistingSchedule is an alias with the same inheritance behavior.
+An instance, schedule, or prepared configuration as a dictionary or PSCustomObject. Optional overrides supplement or replace its fields. Supply one object, not a result page, JSON string, or array.
 
 ```yaml
 Type: Object
 Parameter Sets: FromAutomation
-Aliases: ExistingSchedule
+Aliases:
 
 Required: True
 Position: Named

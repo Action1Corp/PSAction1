@@ -10,7 +10,6 @@ function Remove-Action1Automation {
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true)]
-        [Alias('AutomationInstanceId')]
         [ValidateNotNullOrEmpty()]
         [ValidateScript({
             Test-Action1ObjectId -ObjectId $_ -ParameterName 'AutomationId'

@@ -67,7 +67,7 @@ InModuleScope PSAction1 {
                 }
         }
 
-        It 'accepts AutomationInstanceId as an alias with AsPages <UsePages>' -TestCases @(
+        It 'accepts AutomationId with AsPages <UsePages>' -TestCases @(
             @{ UsePages = $false }
             @{ UsePages = $true }
         ) {
@@ -75,7 +75,7 @@ InModuleScope PSAction1 {
 
             $script:deploymentPage.limit = '50'
             $output = @(Get-Action1AutomationDeploymentStatuses `
-                -AutomationInstanceId 'synthetic_schedule' -AsPages:$UsePages -Limit 50)
+                -AutomationId 'synthetic_schedule' -AsPages:$UsePages -Limit 50)
             $output.Count | Should Be 1
             if ($UsePages) {
                 [object]::ReferenceEquals($output[0].Items[0], $deploymentResponse) |
@@ -134,8 +134,8 @@ InModuleScope PSAction1 {
                 -ParameterFilter { $AddArgs -eq 'from=0&limit=50' }
         }
 
-        It 'supports AsPage as an alias' {
-            $output = Get-Action1AutomationDeploymentStatuses 'synthetic_schedule' -AsPage
+        It 'supports the AsPages switch' {
+            $output = Get-Action1AutomationDeploymentStatuses 'synthetic_schedule' -AsPages
             $output.PageNumber | Should Be 1
             $output.Items.Count | Should Be 1
         }
@@ -188,23 +188,25 @@ InModuleScope PSAction1 {
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
+        It 'rejects the removed AutomationInstanceId alias before requesting data' {
+            { Get-Action1AutomationDeploymentStatuses -AutomationInstanceId synthetic_schedule } |
+                Should Throw 'A parameter cannot be found that matches parameter name'
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
+        }
+
         It 'rejects null and empty IDs before requesting data' {
             { Get-Action1AutomationDeploymentStatuses -AutomationId $null } |
                 Should Throw
             { Get-Action1AutomationDeploymentStatuses -AutomationId '' } |
                 Should Throw
-            { Get-Action1AutomationDeploymentStatuses -AutomationInstanceId $null } |
-                Should Throw
-            { Get-Action1AutomationDeploymentStatuses -AutomationInstanceId '' } |
-                Should Throw
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
-        It 'declares AutomationId with a compatible alias and existing binding metadata' {
+        It 'declares AutomationId without aliases and preserves binding metadata' {
             $command = Get-Command Get-Action1AutomationDeploymentStatuses
             $parameter = $command.Parameters['AutomationId']
             $parameter.ParameterType | Should Be ([string])
-            $parameter.Aliases -contains 'AutomationInstanceId' | Should Be $true
+            $parameter.Aliases.Count | Should Be 0
             $command.Parameters.ContainsKey('AutomationInstanceId') | Should Be $false
             $binding = @($parameter.Attributes | Where-Object {
                 $_ -is [System.Management.Automation.ParameterAttribute]

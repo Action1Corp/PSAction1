@@ -10,7 +10,6 @@ function Get-Action1Automation {
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true, Position = 0)]
-        [Alias('AutomationInstanceId')]
         [ValidateNotNullOrEmpty()]
         [string]$AutomationId
     )

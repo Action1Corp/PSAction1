@@ -76,12 +76,10 @@ This switch changes only the output format; the command still retrieves all
 available pages. Without **Limit**, it requests 200 items per page. **Limit**
 controls the requested page size, not the total number of returned items.
 
-**AsPage** is available as an alias.
-
 ```yaml
 Type: SwitchParameter
 Parameter Sets: AsPage
-Aliases: AsPage
+Aliases:
 
 Required: False
 Position: Named
@@ -96,12 +94,10 @@ Specifies the ID of the automation schedule whose deployment statuses are reques
 The value cannot be null or empty. This parameter supplies the `{automationId}`
 path segment.
 
-**AutomationInstanceId** remains available as an alias for compatibility.
-
 ```yaml
 Type: String
 Parameter Sets: (All)
-Aliases: AutomationInstanceId
+Aliases:
 
 Required: True
 Position: 0

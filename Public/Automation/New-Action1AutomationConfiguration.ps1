@@ -50,7 +50,6 @@ function New-Action1AutomationConfiguration {
         [DateTimeOffset]$StartTime = [DateTimeOffset]::UtcNow,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'FromAutomation')]
-        [Alias('ExistingSchedule')]
         [ValidateNotNull()]
         [object]$ExistingAutomation
     )

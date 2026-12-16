@@ -141,7 +141,7 @@ if (-not [string]::IsNullOrWhiteSpace([string]$sourceAction.id)) {
     $actionParameters.ActionId = $sourceAction.id
 }
 $rebuiltAction = New-Action1AutomationAction @actionParameters
-$definition = New-Action1AutomationConfiguration -ExistingSchedule $source `
+$definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
     -Actions @($rebuiltAction) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 ```

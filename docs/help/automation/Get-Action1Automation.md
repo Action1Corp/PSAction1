@@ -52,12 +52,10 @@ Passes the automation schedule ID positionally and displays all returned fields.
 Specifies the ID of the automation schedule to retrieve. The value cannot be
 null or empty. This parameter supplies the `{automationId}` path segment.
 
-**AutomationInstanceId** remains available as an alias for compatibility.
-
 ```yaml
 Type: String
 Parameter Sets: (All)
-Aliases: AutomationInstanceId
+Aliases:
 
 Required: True
 Position: 0

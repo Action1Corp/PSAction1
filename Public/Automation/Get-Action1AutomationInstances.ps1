@@ -10,7 +10,6 @@ function Get-Action1AutomationInstances {
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $false, ParameterSetName = 'AsPage')]
-        [Alias('AsPage')]
         [switch]$AsPages,
 
         [Parameter(Mandatory = $false)]

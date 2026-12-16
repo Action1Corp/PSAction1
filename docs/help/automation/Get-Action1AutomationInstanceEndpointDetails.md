@@ -84,12 +84,10 @@ This switch changes only the output format; the command still retrieves all
 available pages. Without **Limit**, it requests 200 items per page. **Limit**
 controls the requested page size, not the total number of returned items.
 
-**AsPage** remains available as an alias.
-
 ```yaml
 Type: SwitchParameter
 Parameter Sets: AsPage
-Aliases: AsPage
+Aliases:
 
 Required: False
 Position: Named

@@ -21,7 +21,6 @@ function Get-Action1AutomationInstanceEndpointDetails {
         [string]$EndpointId,
 
         [Parameter(Mandatory = $false, ParameterSetName = 'AsPage')]
-        [Alias('AsPage')]
         [switch]$AsPages,
 
         [Parameter(Mandatory = $false)]

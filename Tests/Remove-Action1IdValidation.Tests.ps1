@@ -108,7 +108,6 @@ InModuleScope PSAction1 {
 
         It 'validates <CommandName> -<IdParameter> before executing the command' -TestCases @(
             @{ CommandName = 'Remove-Action1Automation'; IdParameter = 'AutomationId' }
-            @{ CommandName = 'Remove-Action1Automation'; IdParameter = 'AutomationInstanceId' }
             @{ CommandName = 'Remove-Action1Script'; IdParameter = 'ScriptId' }
             @{ CommandName = 'Remove-Action1EndpointGroup'; IdParameter = 'GroupId' }
             @{

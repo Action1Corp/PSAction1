@@ -76,12 +76,10 @@ digits, hyphens, underscores, periods, or tildes. The value cannot be null, empt
 fragments are rejected during parameter binding, before confirmation or any API
 request. This validation also applies with **-Force** and **-WhatIf**.
 
-**AutomationInstanceId** remains available as an alias for compatibility.
-
 ```yaml
 Type: String
 Parameter Sets: (All)
-Aliases: AutomationInstanceId
+Aliases:
 
 Required: True
 Position: 0

@@ -14,7 +14,7 @@ Describe 'Get-Action1Automations public contract' {
         $command = Get-Command Get-Action1Automations -Module PSAction1
         $command.ParameterSets.Name -contains 'AllAutomationSchedules' | Should Be $true
         $command.ParameterSets.Name -contains 'AsPage' | Should Be $true
-        $command.Parameters['AsPages'].Aliases -contains 'AsPage' | Should Be $true
+        $command.Parameters['AsPages'].Aliases.Count | Should Be 0
         $command.OutputType[0].Type | Should Be ([PSCustomObject])
         (Get-Module PSAction1).ExportedFunctions.ContainsKey(
             'Get-Action1AutomationSchedules'
@@ -65,9 +65,9 @@ InModuleScope PSAction1 {
                 }
         }
 
-        It 'returns page envelopes through the existing AsPage alias' {
+        It 'returns page envelopes with AsPages' {
             $script:automationPage.limit = '50'
-            $output = @(Get-Action1Automations -AsPage -Limit 50)
+            $output = @(Get-Action1Automations -AsPages -Limit 50)
             $output.Count | Should Be 1
             $output[0].PageNumber | Should Be 1
             [object]::ReferenceEquals($output[0].Items[0], $automationItem) | Should Be $true

@@ -323,7 +323,7 @@ InModuleScope PSAction1 {
                 }
                 endpoints = @()
             }
-            $body = New-Action1AutomationConfiguration -ExistingSchedule $source `
+            $body = New-Action1AutomationConfiguration -ExistingAutomation $source `
                 -Name Renamed
             $body.configuration.name | Should Be 'Renamed'
             $source.configuration.name | Should Be 'Existing dictionary schedule'
@@ -413,7 +413,7 @@ InModuleScope PSAction1 {
 
         It 'preserves unmodified v3 fields and excludes response metadata on update' {
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $body = New-Action1AutomationConfiguration -ExistingSchedule $existingFlat `
+            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingFlat `
                 -Schedule ([pscustomobject]@{
                     retry_minutes = '120'; settings = $existingFlat.settings
                     settings_timezone = $existingFlat.settings_timezone
@@ -432,7 +432,7 @@ InModuleScope PSAction1 {
 
         It 'preserves v4 identity, action IDs and extension fields but omits signatures' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $body = New-Action1AutomationConfiguration -ExistingSchedule $existingNested `
+            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
                 -Name Renamed
             $body.configuration.id | Should Be $existingNested.configuration.id
             $body.configuration.actions[0].id | Should Be 'existing_action'
@@ -447,20 +447,20 @@ InModuleScope PSAction1 {
         It 'retains a nondefault timezone unless explicitly overridden on update' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             $existingNested.configuration.settings_timezone = 'LOCALTIME'
-            $body = New-Action1AutomationConfiguration -ExistingSchedule $existingNested `
+            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
                 -Name Renamed
             $body.configuration.settings_timezone | Should Be 'LOCALTIME'
-            $body = New-Action1AutomationConfiguration -ExistingSchedule $existingNested `
+            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
                 -Schedule $builderSchedule
             $body.configuration.settings_timezone | Should Be 'UTC'
         }
 
         It 'distinguishes omitted targets from explicitly clearing disabled schedule targets' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $body = New-Action1AutomationConfiguration -ExistingSchedule $existingNested `
+            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
                 -Schedule $builderSchedule
             $body.endpoints.Count | Should Be 1
-            $body = New-Action1AutomationConfiguration -ExistingSchedule $existingNested `
+            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
                 -Schedule $builderSchedule -Endpoints @()
             $body.endpoints.Count | Should Be 0
             ($body.endpoints -is [array]) | Should Be $true
@@ -469,21 +469,21 @@ InModuleScope PSAction1 {
         It 'rejects null overrides and cross-version updates' {
             {
                 $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-                New-Action1AutomationConfiguration -ExistingSchedule $existingNested `
+                New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
                     -Endpoints $null
             } | Should Throw
             {
                 $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-                New-Action1AutomationConfiguration -ExistingSchedule $existingFlat `
+                New-Action1AutomationConfiguration -ExistingAutomation $existingFlat `
                     -Actions $null
             } | Should Throw
             {
                 $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-                New-Action1AutomationConfiguration -ExistingSchedule $existingFlat
+                New-Action1AutomationConfiguration -ExistingAutomation $existingFlat
             } | Should Throw
             {
                 $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-                New-Action1AutomationConfiguration -ExistingSchedule $existingNested
+                New-Action1AutomationConfiguration -ExistingAutomation $existingNested
             } | Should Throw
         }
 
@@ -491,12 +491,12 @@ InModuleScope PSAction1 {
             $existingFlat.type = 'ResultPage'
             {
                 $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-                New-Action1AutomationConfiguration -ExistingSchedule $existingFlat
+                New-Action1AutomationConfiguration -ExistingAutomation $existingFlat
             } | Should Throw
             $existingNested.configuration.PSObject.Properties.Remove('id')
             {
                 $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-                New-Action1AutomationConfiguration -ExistingSchedule $existingNested
+                New-Action1AutomationConfiguration -ExistingAutomation $existingNested
             } | Should Throw
         }
 
@@ -721,7 +721,7 @@ InModuleScope PSAction1 {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             $null = New-Action1AutomationConfiguration @builderParams
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $null = New-Action1AutomationConfiguration -ExistingSchedule $existingFlat
+            $null = New-Action1AutomationConfiguration -ExistingAutomation $existingFlat
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             $null = New-Action1AutomationConfiguration -ExistingAutomation $existingNested
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
@@ -735,8 +735,13 @@ InModuleScope PSAction1 {
             $exports.ContainsKey('New-Action1AutomationScheduleDefinition') | Should Be $false
             $command = Get-Command New-Action1AutomationConfiguration
             $command.ParameterSets.Count | Should Be 3
-            $command.Parameters['ExistingAutomation'].Aliases -contains 'ExistingSchedule' |
-                Should Be $true
+            $command.Parameters['ExistingAutomation'].Aliases.Count | Should Be 0
+        }
+
+        It 'rejects the removed ExistingSchedule alias' {
+            { New-Action1AutomationConfiguration -ExistingSchedule $existingFlat } |
+                Should Throw 'A parameter cannot be found that matches parameter name'
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
         It 'returns one fresh PSCustomObject for each configuration format' {

@@ -116,7 +116,7 @@ foreach ($property in $sourceAction.params.PSObject.Properties) {
 $parameters.filters = @($filter)
 $rebuiltAction = New-Action1AutomationAction -Name $sourceAction.name `
     -TemplateId $sourceAction.template_id -Parameters $parameters
-$definition = New-Action1AutomationConfiguration -ExistingSchedule $source `
+$definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
     -Actions @($rebuiltAction) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 ```

@@ -10,7 +10,6 @@ function New-Action1Automation {
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true)]
-        [Alias('AutomationScheduleDefinition')]
         [ValidateNotNullOrEmpty()]
         [object]$AutomationConfiguration,
 

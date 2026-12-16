@@ -51,7 +51,7 @@ The full flow is list -> build -> create -> discover the fresh schedule ID ->
 read -> build updated definition -> update -> verify list and detail reads ->
 remove -> verify list absence and direct GET failure. Build from scratch with
 the action/filter/target builders, or retrieve a full schedule and use
-**New-Action1AutomationConfiguration -ExistingSchedule** to clone it.
+**New-Action1AutomationConfiguration -ExistingAutomation** to clone it.
 
 For a clone, explicitly generate a new configuration GUID before POST. For an
 update, retain the stored configuration GUID and pass the schedule resource ID
@@ -195,7 +195,7 @@ $source = Get-Action1Automation `
     -AutomationId $schedules[0].id -ErrorAction Stop
 
 $scheduleName = 'Documentation cloned schedule ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationConfiguration -ExistingSchedule $source `
+$definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
     -Name $scheduleName `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
     -OrganizationId (Get-Action1DefaultOrgId) `
@@ -227,7 +227,7 @@ if ($null -eq $details -or $details.id -ne $scheduleId -or
 }
 
 # Inherit the stored identity and collections; override only these scalar fields.
-$updateDefinition = New-Action1AutomationConfiguration -ExistingSchedule $details `
+$updateDefinition = New-Action1AutomationConfiguration -ExistingAutomation $details `
     -Name "$scheduleName Updated" `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
 
@@ -291,7 +291,7 @@ catch {
 The source must include usable actions and targets; otherwise provide explicit
 replacements as shown by **New-Action1AutomationConfiguration**. Creating the
 clone uses a new configuration GUID. Updating the clone preserves that GUID through
-ExistingSchedule. Every mutation after create uses the discovered clone ID; the
+ExistingAutomation. Every mutation after create uses the discovered clone ID; the
 source resource is retained. Clone targets and actions are not executed because
 the new schedule stays disabled.
 
@@ -321,7 +321,7 @@ Configure session signing credentials with **Set-Action1Sign** for ETP.
 ```yaml
 Type: Object
 Parameter Sets: (All)
-Aliases: AutomationScheduleDefinition
+Aliases:
 
 Required: True
 Position: 0

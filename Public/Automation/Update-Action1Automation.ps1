@@ -13,7 +13,6 @@ function Update-Action1Automation {
         [ValidateNotNullOrEmpty()]
         [string]$AutomationInstanceId,
 
-        [Alias('AutomationScheduleDefinition')]
         [ValidateNotNullOrEmpty()]
         [object]$AutomationConfiguration,
 

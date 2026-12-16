@@ -38,7 +38,7 @@ or create endpoints or groups.
 
 There is no existing-object parameter. A stored target can be reconstructed by
 passing its id and type explicitly, or inherited through the enclosing builder's
-ExistingAutomation/ExistingSchedule parameter. Explicit Endpoints replaces the
+ExistingAutomation parameter. Explicit Endpoints replaces the
 whole target collection. Submission creates an instance or schedule, not a new
 endpoint or endpoint group.
 
@@ -109,7 +109,7 @@ if ($sourceTargets.Count -eq 0) { throw 'The source schedule has no targets.' }
 $automationEndpoints = @(foreach ($sourceTarget in $sourceTargets) {
     New-Action1AutomationEndpoints -Id $sourceTarget.id -Type $sourceTarget.type
 })
-$definition = New-Action1AutomationConfiguration -ExistingSchedule $source `
+$definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
     -Endpoints $automationEndpoints `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 ```

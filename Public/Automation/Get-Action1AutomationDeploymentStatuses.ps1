@@ -10,12 +10,10 @@ function Get-Action1AutomationDeploymentStatuses {
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true, Position = 0)]
-        [Alias('AutomationInstanceId')]
         [ValidateNotNullOrEmpty()]
         [string]$AutomationId,
 
         [Parameter(Mandatory = $false, ParameterSetName = 'AsPage')]
-        [Alias('AsPage')]
         [switch]$AsPages,
 
         [Parameter(Mandatory = $false)]

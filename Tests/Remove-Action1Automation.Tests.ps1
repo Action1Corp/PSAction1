@@ -10,11 +10,10 @@ $modulePath = Join-Path (Split-Path $PSScriptRoot -Parent) 'PSAction1.psd1'
 Import-Module $modulePath -Force -ErrorAction Stop
 
 Describe 'Remove-Action1Automation public contract' {
-    It 'exports AutomationId with a compatible alias and existing confirmation metadata' {
+    It 'exports AutomationId without aliases and preserves confirmation metadata' {
         $command = Get-Command Remove-Action1Automation -Module PSAction1
         $command.Parameters['AutomationId'].ParameterType | Should Be ([string])
-        $command.Parameters['AutomationId'].Aliases -contains 'AutomationInstanceId' |
-            Should Be $true
+        $command.Parameters['AutomationId'].Aliases.Count | Should Be 0
         $command.Parameters.ContainsKey('AutomationInstanceId') | Should Be $false
         $command.Parameters.ContainsKey('Force') | Should Be $true
         $command.Parameters.ContainsKey('WhatIf') | Should Be $true
@@ -66,17 +65,10 @@ InModuleScope PSAction1 {
                 }
         }
 
-        It 'still accepts AutomationInstanceId as an alias' {
-            $output = Remove-Action1Automation -AutomationInstanceId synthetic_schedule -Force
-            $output.AutomationInstanceId | Should Be 'synthetic_schedule'
-            $output.Status | Should Be 'Removed'
-            $output.Response | Should Be ''
-            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It `
-                -ParameterFilter {
-                    $Method -eq 'DELETE' -and $RawResponse -and
-                    $Path -eq ($script:Action1_BaseURI + '/automations/schedules/' +
-                        '22222222-2222-2222-2222-222222222222/synthetic_schedule')
-                }
+        It 'rejects the removed AutomationInstanceId alias before making a request' {
+            { Remove-Action1Automation -AutomationInstanceId synthetic_schedule -Force } |
+                Should Throw 'A parameter cannot be found that matches parameter name'
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
         It 'still accepts the automation ID positionally' {
@@ -117,8 +109,6 @@ InModuleScope PSAction1 {
         It 'rejects null and empty IDs before making a request' {
             { Remove-Action1Automation -AutomationId $null -Force } | Should Throw
             { Remove-Action1Automation -AutomationId '' -Force } | Should Throw
-            { Remove-Action1Automation -AutomationInstanceId $null -Force } | Should Throw
-            { Remove-Action1Automation -AutomationInstanceId '' -Force } | Should Throw
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
     }

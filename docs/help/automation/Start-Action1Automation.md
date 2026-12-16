@@ -219,7 +219,7 @@ the API version supporting ETP.
 ```yaml
 Type: Object
 Parameter Sets: (All)
-Aliases: AutomationDefinition
+Aliases:
 
 Required: True
 Position: 0

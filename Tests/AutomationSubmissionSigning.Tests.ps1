@@ -114,7 +114,7 @@ InModuleScope PSAction1 {
             $script:Action1_Default_Org_Id = $savedSubmissionOrgId
         }
 
-        It '<CommandName> accepts the previous parameter name as an alias' -TestCases @(
+        It '<CommandName> rejects the removed parameter alias before submission' -TestCases @(
             @{
                 CommandName = 'Start-Action1Automation'
                 LegacyParameter = 'AutomationDefinition'
@@ -132,16 +132,16 @@ InModuleScope PSAction1 {
 
             $command = Get-Command $CommandName
             $command.Parameters.ContainsKey('AutomationConfiguration') | Should Be $true
-            $command.Parameters['AutomationConfiguration'].Aliases -contains $LegacyParameter |
-                Should Be $true
+            $command.Parameters['AutomationConfiguration'].Aliases.Count | Should Be 0
             $parameters = @{ Force = $true }
             $parameters[$LegacyParameter] = $submissionBody
             if ($CommandName -eq 'Update-Action1Automation') {
                 $parameters.AutomationInstanceId = 'synthetic_schedule'
             }
-            $null = & $CommandName @parameters
-            $capturedSubmission.Body.configuration.name | Should Be 'Synthetic automation'
-            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It
+            { & $CommandName @parameters } |
+                Should Throw 'A parameter cannot be found that matches parameter name'
+            Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
         It '<CommandName> follows the configured version constants with ETP <IsETP>' -TestCases @(

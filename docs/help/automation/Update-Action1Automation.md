@@ -30,7 +30,7 @@ Supply **AutomationConfiguration** as a PowerShell object containing the
 request definition expected by the configured API version. Without ETP, the
 definition is flat. The API version supporting ETP uses nested `configuration`
 and root-level `endpoints` and
-signatures. **New-Action1AutomationConfiguration -ExistingSchedule** can
+signatures. **New-Action1AutomationConfiguration -ExistingAutomation** can
 copy a complete schedule and apply explicit overrides to build the unsigned
 update body. For ETP, the command signs `configuration` using the session
 credentials set by **Set-Action1Sign** and validates the attached signatures
@@ -53,7 +53,7 @@ request. Use **-Confirm** to request confirmation or **-Force** to suppress
 confirmation prompts while still honoring **-WhatIf**.
 
 Two construction paths produce an update body: retrieve the full schedule and
-apply explicit overrides through ExistingSchedule, or build the full replacement
+apply explicit overrides through ExistingAutomation, or build the full replacement
 definition from scratch with actions, filters, real targets, settings, and the
 stored ConfigurationId. A scratch rebuild does not inherit unspecified fields.
 Keep `configuration.id` for the signed body and the schedule resource ID for
@@ -86,7 +86,7 @@ $scheduleName = $details.configuration.name
 $configurationId = [string]$details.configuration.id
 
 # Inherit the stored identity and collections; override only these scalar fields.
-$updateDefinition = New-Action1AutomationConfiguration -ExistingSchedule $details `
+$updateDefinition = New-Action1AutomationConfiguration -ExistingAutomation $details `
     -Name "$scheduleName Updated" `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
 
@@ -184,7 +184,7 @@ $saved = Get-Content -LiteralPath '.\AutomationConfiguration.json' -Raw | Conver
 $scheduleId = Read-Host 'Test schedule resource ID'
 $current = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
 if ($null -eq $current) { throw 'The selected schedule was not returned.' }
-$updateDefinition = New-Action1AutomationConfiguration -ExistingSchedule $saved `
+$updateDefinition = New-Action1AutomationConfiguration -ExistingAutomation $saved `
     -ConfigurationId $current.configuration.id -OrganizationId (Get-Action1DefaultOrgId) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 Update-Action1Automation -AutomationInstanceId $scheduleId `
@@ -214,7 +214,7 @@ prior signatures automatically.
 ```yaml
 Type: Object
 Parameter Sets: (All)
-Aliases: AutomationScheduleDefinition
+Aliases:
 
 Required: False
 Position: 1
