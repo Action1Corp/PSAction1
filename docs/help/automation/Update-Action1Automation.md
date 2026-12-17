@@ -32,6 +32,14 @@ Supply **AutomationConfiguration** as the configuration object returned by
 them from a retrieved schedule with **Get-Action1AutomationEndpoints**. Configuration
 fields include actions and timing and exclude endpoints, signatures, and a wrapper.
 
+Configuration must contain valid stored schedule timing: retry_minutes, settings,
+and settings_timezone. Build it with **New-Action1AutomationSchedule** using
+Disabled, Once, Weekly, Monthly, or EveryMinutes and pass it through
+**New-Action1AutomationConfiguration -Schedule**. RunNow configurations and any
+start_time field, including null or empty values, are rejected. Invalid
+configurations produce Write-Error and stop before signing or submission.
+Use -ErrorAction Stop for a terminating error.
+
 The configured region's base URI determines the request format. Without ETP,
 configuration fields and endpoints are combined at the root. For ETP, the command
 builds a body with root-level configuration and endpoints, signs only configuration

@@ -62,7 +62,11 @@ InModuleScope PSAction1 {
                     type = 'AutomationScheduleConfiguration'
                     organization_id = '22222222-2222-2222-2222-222222222222'
                     name = 'Synthetic automation'
-                    actions = @(@{ id = 'synthetic-action' })
+                    actions = @(@{
+                        id = 'synthetic-action'; name = 'Reboot'
+                        template_id = 'reboot'; params = @{}
+                    })
+                    retry_minutes = '60'
                 }
                 endpoints = @(@{ id = 'ALL'; type = 'EndpointGroup' })
                 signatures = @(@{ stale = $true })
@@ -74,11 +78,32 @@ InModuleScope PSAction1 {
 
                 $submissionParams = @{
                     Force = $true
+                    ErrorAction = 'Stop'
                     AutomationConfiguration = $definition
                     Endpoints = $script:submissionBody.endpoints
                 }
                 if ($definition.PSObject.Properties.Name -contains 'configuration') {
                     $submissionParams.AutomationConfiguration = $definition.configuration
+                }
+                if ([object]::ReferenceEquals(
+                    $submissionParams.AutomationConfiguration, $script:submissionBody.configuration
+                )) {
+                    $configuration = [ordered]@{}
+                    foreach ($property in $script:submissionBody.configuration.PSObject.Properties) {
+                        $configuration[$property.Name] = $property.Value
+                    }
+                    if ($commandName -eq 'Start-Action1Automation') {
+                        if ($script:Action1_BaseURI.TrimEnd('/').EndsWith(
+                            "/api/$script:Action1_ApiVersionETP"
+                        )) {
+                            $configuration['start_time'] = '2026-11-25_13-49-58'
+                        }
+                    }
+                    else {
+                        $configuration['settings'] = 'DISABLED'
+                        $configuration['settings_timezone'] = 'UTC'
+                    }
+                    $submissionParams.AutomationConfiguration = [pscustomobject]$configuration
                 }
                 if ($commandName -eq 'Update-Action1Automation') {
                     $submissionParams.AutomationInstanceId = 'synthetic_schedule'
@@ -197,11 +222,13 @@ InModuleScope PSAction1 {
                 $script:Action1_BaseURI = "https://example.invalid/api/$version"
                 $configuration = @{
                     name = 'Disabled'; settings = 'DISABLED'
+                    retry_minutes = '60'; settings_timezone = 'UTC'
+                    actions = $submissionBody.configuration.actions
                     type = 'AutomationScheduleConfiguration'
                     organization_id = $script:Action1_Default_Org_Id
                 }
                 if ($CommandName -eq 'Start-Action1Automation') {
-                    { & $submitAutomation $CommandName $configuration @{ Endpoints = @() } } |
+                    { & $submitAutomation $CommandName $submissionBody @{ Endpoints = @() } } |
                         Should Throw 'Empty Endpoints'
                     continue
                 }
@@ -209,12 +236,12 @@ InModuleScope PSAction1 {
                 $body = $capturedSubmission.Body | ConvertTo-Json -Depth 20 | ConvertFrom-Json
                 ($body.endpoints -is [array]) | Should Be $true
                 $body.endpoints.Count | Should Be 0
-                $configuration.settings = 'ENABLED'
+                $configuration.settings = 'ENABLED WEEKLY:Mon AT:12-00-00'
                 { & $submitAutomation $CommandName $configuration @{ Endpoints = @() } } |
                     Should Throw 'Empty Endpoints'
                 $configuration.Remove('settings')
                 { & $submitAutomation $CommandName $configuration @{ Endpoints = @() } } |
-                    Should Throw 'Empty Endpoints'
+                    Should Throw 'settings'
             }
         }
 
@@ -233,6 +260,7 @@ InModuleScope PSAction1 {
                         AutomationConfiguration = $body
                         Endpoints = $submissionBody.endpoints
                         Force = $true
+                        ErrorAction = 'Stop'
                     }
                     if ($CommandName -eq 'Update-Action1Automation') {
                         $parameters.AutomationInstanceId = 'synthetic_schedule'
@@ -362,7 +390,14 @@ InModuleScope PSAction1 {
             param($CommandName)
 
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0/'
-            $body = @{ name = 'Synthetic automation'; actions = @() }
+            $options = @{ RetryMinutes = 60 }
+            if ($CommandName -ne 'Start-Action1Automation') {
+                $options = @{
+                    Schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
+                }
+            }
+            $body = New-Action1AutomationConfiguration -Name 'Synthetic automation' `
+                -Actions $submissionBody.configuration.actions @options
             Mock Test-Action1Signature { throw 'API 3 must not validate signatures.' }
             $null = & $submitAutomation $CommandName $body
             ($capturedSubmission.Body.name -eq $body.name) | Should Be $true

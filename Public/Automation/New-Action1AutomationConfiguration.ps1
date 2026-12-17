@@ -44,7 +44,10 @@ function New-Action1AutomationConfiguration {
 
     $operation = 'RunNow'
     if ($PSBoundParameters.ContainsKey('Schedule')) {
-        $operation = 'Schedule'
+        $scheduleObject = [pscustomobject]$Schedule
+        if ($scheduleObject.PSObject.Properties.Name -notcontains 'start_time') {
+            $operation = 'Schedule'
+        }
     }
     $template = Get-Action1AutomationTemplate -Name $operation
     $config = $template
@@ -71,13 +74,21 @@ function New-Action1AutomationConfiguration {
         StartTime       = 'start_time'
     }
     if ($PSBoundParameters.ContainsKey('Schedule')) {
-        $scheduleObject = [pscustomobject]$Schedule
-        foreach ($propertyName in @('retry_minutes', 'settings', 'settings_timezone')) {
+        $timingProperties = @('retry_minutes', 'settings', 'settings_timezone')
+        if ($operation -eq 'RunNow') {
+            $timingProperties = @('retry_minutes')
+            if ($version -eq $Script:Action1_ApiVersionETP) {
+                $timingProperties += 'start_time'
+            }
+        }
+        foreach ($propertyName in $timingProperties) {
             $config | Add-Member -NotePropertyName $propertyName `
                 -NotePropertyValue $scheduleObject.$propertyName -Force
         }
-        # A schedule uses its expression's clock time, not a run-now start time.
-        $config.PSObject.Properties.Remove('start_time')
+        if ($operation -eq 'Schedule') {
+            # A schedule uses its expression's clock time, not a run-now start time.
+            $config.PSObject.Properties.Remove('start_time')
+        }
     }
     foreach ($parameterName in $propertyMap.Keys) {
         if ($PSBoundParameters.ContainsKey($parameterName)) {
@@ -117,17 +128,6 @@ function New-Action1AutomationConfiguration {
                 [pscustomobject]$actionProperties
             }
         })
-        if ($config.PSObject.Properties.Name -contains 'start_time') {
-            $parsedStartTime = [datetime]::MinValue
-            $validTime = [datetime]::TryParseExact(
-                [string]$config.start_time, $Script:Action1_ApiTimestampTemplate,
-                [cultureinfo]::InvariantCulture, [Globalization.DateTimeStyles]::None,
-                [ref]$parsedStartTime
-            )
-            if (-not $validTime) {
-                throw 'StartTime must use yyyy-MM-dd_HH-mm-ss format.'
-            }
-        }
     }
     Write-Action1Debug "Built unsigned API $version $operation automation configuration."
     $config

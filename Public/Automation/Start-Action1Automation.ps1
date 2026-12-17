@@ -32,6 +32,15 @@ function Start-Action1Automation {
         return
     }
 
+    try {
+        $null = Test-Action1AutomationConfiguration `
+            -Configuration $AutomationConfiguration -Operation RunNow
+    }
+    catch {
+        Write-Error "RunNow automation configuration is expected to start automation: $($_.Exception.Message)"
+        return
+    }
+
     $requestBody = ConvertTo-Action1AutomationRequestBody `
         -Configuration $AutomationConfiguration -Endpoints $Endpoints -Operation RunNow
     $apiVersion = Get-Action1ApiVersion

@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Builds validated automation schedule settings and a maintenance window locally.
+Builds validated RunNow or stored schedule timing and a maintenance window locally.
 
 ## SYNTAX
 
@@ -42,15 +42,26 @@ New-Action1AutomationSchedule -EveryMinutes <Int32> -Date <DateTime> -At <TimeSp
  [-Timezone <String>] [<CommonParameters>]
 ```
 
+### RunNow
+
+```
+New-Action1AutomationSchedule -RunNow -RetryMinutes <Int32> [<CommonParameters>]
+```
+
 ## DESCRIPTION
 
-Returns one PSCustomObject with exactly three string properties: `retry_minutes`,
-`settings`, and `settings_timezone`. Pass it to the Schedule parameter of
+Returns one PSCustomObject. RunNow returns the string properties `retry_minutes`
+and `start_time`, using the current UTC time in yyyy-MM-dd_HH-mm-ss format.
+Stored schedules return three string properties: `retry_minutes`, `settings`,
+and `settings_timezone`. Pass the result to the Schedule parameter of
 **New-Action1AutomationConfiguration**. All supported schedule kinds can be used
 with any automation action type. Construction requires no region, credentials,
 organization, signing, or API request, and does not support WhatIf or Confirm.
 
-Select one schedule kind. Disabled produces `DISABLED`. Once and EveryMinutes
+Select one schedule kind. RunNow prepares timing for **Start-Action1Automation**
+and excludes settings and settings_timezone. Its timestamp is captured when this
+builder runs, so build it close to submission. Timezone, Date, and At cannot be
+combined with RunNow. Disabled produces `DISABLED`. Once and EveryMinutes
 include both a date and a time. Weekly specifies one or more unique weekdays;
 Monthly specifies a day from 1 through 31. Times are formatted as HH-mm-ss and
 dates as yyyy-MM-dd using invariant culture. Weekday spelling and timezone are
@@ -77,8 +88,10 @@ unsupported timezones, and missing or incorrectly typed fields. Past dates are
 allowed for rebuilding existing definitions. A monthly day 31 is allowed without
 inventing a policy for months with fewer days.
 
-This command constructs timing settings only. **New-Action1Automation** submits
-a complete automation configuration to create the remote schedule.
+This command constructs timing settings only. **Start-Action1Automation** submits
+a RunNow configuration. **New-Action1Automation** and **Update-Action1Automation**
+accept stored schedule configurations and reject RunNow timing. The configuration
+builder omits start_time for the default API's existing run-now format.
 
 ## EXAMPLES
 
@@ -146,7 +159,43 @@ identity and actions are retained by extraction. Extract targets separately with
 Get-Action1AutomationEndpoints. Assign all three timing fields explicitly when
 replacing schedule timing; omitted assignments leave the stored values in place.
 
+### Example 5: Build explicit RunNow timing and preview execution
+
+```powershell
+$action = New-Action1AutomationAction -Name Reboot -TemplateId reboot -Parameters @{}
+$targets = @(New-Action1AutomationEndpoint -Id ALL -Type EndpointGroup)
+$timing = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
+$configuration = New-Action1AutomationConfiguration -Name 'Immediate reboot' `
+    -Actions @($action) -Schedule $timing
+Start-Action1Automation -AutomationConfiguration $configuration `
+    -Endpoints $targets -WhatIf
+```
+
+RunNow returns retry_minutes and the current UTC start_time without scheduled
+settings or a timezone field. The ETP configuration copies that timestamp.
+The default API keeps its existing run-now format without start_time.
+WhatIf previews execution without signing or sending a request.
+
 ## PARAMETERS
+
+### -RunNow
+
+Builds timing for immediate execution with the current UTC start_time and the
+specified retry_minutes. The switch must be true. Does not create or start an
+automation. Pass the result through New-Action1AutomationConfiguration -Schedule
+and then submit with Start-Action1Automation.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: RunNow
+Aliases:
+
+Required: True
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -At
 
@@ -285,7 +334,7 @@ Accept wildcard characters: False
 
 Missed-schedule catch-up and maintenance window measured from the scheduled start,
 from 1 through 2147483647 minutes. Required for every schedule kind, including
-Disabled. Serialized as the retry_minutes string.
+Disabled and RunNow. Serialized as the retry_minutes string.
 
 ```yaml
 Type: Int32
@@ -303,10 +352,11 @@ Accept wildcard characters: False
 
 Interprets the calendar and clock components in UTC or each endpoint's local
 timezone (LOCALTIME). Input casing is normalized to uppercase.
+Available only for stored schedule kinds; RunNow always uses UTC.
 
 ```yaml
 Type: String
-Parameter Sets: (All)
+Parameter Sets: Disabled, Once, Weekly, Monthly, EveryMinutes
 Aliases:
 Accepted values: UTC, LOCALTIME
 
@@ -346,8 +396,9 @@ You cannot pipe input to this command.
 
 ### System.Management.Automation.PSCustomObject
 
-One fresh object with retry_minutes, settings, and settings_timezone string
-properties, ready for New-Action1AutomationConfiguration -Schedule.
+One fresh object with retry_minutes and start_time for RunNow, or retry_minutes,
+settings, and settings_timezone for a stored schedule. All properties are strings,
+ready for New-Action1AutomationConfiguration -Schedule.
 
 ## NOTES
 
@@ -361,6 +412,7 @@ behavior around daylight-saving changes or missing monthly days.
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
 [New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
 [New-Action1Automation](New-Action1Automation.md)
+[Start-Action1Automation](Start-Action1Automation.md)
 [Update-Action1Automation](Update-Action1Automation.md)
 [Get-Action1Automation](Get-Action1Automation.md)
 [Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)

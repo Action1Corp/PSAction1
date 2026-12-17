@@ -31,16 +31,19 @@ New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Schedule 
 
 Creates one configuration object for **Start-Action1Automation**,
 **New-Action1Automation**, or **Update-Action1Automation**. Build actions first
-with **New-Action1AutomationAction**. Supply a positive RetryMinutes value for a
-run, or provide all schedule timing through **New-Action1AutomationSchedule** and
-Schedule. RetryMinutes and StartTime cannot be combined with Schedule.
+with **New-Action1AutomationAction**. For explicit run-now timing, use
+**New-Action1AutomationSchedule -RunNow -RetryMinutes** and pass its result as
+Schedule. A positive RetryMinutes value directly on this command also builds a
+run configuration. Other schedule kinds build stored schedule configurations.
+RetryMinutes and StartTime cannot be combined with Schedule.
 
 The configured session base URI selects the API format. For ETP, every call
 generates a fresh configuration GUID and reads organization_id from
 **Get-Action1DefaultOrgId**. Configure the default organization before building.
-Run-now configurations include the current UTC start time unless StartTime is
-supplied. Scheduled configurations exclude start_time. The default API produces
-flat configuration fields without ETP identity fields and rejects StartTime.
+Run-now configurations include the timestamp from RunNow timing, or the current
+UTC start time unless StartTime is supplied. Stored schedule configurations
+exclude start_time. The default API produces flat configuration fields without
+ETP identity fields or start_time and rejects an explicit StartTime parameter.
 
 This command constructs a new configuration from explicit arguments. Retrieve a
 stored schedule's fields with **Get-Action1AutomationConfiguration**, select its
@@ -76,7 +79,8 @@ $action = New-Action1AutomationAction -Name 'Maintenance message' `
     -ActionType RunScript -ScriptText "Write-Output 'Maintenance preparation'" `
     -ScriptLanguage PowerShell -Platform Windows
 $configuration = New-Action1AutomationConfiguration -Name 'Maintenance preview' `
-    -Actions @($action) -RetryMinutes 60
+    -Actions @($action) `
+    -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 60)
 $endpoints = @(New-Action1AutomationEndpoint -Id ALL -Type EndpointGroup)
 Start-Action1Automation -AutomationConfiguration $configuration `
     -Endpoints $endpoints -WhatIf
@@ -180,7 +184,9 @@ Accept wildcard characters: False
 
 ### -RetryMinutes
 
-Positive retry deadline or maintenance window in minutes, serialized as a string. Required for run-now configurations. Supply scheduled timing through Schedule.
+Positive retry deadline or maintenance window in minutes, serialized as a string.
+Required when building a run without Schedule. RunNow timing can also be supplied
+through New-Action1AutomationSchedule -RunNow and Schedule.
 
 ```yaml
 Type: Int32
@@ -196,7 +202,13 @@ Accept wildcard characters: False
 
 ### -Schedule
 
-Timing returned by New-Action1AutomationSchedule, or a dictionary or PSCustomObject with valid retry_minutes, settings, and settings_timezone. All three fields are copied. Cannot be combined with RetryMinutes or StartTime. DISABLED creates a schedule configuration that will not execute when saved.
+Timing returned by New-Action1AutomationSchedule, or a dictionary or PSCustomObject.
+RunNow requires retry_minutes and a valid UTC start_time in yyyy-MM-dd_HH-mm-ss
+format, with no settings or settings_timezone fields. The ETP configuration copies
+both fields; the default API copies only retry_minutes. Stored schedule timing
+requires retry_minutes, settings, and settings_timezone and excludes start_time.
+Mixed timing fields are rejected. Cannot be combined with RetryMinutes or StartTime.
+DISABLED creates a schedule configuration that will not execute when saved.
 
 ```yaml
 Type: Object

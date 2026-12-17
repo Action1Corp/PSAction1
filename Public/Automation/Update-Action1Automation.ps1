@@ -40,6 +40,15 @@ function Update-Action1Automation {
         return
     }
 
+    try {
+        $null = Test-Action1AutomationConfiguration `
+            -Configuration $AutomationConfiguration -Operation Schedule
+    }
+    catch {
+        Write-Error "Invalid automation schedule configuration: $($_.Exception.Message)"
+        return
+    }
+
     $requestBody = ConvertTo-Action1AutomationRequestBody `
         -Configuration $AutomationConfiguration -Endpoints $Endpoints -Operation Schedule
     $apiVersion = Get-Action1ApiVersion

@@ -271,9 +271,9 @@ InModuleScope PSAction1 {
             $source.settings | Should BeNullOrEmpty
             $source.retry_minutes | Should Be '60'
         }
-        It 'exports the local builder with five parameter sets and keeps validation private' {
+        It 'exports the local builder with six parameter sets and keeps validation private' {
             $command = Get-Command New-Action1AutomationSchedule -Module PSAction1
-            $command.ParameterSets.Count | Should Be 5
+            $command.ParameterSets.Count | Should Be 6
             $command.OutputType[0].Type | Should Be ([PSCustomObject])
             $command.Parameters.ContainsKey('WhatIf') | Should Be $false
             (Get-Module PSAction1).ExportedFunctions.ContainsKey(

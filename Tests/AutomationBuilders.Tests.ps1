@@ -425,7 +425,9 @@ InModuleScope PSAction1 {
                     -Parameters @{ run_script_id = 'synthetic_script' }
                 $target = New-Action1AutomationEndpoint -Id synthetic_group -Type EndpointGroup
                 $common = @{Name='Test';Actions=@($action);RetryMinutes=60}
-                $body = New-Action1AutomationConfiguration @common
+                $body = New-Action1AutomationConfiguration -Name $common.Name `
+                    -Actions $common.Actions `
+                    -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 60)
                 (Start-Action1Automation -AutomationConfiguration $body -Endpoints @($target) -Force).id |
                     Should Be 'synthetic-result'
                 $capturedAutomationRequest.Method | Should Be 'POST'

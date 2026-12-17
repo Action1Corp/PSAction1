@@ -9,6 +9,9 @@ function New-Action1AutomationSchedule {
     [CmdletBinding(DefaultParameterSetName = 'Disabled', PositionalBinding = $false)]
     [OutputType([PSCustomObject])]
     param(
+        [Parameter(Mandatory = $true, ParameterSetName = 'RunNow')]
+        [switch]$RunNow,
+
         [Parameter(Mandatory = $true, ParameterSetName = 'Disabled')]
         [switch]$Disabled,
 
@@ -54,6 +57,11 @@ function New-Action1AutomationSchedule {
         [ValidateRange(1, [int]::MaxValue)]
         [int]$RetryMinutes,
 
+        [Parameter(ParameterSetName = 'Disabled')]
+        [Parameter(ParameterSetName = 'Once')]
+        [Parameter(ParameterSetName = 'Weekly')]
+        [Parameter(ParameterSetName = 'Monthly')]
+        [Parameter(ParameterSetName = 'EveryMinutes')]
         [ValidateNotNullOrEmpty()]
         [ValidateSet('UTC', 'LOCALTIME')]
         [string]$Timezone = 'UTC'
@@ -62,6 +70,17 @@ function New-Action1AutomationSchedule {
     $scheduleType = $PSCmdlet.ParameterSetName
     if ($scheduleType -ne 'EveryMinutes' -and -not $PSBoundParameters[$scheduleType]) {
         throw "The $scheduleType switch must be enabled."
+    }
+    if ($scheduleType -eq 'RunNow') {
+        $schedule = [pscustomobject][ordered]@{
+            retry_minutes = $RetryMinutes.ToString([cultureinfo]::InvariantCulture)
+            start_time    = [datetime]::UtcNow.ToString(
+                $Script:Action1_ApiTimestampTemplate, [cultureinfo]::InvariantCulture
+            )
+        }
+        $null = Test-Action1AutomationSchedule -Schedule $schedule
+        Write-Action1Debug 'Built a RunNow automation schedule with the current UTC start time.'
+        return $schedule
     }
     $settings = 'DISABLED'
     if ($scheduleType -ne 'Disabled') {

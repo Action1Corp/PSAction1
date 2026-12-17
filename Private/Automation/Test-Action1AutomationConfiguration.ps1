@@ -28,14 +28,6 @@ function Test-Action1AutomationConfiguration {
         throw 'The automation name must be a nonempty string.'
     }
 
-    $retryMinutes = 0
-    if (
-        -not [int]::TryParse([string]$config.retry_minutes, [ref]$retryMinutes) -or
-        $retryMinutes -lt 1
-    ) {
-        throw 'RetryMinutes must be a positive integer.'
-    }
-
     if ($config.actions -isnot [array] -or $config.actions.Count -eq 0) {
         throw 'Actions must be a nonempty array of automation action objects.'
     }
@@ -47,16 +39,7 @@ function Test-Action1AutomationConfiguration {
         $null = Test-Action1AutomationAction -Action $action
     }
 
-    if ($Operation -eq 'Schedule') {
-        $null = Test-Action1AutomationSchedule -Schedule ([pscustomobject]@{
-            retry_minutes     = $config.retry_minutes
-            settings          = $config.settings
-            settings_timezone = $config.settings_timezone
-        })
-        if ($config.PSObject.Properties.Name -contains 'start_time') {
-            throw 'Scheduled configurations cannot contain a run-now start_time.'
-        }
-    }
+    $null = Test-Action1AutomationSchedule -Schedule $config -Operation $Operation
 
     return $true
 }

@@ -29,6 +29,18 @@ Supply **AutomationConfiguration** as the configuration object returned by
 them from a retrieved schedule with **Get-Action1AutomationEndpoints**. Configuration
 fields include actions and timing and exclude endpoints, signatures, and a wrapper.
 
+Only RunNow configurations are accepted. Build timing with
+**New-Action1AutomationSchedule -RunNow -RetryMinutes** and pass it to
+**New-Action1AutomationConfiguration -Schedule**. For ETP, start_time must be a
+valid UTC timestamp in yyyy-MM-dd_HH-mm-ss format. Build RunNow timing close to
+submission to use the current time. The existing configuration-builder workflow
+with RetryMinutes and optional StartTime remains supported. The default API's
+run-now format does not require start_time. Neither API accepts settings or
+settings_timezone fields for a run, including empty or null fields.
+Invalid configurations produce Write-Error and stop before signing or submission;
+use -ErrorAction Stop for a terminating error. The timestamp is validated for
+format and calendar validity; its age is not checked or changed.
+
 The configured region's base URI determines the request format. Without ETP,
 configuration fields and endpoints are combined at the root. For ETP, the command
 builds a body with root-level configuration and endpoints, signs only configuration
@@ -41,7 +53,7 @@ ETP configuration GUID is generated in the request, which receives one fresh
 signature. Nested configuration values remain shared with the supplied object.
 Signature validation checks reference and signature fields (alg, iat, kid, value),
 not cryptographic validity. Signing failures or invalid signatures prevent the
-request. Empty endpoint arrays are accepted only for DISABLED schedules. Null or
+request. RunNow requires a nonempty endpoint array. Null or
 malformed endpoint references are rejected before signing. Other service errors
 are reported by the request helper.
 
@@ -88,9 +100,9 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
     -RebootOptions @{ auto_reboot = 'no' }
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
+$timing = New-Action1AutomationSchedule -RunNow -RetryMinutes 10
 $definition = New-Action1AutomationConfiguration -Name $runName `
-    -Actions @($action) -RetryMinutes 10 `
-    -StartTime ([DateTimeOffset]::UtcNow)
+    -Actions @($action) -Schedule $timing
 
 # Save both completed and active IDs before submitting the definition.
 $beforeIds = @(
@@ -199,7 +211,9 @@ including when Force is present; it does not skip the earlier file read or build
 
 Specifies configuration fields directly as a dictionary or PSCustomObject, normally
 returned by **New-Action1AutomationConfiguration**. Excludes endpoints, signatures,
-and the configuration wrapper used in ETP request bodies. The configuration version
+and the configuration wrapper used in ETP request bodies. The configuration
+must use RunNow timing, with a valid start_time for ETP and no settings or settings_timezone.
+Invalid timing reports an error before signing or submission. The API version
 and organization must match the request URI. Configure signing credentials with
 **Set-Action1Sign** for ETP. Signing changes the newly assembled request and leaves
 the supplied configuration unchanged.
@@ -236,9 +250,8 @@ Accept wildcard characters: False
 The complete array of endpoint and endpoint-group references, built with
 **New-Action1AutomationEndpoint** or extracted with
 **Get-Action1AutomationEndpoints**. Pass the collection separately from
-AutomationConfiguration. An empty array is accepted only for a DISABLED schedule;
-null collections, null entries, and malformed references are rejected. For an
-update, this is the complete replacement target collection.
+AutomationConfiguration. At least one target is required. Empty or null collections,
+null entries, and malformed references are rejected.
 
 ```yaml
 Type: Object[]
@@ -312,6 +325,7 @@ The command reports an error if the request helper returns a null response.
 
 [Get-Action1AutomationInstances](Get-Action1AutomationInstances.md)
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
+[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
 [Get-Action1AutomationInstance](Get-Action1AutomationInstance.md)
 [New-Action1Automation](New-Action1Automation.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
