@@ -81,11 +81,11 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationEndpoints -Id $endpoints[0].id -Type Endpoint
+$target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $runName `
-    -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
+    -Actions @($action) -RetryMinutes 10 `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 ```

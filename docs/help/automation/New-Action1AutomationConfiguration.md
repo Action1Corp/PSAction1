@@ -15,21 +15,21 @@ Builds an unsigned automation configuration for a run or schedule.
 
 ### Create (Default)
 ```
-New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Endpoints <Object[]>
+New-Action1AutomationConfiguration -Name <String> -Actions <Object[]>
  -RetryMinutes <Int32> [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>]
  [<CommonParameters>]
 ```
 
 ### FromAutomation
 ```
-New-Action1AutomationConfiguration [-Name <String>] [-Actions <Object[]>] [-Endpoints <Object[]>]
+New-Action1AutomationConfiguration [-Name <String>] [-Actions <Object[]>]
  [-RetryMinutes <Int32>] [-Schedule <Object>] [-OrganizationId <String>] [-ConfigurationId <String>]
  [-StartTime <DateTimeOffset>] -ExistingAutomation <Object> [<CommonParameters>]
 ```
 
 ### CreateSchedule
 ```
-New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Endpoints <Object[]> -Schedule <Object>
+New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Schedule <Object>
  [-OrganizationId <String>] [-ConfigurationId <String>] [<CommonParameters>]
 ```
 
@@ -48,12 +48,12 @@ from an existing instance, schedule, or prepared request, then applies only
 parameters explicitly supplied by the caller. It does not decide whether the
 result will be submitted through POST or PATCH.
 
-Output without ETP is flat. Output for ETP contains configuration and root-level
-endpoints. Nested sources for ETP use their configuration object; a flat instance
-response supplies its available definition fields. Result pages and JSON strings
-are rejected. The selected API version controls the output format; nested sources
-for ETP are not accepted as inputs without ETP.
-
+Output contains configuration fields directly for both supported API versions.
+It contains no endpoints, signatures, or configuration wrapper. For ETP it includes
+type AutomationScheduleConfiguration and the configuration and organization GUIDs.
+Nested existing schedules are unwrapped locally; a flat instance supplies its
+available configuration fields. Result pages and JSON strings are rejected.
+Nested ETP sources are not accepted without ETP.
 Existing configuration fields, IDs, action IDs, start times, schedule settings,
 and additional fields are retained unless explicitly overridden. Known response
 metadata such as self, status, percent_completed, endpoint_results, end_time,
@@ -67,11 +67,11 @@ explicitly using ConfigurationId and OrganizationId. In particular, a flat
 AutomationInstance.id may contain an execution timestamp and cannot be used as
 an ETP configuration GUID without an explicit caller override.
 
-Name, Actions, and Endpoints are mandatory for Create and CreateSchedule.
+Name and Actions are mandatory for Create and CreateSchedule.
 Create additionally requires RetryMinutes; CreateSchedule requires Schedule.
 FromAutomation inherits these fields; explicit parameters replace the corresponding
 property or complete collection. A source with empty or missing actions requires
-an explicit Actions value. A source without endpoints requires explicit Endpoints.
+an explicit Actions value. Source endpoints are ignored, including when absent.
 No follow-up API lookup is performed to retrieve missing action configuration.
 
 Filters in supplied or inherited actions use the same local validation as
@@ -82,11 +82,13 @@ asterisks and other symbols. Unknown filter names retain structural validation.
 Invalid known choices are rejected when constructing or rebuilding either a
 run-now or scheduled configuration. Filter ordering and contents are preserved.
 
-Definitions containing settings are checked as schedules, allowing empty targets
-only for DISABLED settings. Other definitions require nonempty targets. Nested
-action, parameter, target, and extension objects are reused, so later edits to
-those objects can affect the source. No deep copy or JSON round trip is performed.
-
+Definitions containing settings are checked as schedules. Endpoint selection and
+validation belong to Start-Action1Automation, New-Action1Automation, and
+Update-Action1Automation through their separate Endpoints parameter. Extract
+stored references with Get-Action1AutomationEndpoints or build new ones with
+New-Action1AutomationEndpoint. Nested action, parameter, and extension objects
+are reused, so edits to those objects can affect the source. No deep copy or JSON
+round trip is performed.
 Schedule replaces all three inherited timing fields together. Converting an instance
 into a schedule requires a complete Schedule object and removes its inherited run-now
 start_time from the new configuration. RetryMinutes and StartTime cannot be supplied for a scheduled
@@ -100,7 +102,7 @@ rejected. The three fields are copied without retaining the Schedule object.
 
 Pass the result to **Start-Action1Automation -AutomationConfiguration** for run-now
 POST, **New-Action1Automation -AutomationConfiguration** for schedule POST,
-or **Update-Action1Automation -AutomationConfiguration** for schedule PATCH.
+or **Update-Action1Automation -AutomationConfiguration** for schedule PATCH. Pass **-Endpoints** separately to submission.
 The builder does not choose POST or PATCH. For a schedule clone, explicitly assign
 a fresh ConfigurationId for ETP; for updates, retain the stored configuration.id.
 The schedule resource ID is passed separately as AutomationInstanceId to the update
@@ -142,7 +144,7 @@ submission command for the complete create/read/cleanup flow.
 ```powershell
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationEndpoints -Id $endpoints[0].id -Type Endpoint
+$target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
 
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
@@ -152,7 +154,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $runName `
-    -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
+    -Actions @($action) -RetryMinutes 10 `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 
@@ -161,7 +163,7 @@ $definition | ConvertTo-Json -Depth 100
 
 Selects a real connected endpoint, then builds filter -> action -> target collection ->
 run-now definition. No instance is created until **Start-Action1Automation** is called.
-Create generates `configuration.id` when omitted and uses the supplied UTC start time.
+Create generates `id` when omitted and uses the supplied UTC start time.
 
 ### Example 2: Build from an existing instance with a fresh identity and start time
 
@@ -177,7 +179,7 @@ $source = Get-Action1AutomationInstance `
 
 $runName = 'Documentation cloned run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
-    -Name $runName -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
+    -Name $runName -Actions @($action) -RetryMinutes 10 `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString()) `
     -StartTime ([DateTimeOffset]::UtcNow)
@@ -198,7 +200,7 @@ $beforeIds = @(
         Select-Object -ExpandProperty id -Unique
 )
 $startResponse = Start-Action1Automation -AutomationConfiguration $definition `
-    -Force -ErrorAction Stop
+    -Force -ErrorAction Stop -Endpoints @($target)
 
 $created = $null
 for ($attempt = 1; $attempt -le 6; $attempt++) {
@@ -240,7 +242,7 @@ $definition = New-Action1AutomationConfiguration -ExistingAutomation $saved `
     -StartTime ([DateTimeOffset]::UtcNow)
 ```
 
-Requires a saved definition for ETP with usable actions, targets, and organization ID.
+Requires a saved definition for ETP with usable actions and organization ID.
 A new configuration identity and timestamp are explicit caller choices. The builder
 returns an unsigned object; submission signs the final configuration again.
 
@@ -251,7 +253,7 @@ Configure a session for an enterprise without ETP first. Resolve `$action` and
 
 ```powershell
 $legacyDefinition = New-Action1AutomationConfiguration -Name 'Legacy test run' `
-    -Actions @($action) -Endpoints @($target) -RetryMinutes 10
+    -Actions @($action) -RetryMinutes 10
 ```
 
 Output without ETP is flat; omit the
@@ -264,15 +266,15 @@ Use the action and target from Example 1 in the configured ETP session.
 
 ```powershell
 $scheduleConfiguration = New-Action1AutomationConfiguration `
-    -Name 'Documentation disabled schedule' -Actions @($action) -Endpoints @($target) `
+    -Name 'Documentation disabled schedule' -Actions @($action) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
     -OrganizationId (Get-Action1DefaultOrgId)
 
 $response = New-Action1Automation `
-    -AutomationConfiguration $scheduleConfiguration -Force -ErrorAction Stop
+    -AutomationConfiguration $scheduleConfiguration -Force -ErrorAction Stop -Endpoints @($target)
 ```
 
-Returns a nested configuration with root-level endpoints and no signatures or default
+Returns configuration fields directly without endpoints, signatures, or a default
 start_time. The submission command signs the final ETP configuration. In a session
 without ETP, omit OrganizationId to build the equivalent flat schedule body. See
 **New-Action1Automation** for schedule discovery and cleanup of a test schedule.
@@ -287,10 +289,10 @@ $updateConfiguration = New-Action1AutomationConfiguration -ExistingAutomation $d
     -Name 'Documentation updated schedule' `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
 $response = Update-Action1Automation -AutomationInstanceId $scheduleId `
-    -AutomationConfiguration $updateConfiguration -Force -ErrorAction Stop
+    -AutomationConfiguration $updateConfiguration -Force -ErrorAction Stop -Endpoints @(Get-Action1AutomationEndpoints -Automation $details)
 ```
 
-Preserves configuration identity, actions, endpoints, and extensions while excluding
+Preserves configuration identity, actions, and extensions while excluding
 response metadata and stale signatures. The source remains unchanged at the top level.
 The submission command signs the changed configuration before PATCH.
 
@@ -306,11 +308,11 @@ $cloneConfiguration = New-Action1AutomationConfiguration -ExistingAutomation $so
     -OrganizationId (Get-Action1DefaultOrgId) `
     -ConfigurationId ([guid]::NewGuid().ToString())
 $response = New-Action1Automation `
-    -AutomationConfiguration $cloneConfiguration -Force -ErrorAction Stop
+    -AutomationConfiguration $cloneConfiguration -Force -ErrorAction Stop -Endpoints @(Get-Action1AutomationEndpoints -Automation $source)
 ```
 
 Reads a full source schedule and assigns a fresh configuration GUID before POST.
-Supply Actions or Endpoints explicitly if the response omits those required fields.
+Supply Actions to the builder if missing, and extract Endpoints separately for submission.
 
 ## PARAMETERS
 
@@ -354,34 +356,6 @@ Aliases:
 Required: False
 Position: Named
 Default value: A new GUID for Create; source ID for FromAutomation
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Endpoints
-
-The explicit target array. Required for Create and CreateSchedule; otherwise inherited. An empty array is accepted only when the resulting definition is a DISABLED schedule. Null is rejected.
-
-```yaml
-Type: Object[]
-Parameter Sets: Create, CreateSchedule
-Aliases:
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-```yaml
-Type: Object[]
-Parameter Sets: FromAutomation
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -544,11 +518,9 @@ You cannot pipe input to this command.
 
 ### System.Management.Automation.PSCustomObject
 
-Returns one Automation Configuration PSCustomObject containing the complete unsigned
-request body, including endpoints. API 3 output is flat. API 4 output contains a
-configuration property with type AutomationScheduleConfiguration and root-level
-endpoints. Nested objects may share source references.
-
+Returns one unsigned configuration PSCustomObject with configuration fields directly
+at the root. It excludes endpoints, signatures, and a configuration wrapper for
+both supported API versions. Nested objects may share source references.
 ## NOTES
 
 The body version and organization must match the submission URI. The builder does
@@ -576,7 +548,8 @@ parameters and required fields; structural validation does not prove server acce
 
 [New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
-[New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
+[New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
+[Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
 [New-Action1Automation](New-Action1Automation.md)
 [Update-Action1Automation](Update-Action1Automation.md)
 [Get-Action1Automation](Get-Action1Automation.md)

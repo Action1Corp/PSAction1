@@ -75,8 +75,8 @@ objects can affect the originals.
 
 Build actions before the enclosing Automation Configuration. The usual flow is
 **New-Action1AutomationActionFilter** -> this command ->
-**New-Action1AutomationEndpoints** -> **New-Action1AutomationConfiguration** ->
-the appropriate submission command.
+**New-Action1AutomationConfiguration** ->
+the appropriate submission command. Build target references separately with **New-Action1AutomationEndpoint** and pass them as Endpoints to submission.
 Targets and action filters serve different purposes: targets select endpoints;
 filters are parameters of an action.
 
@@ -108,11 +108,11 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationEndpoints -Id $endpoints[0].id -Type Endpoint
+$target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $runName `
-    -Actions @($action) -Endpoints @($target) -RetryMinutes 10 `
+    -Actions @($action) -RetryMinutes 10 `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 ```
@@ -156,7 +156,7 @@ the first action. Reconstruct all actions when the full source sequence is requi
 ```powershell
 $scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $scheduleName `
-    -Actions @($action) -Endpoints @($target) `
+    -Actions @($action) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
     -OrganizationId (Get-Action1DefaultOrgId)
 ```
@@ -231,7 +231,7 @@ $ringAction = New-Action1AutomationAction -Name 'Update Ring' `
     -RebootOptions @{ auto_reboot = 'no' }
 
 $ringConfiguration = New-Action1AutomationConfiguration -Name 'Maintenance ring' `
-    -Actions @($scriptAction, $ringAction) -Endpoints @($target) `
+    -Actions @($scriptAction, $ringAction) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 1500) `
     -OrganizationId (Get-Action1DefaultOrgId)
 ```
@@ -669,7 +669,7 @@ are examples of supported structure, not exhaustive API schemas.
 [New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
-[New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
+[New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
 [Start-Action1Automation](Start-Action1Automation.md)
 [New-Action1Automation](New-Action1Automation.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)

@@ -22,13 +22,6 @@ function New-Action1AutomationConfiguration {
         [object[]]$Actions,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
-        [Parameter(Mandatory = $true, ParameterSetName = 'CreateSchedule')]
-        [Parameter(ParameterSetName = 'FromAutomation')]
-        [AllowEmptyCollection()]
-        [ValidateNotNull()]
-        [object[]]$Endpoints,
-
-        [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
         [Parameter(ParameterSetName = 'FromAutomation')]
         [ValidateRange(1, [int]::MaxValue)]
         [int]$RetryMinutes,
@@ -70,8 +63,7 @@ function New-Action1AutomationConfiguration {
     $fromExisting = $PSCmdlet.ParameterSetName -eq 'FromAutomation'
     if ($fromExisting) {
         $existing = ConvertFrom-Action1AutomationConfiguration -InputObject $ExistingAutomation
-        $config = $existing.Configuration
-        $targets = $existing.Endpoints
+        $config = $existing
     }
     else {
         $operation = 'RunNow'
@@ -100,7 +92,6 @@ function New-Action1AutomationConfiguration {
         else {
             $config.PSObject.Properties.Remove('endpoints')
         }
-        $targets = @($Endpoints)
     }
 
     $propertyMap = [ordered]@{
@@ -135,12 +126,6 @@ function New-Action1AutomationConfiguration {
                 -NotePropertyValue $value -Force
         }
     }
-    if ($PSBoundParameters.ContainsKey('Endpoints')) {
-        $targets = @($Endpoints)
-    }
-    if ($null -eq $targets) {
-        throw 'The existing automation has no endpoints. Specify Endpoints explicitly.'
-    }
     if ($fromExisting -and ($null -eq $config.actions -or @($config.actions).Count -eq 0)) {
         throw 'The existing automation has no usable actions. Specify Actions explicitly.'
     }
@@ -155,7 +140,42 @@ function New-Action1AutomationConfiguration {
         }
     }
 
-    ConvertTo-Action1AutomationRequestBody -Configuration $config `
-        -Endpoints $targets -Operation $operation `
-        -PreserveIdentity:$fromExisting
+    $null = Test-Action1AutomationConfiguration -Configuration $config -Operation $operation
+    $config.retry_minutes = [string]$config.retry_minutes
+    if ($version -eq $Script:Action1_ApiVersionETP) {
+        $null = Test-Guid -Guid $config.id -Label 'ConfigurationId'
+        $null = Test-Guid -Guid $config.organization_id -Label 'OrganizationId'
+        if ($config.type -cne 'AutomationScheduleConfiguration') {
+            throw 'Configuration type must be AutomationScheduleConfiguration.'
+        }
+        if (-not $fromExisting) {
+            $config.actions = @(foreach ($action in $config.actions) {
+                $actionObject = [pscustomobject]$action
+                if ($actionObject.PSObject.Properties.Name -contains 'id') {
+                    $action
+                }
+                else {
+                    $actionProperties = [ordered]@{}
+                    foreach ($property in $actionObject.PSObject.Properties) {
+                        $actionProperties[$property.Name] = $property.Value
+                    }
+                    $actionProperties['id'] = (New-Guid).Guid
+                    [pscustomobject]$actionProperties
+                }
+            })
+        }
+        if ($config.PSObject.Properties.Name -contains 'start_time') {
+            $parsedStartTime = [datetime]::MinValue
+            $validTime = [datetime]::TryParseExact(
+                [string]$config.start_time, $Script:Action1_ApiTimestampTemplate,
+                [cultureinfo]::InvariantCulture, [Globalization.DateTimeStyles]::None,
+                [ref]$parsedStartTime
+            )
+            if (-not $validTime) {
+                throw 'StartTime must use yyyy-MM-dd_HH-mm-ss format.'
+            }
+        }
+    }
+    Write-Action1Debug "Built unsigned API $version $operation automation configuration."
+    $config
 }

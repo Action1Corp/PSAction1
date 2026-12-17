@@ -19,63 +19,54 @@ function ConvertTo-Action1AutomationRequestBody {
 
         [Parameter(Mandatory = $true)]
         [ValidateSet('RunNow', 'Schedule')]
-        [string]$Operation,
-
-        [switch]$PreserveIdentity
+        [string]$Operation
     )
 
     $apiVersion = Get-Action1ApiVersion
-
-    $null = Test-Action1AutomationConfiguration -Configuration $Configuration `
-        -Endpoints $Endpoints -Operation $Operation
+    if (
+        $Configuration -isnot [System.Collections.IDictionary] -and
+        $Configuration -isnot [PSCustomObject]
+    ) {
+        throw 'AutomationConfiguration must be a dictionary or PSCustomObject.'
+    }
     $config = [pscustomobject]$Configuration
-    $config.retry_minutes = [string]$config.retry_minutes
+    foreach ($propertyName in @('configuration', 'endpoints', 'signatures')) {
+        if ($config.PSObject.Properties.Name -contains $propertyName) {
+            throw 'Supply only configuration fields as AutomationConfiguration and pass Endpoints separately.'
+        }
+    }
+    if ($Endpoints.Count -eq 0) {
+        if ($Operation -ne 'Schedule' -or ([string]$config.settings).Trim() -cne 'DISABLED') {
+            throw 'Empty Endpoints are supported only for a DISABLED schedule.'
+        }
+    }
+    foreach ($endpoint in $Endpoints) {
+        if ($null -eq $endpoint) {
+            throw 'Endpoints cannot contain null entries.'
+        }
+        if (
+            $endpoint -isnot [System.Collections.IDictionary] -and
+            $endpoint -isnot [PSCustomObject]
+        ) {
+            throw 'Each endpoint reference must be a dictionary or PSCustomObject.'
+        }
+        $target = [pscustomobject]$endpoint
+        if ($target.id -isnot [string] -or $target.type -isnot [string]) {
+            throw 'Each endpoint reference must have id and type strings.'
+        }
+        $null = New-Action1AutomationEndpoint -Id $target.id -Type $target.type
+    }
 
-    $body = Get-Action1AutomationTemplate -Name $Operation
+    # Own the request's top level; signing must not modify the supplied configuration.
+    $configurationProperties = [ordered]@{}
+    foreach ($property in $config.PSObject.Properties) {
+        $configurationProperties[$property.Name] = $property.Value
+    }
+    $bodyProperties = $configurationProperties
     if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
-        $null = Test-Guid -Guid $config.id -Label 'ConfigurationId'
-        $null = Test-Guid -Guid $config.organization_id -Label 'OrganizationId'
-        if ($config.type -cne 'AutomationScheduleConfiguration') {
-            throw 'Configuration type must be AutomationScheduleConfiguration.'
-        }
-        if (-not $PreserveIdentity) {
-            $config.actions = @(foreach ($action in $config.actions) {
-                $actionObject = [pscustomobject]$action
-                if ($actionObject.PSObject.Properties.Name -contains 'id') {
-                    $action
-                }
-                else {
-                    # Add identity without changing the supplied action.
-                    $actionProperties = [ordered]@{}
-                    foreach ($property in $actionObject.PSObject.Properties) {
-                        $actionProperties[$property.Name] = $property.Value
-                    }
-                    $actionProperties['id'] = (New-Guid).Guid
-                    [pscustomobject]$actionProperties
-                }
-            })
-        }
-        if ($config.PSObject.Properties.Name -contains 'start_time') {
-            $startTime = [datetime]::MinValue
-            $validTime = [datetime]::TryParseExact(
-                [string]$config.start_time, $Script:Action1_ApiTimestampTemplate,
-                [cultureinfo]::InvariantCulture, [Globalization.DateTimeStyles]::None,
-                [ref]$startTime
-            )
-            if (-not $validTime) {
-                throw 'StartTime must use yyyy-MM-dd_HH-mm-ss format.'
-            }
-        }
-        # Signatures are attached only after all configuration changes are complete.
-        $body.configuration = $config
+        $bodyProperties = [ordered]@{ configuration = [pscustomobject]$configurationProperties }
     }
-    else {
-        foreach ($property in $config.PSObject.Properties) {
-            $body | Add-Member -NotePropertyName $property.Name `
-                -NotePropertyValue $property.Value -Force
-        }
-    }
-    $body.endpoints = @($Endpoints)
+    $bodyProperties['endpoints'] = @($Endpoints)
     Write-Action1Debug "Built unsigned API $apiVersion $Operation automation body."
-    return $body
+    [pscustomobject]$bodyProperties
 }

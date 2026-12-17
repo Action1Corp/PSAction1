@@ -5,14 +5,14 @@
 # Review and test before production deployment
 # (c) Action1 Corporation
 
-function New-Action1AutomationEndpoints {
+function New-Action1AutomationEndpoint {
     [CmdletBinding(PositionalBinding = $false)]
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
         [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
-        [string[]]$Id,
+        [string]$Id,
 
         [Parameter(Mandatory = $true)]
         [ValidateSet('Endpoint', 'EndpointGroup')]
@@ -24,15 +24,11 @@ function New-Action1AutomationEndpoints {
         $targetType = 'EndpointGroup'
     }
     if ($targetType -eq 'Endpoint') {
-        foreach ($endpointId in $Id) {
-            $null = Test-Guid -Guid $endpointId -Label 'Endpoint ID'
-        }
+        $null = Test-Guid -Guid $Id -Label 'Endpoint ID'
     }
 
-    foreach ($endpointId in $Id) {
-        [pscustomobject][ordered]@{
-            id   = $endpointId
-            type = $targetType
-        }
+    [pscustomobject][ordered]@{
+        id   = $Id
+        type = $targetType
     }
 }

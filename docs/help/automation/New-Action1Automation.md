@@ -14,7 +14,7 @@ Creates an automation schedule in the current Action1 organization.
 ## SYNTAX
 
 ```
-New-Action1Automation [-AutomationConfiguration] <Object> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-Action1Automation [-AutomationConfiguration] <Object> [-Endpoints] <Object[]> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -23,24 +23,27 @@ Creates an automation schedule by sending a POST request to
 `/automations/schedules/{orgId}` using the module default organization configured
 by **Set-Action1DefaultOrg**.
 
-Supply **AutomationConfiguration** as a PowerShell object containing the
-request definition expected by the configured API version. Without ETP, the
-definition is flat. The API version supporting ETP uses nested `configuration`
-and root-level `endpoints` and
-signatures. Build the unsigned object with **New-Action1AutomationConfiguration**.
-For ETP, the command signs `configuration` using the session credentials set
-by **Set-Action1Sign** and validates the attached signatures before submission.
-To use a JSON string or file, first convert it to an object with **ConvertFrom-Json**.
+Supply **AutomationConfiguration** as the configuration object returned by
+**New-Action1AutomationConfiguration**, and pass target references separately with
+**Endpoints**. Build references with **New-Action1AutomationEndpoint**, or extract
+them from a retrieved schedule with **Get-Action1AutomationEndpoints**. Configuration
+fields include actions and timing and exclude endpoints, signatures, and a wrapper.
 
-The configured region's base URI determines the API version. Unsupported API
-versions are rejected before signing or submission. Definitions without ETP are
-passed unchanged to the shared request helper, which serializes them as JSON.
-For ETP, signing updates the supplied object, generates a configuration GUID
-if missing, and replaces existing signatures. Submission requires a nonempty
-signature array with valid reference fields and signature fields (`alg`, `iat`,
-`kid`, and `value`). This checks signature structure, not cryptographic validity.
-Signing failures or invalid signatures prevent the request. Other API validation
-errors are reported by the request helper.
+The configured region's base URI determines the request format. Without ETP,
+configuration fields and endpoints are combined at the root. For ETP, the command
+builds a body with root-level configuration and endpoints, signs only configuration
+using the session credentials set by **Set-Action1Sign**, and attaches root-level
+signatures before submission. The shared request helper serializes the final body
+as JSON. Unsupported API versions fail before signing or submission.
+
+The supplied configuration and endpoint references are not modified. A missing
+ETP configuration GUID is generated in the request, which receives one fresh
+signature. Nested configuration values remain shared with the supplied object.
+Signature validation checks reference and signature fields (alg, iat, kid, value),
+not cryptographic validity. Signing failures or invalid signatures prevent the
+request. Empty endpoint arrays are accepted only for DISABLED schedules. Null or
+malformed endpoint references are rejected before signing. Other service errors
+are reported by the request helper.
 
 The command prompts for confirmation before creating an automation schedule.
 Use **-WhatIf** to preview the operation without signing or sending the POST
@@ -77,7 +80,7 @@ in these examples remain `DISABLED`.
 ```powershell
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationEndpoints -Id $endpoints[0].id -Type Endpoint
+$target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
 
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
@@ -87,15 +90,15 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 
 $scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $scheduleName `
-    -Actions @($action) -Endpoints @($target) `
+    -Actions @($action) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
     -OrganizationId (Get-Action1DefaultOrgId)
 
 $beforeIds = @(Get-Action1Automations -ErrorAction Stop |
     Select-Object -ExpandProperty id)
-$configurationId = [string]$definition.configuration.id
+$configurationId = [string]$definition.id
 $createResponse = New-Action1Automation `
-    -AutomationConfiguration $definition -Force -ErrorAction Stop
+    -AutomationConfiguration $definition -Force -ErrorAction Stop -Endpoints @($target)
 
 $created = $null
 for ($attempt = 1; $attempt -le 6; $attempt++) {
@@ -118,12 +121,12 @@ if ($null -eq $details -or $details.id -ne $scheduleId -or
 
 # Rebuild with CreateSchedule parameters; retain the stored configuration identity.
 $updateDefinition = New-Action1AutomationConfiguration `
-    -Name "$scheduleName Updated" -Actions @($action) -Endpoints @($target) `
+    -Name "$scheduleName Updated" -Actions @($action) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11) `
     -OrganizationId (Get-Action1DefaultOrgId) -ConfigurationId $configurationId
 
 $updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
-    -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop
+    -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop -Endpoints @($target)
 
 $verified = $false
 for ($attempt = 1; $attempt -le 6; $attempt++) {
@@ -203,9 +206,9 @@ $definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
 
 $beforeIds = @(Get-Action1Automations -ErrorAction Stop |
     Select-Object -ExpandProperty id)
-$configurationId = [string]$definition.configuration.id
+$configurationId = [string]$definition.id
 $createResponse = New-Action1Automation `
-    -AutomationConfiguration $definition -Force -ErrorAction Stop
+    -AutomationConfiguration $definition -Force -ErrorAction Stop -Endpoints @(Get-Action1AutomationEndpoints -Automation $source)
 
 $created = $null
 for ($attempt = 1; $attempt -le 6; $attempt++) {
@@ -232,7 +235,7 @@ $updateDefinition = New-Action1AutomationConfiguration -ExistingAutomation $deta
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
 
 $updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
-    -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop
+    -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop -Endpoints @(Get-Action1AutomationEndpoints -Automation $details)
 
 $verified = $false
 for ($attempt = 1; $attempt -le 6; $attempt++) {
@@ -288,7 +291,7 @@ catch {
 }
 ```
 
-The source must include usable actions and targets; otherwise provide explicit
+The source must include usable actions; select or extract targets separately. Provide explicit
 replacements as shown by **New-Action1AutomationConfiguration**. Creating the
 clone uses a new configuration GUID. Updating the clone preserves that GUID through
 ExistingAutomation. Every mutation after create uses the discovered clone ID; the
@@ -298,7 +301,8 @@ the new schedule stays disabled.
 ### Example 3: Preview creation of an already built schedule definition
 
 ```powershell
-New-Action1Automation -AutomationConfiguration $definition -Force -WhatIf
+# $target is prepared in Example 1.
+New-Action1Automation -AutomationConfiguration $definition -Endpoints @($target) -Force -WhatIf
 ```
 
 Use a definition built by Example 1 or 2 before submission. WhatIf skips signing
@@ -308,16 +312,12 @@ and the POST request. Earlier getters used to construct that definition still ru
 
 ### -AutomationConfiguration
 
-Specifies the automation schedule definition to create as a PowerShell object,
-such as a hashtable or an object returned by **ConvertFrom-Json**. The value must
-not be null or empty.
-
-The object supplies the Action1 request body and is signed in place for ETP.
-Use the definition schema expected by the configured API version. Without ETP,
-the actions and schedule settings stay at the root; with ETP, they are inside
-`configuration`. The body version and organization must match the request URI.
-Configure session signing credentials with **Set-Action1Sign** for ETP.
-
+Specifies configuration fields directly as a dictionary or PSCustomObject, normally
+returned by **New-Action1AutomationConfiguration**. Excludes endpoints, signatures,
+and the configuration wrapper used in ETP request bodies. The configuration version
+and organization must match the request URI. Configure signing credentials with
+**Set-Action1Sign** for ETP. Signing changes the newly assembled request and leaves
+the supplied configuration unchanged.
 ```yaml
 Type: Object
 Parameter Sets: (All)
@@ -346,6 +346,26 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Endpoints
+
+The complete array of endpoint and endpoint-group references, built with
+**New-Action1AutomationEndpoint** or extracted with
+**Get-Action1AutomationEndpoints**. Pass the collection separately from
+AutomationConfiguration. An empty array is accepted only for a DISABLED schedule;
+null collections, null entries, and malformed references are rejected. For an
+update, this is the complete replacement target collection.
+
+```yaml
+Type: Object[]
+Parameter Sets: (All)
+Aliases:
+
+Required: True
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 ### -Force
 
 Suppresses confirmation prompts. This parameter does not override **-WhatIf**.
@@ -410,7 +430,8 @@ The command reports an error if the request helper returns a null response.
 [Set-Action1Sign](../configuration/Set-Action1Sign.md)
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
-[New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
+[New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
+[Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
 [Get-Action1Automation](Get-Action1Automation.md)
 [Update-Action1Automation](Update-Action1Automation.md)
 [Remove-Action1Automation](Remove-Action1Automation.md)

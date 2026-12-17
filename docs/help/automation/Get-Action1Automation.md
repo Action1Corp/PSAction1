@@ -88,5 +88,7 @@ The command uses **Invoke-Action1ApiRequest** to send a single GET request.
 
 ## RELATED LINKS
 
+[Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
+
 [Get-Action1Automations](Get-Action1Automations.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)

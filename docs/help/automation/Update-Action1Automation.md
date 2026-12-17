@@ -14,7 +14,7 @@ Updates an automation schedule in the current Action1 organization.
 ## SYNTAX
 
 ```
-Update-Action1Automation [-AutomationInstanceId] <String> [[-AutomationConfiguration] <Object>] [-Force]
+Update-Action1Automation [-AutomationInstanceId] <String> [[-AutomationConfiguration] <Object>] [-Endpoints] <Object[]> [-Force]
  [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -26,31 +26,35 @@ organization configured by **Set-Action1DefaultOrg**. The
 **AutomationInstanceId** parameter supplies the `{automationId}` path segment
 and identifies the schedule to update.
 
-Supply **AutomationConfiguration** as a PowerShell object containing the
-request definition expected by the configured API version. Without ETP, the
-definition is flat. The API version supporting ETP uses nested `configuration`
-and root-level `endpoints` and
-signatures. **New-Action1AutomationConfiguration -ExistingAutomation** can
-copy a complete schedule and apply explicit overrides to build the unsigned
-update body. For ETP, the command signs `configuration` using the session
-credentials set by **Set-Action1Sign** and validates the attached signatures
-before submission. To use a JSON string or file, first convert it to an object
-with **ConvertFrom-Json**.
+Supply **AutomationConfiguration** as the configuration object returned by
+**New-Action1AutomationConfiguration**, and pass target references separately with
+**Endpoints**. Build references with **New-Action1AutomationEndpoint**, or extract
+them from a retrieved schedule with **Get-Action1AutomationEndpoints**. Configuration
+fields include actions and timing and exclude endpoints, signatures, and a wrapper.
 
-The configured region's base URI determines the API version. Unsupported API
-versions are rejected before signing or submission. Definitions without ETP are
-passed unchanged to the shared request helper, which serializes them as JSON.
-For ETP, signing updates the supplied object, generates a configuration GUID
-if missing, and replaces existing signatures. Submission requires a nonempty
-signature array with valid reference fields and signature fields (`alg`, `iat`,
-`kid`, and `value`). This checks signature structure, not cryptographic validity.
-Signing failures or invalid signatures prevent the request. The command does
-not merge existing schedule values into the definition. Other API validation
-errors are reported by the request helper.
+The configured region's base URI determines the request format. Without ETP,
+configuration fields and endpoints are combined at the root. For ETP, the command
+builds a body with root-level configuration and endpoints, signs only configuration
+using the session credentials set by **Set-Action1Sign**, and attaches root-level
+signatures before submission. The shared request helper serializes the final body
+as JSON. Unsupported API versions fail before signing or submission.
+
+The supplied configuration and endpoint references are not modified. A missing
+ETP configuration GUID is generated in the request, which receives one fresh
+signature. Nested configuration values remain shared with the supplied object.
+Signature validation checks reference and signature fields (alg, iat, kid, value),
+not cryptographic validity. Signing failures or invalid signatures prevent the
+request. Empty endpoint arrays are accepted only for DISABLED schedules. Null or
+malformed endpoint references are rejected before signing. Other service errors
+are reported by the request helper.
 
 Use **-WhatIf** to preview the operation without signing or sending the PATCH
 request. Use **-Confirm** to request confirmation or **-Force** to suppress
 confirmation prompts while still honoring **-WhatIf**.
+
+The command sends the supplied configuration and complete target collection.
+It does not fetch or merge existing schedule fields. Rebuild configuration with
+ExistingAutomation and extract its endpoints explicitly when reusing stored values.
 
 Two construction paths produce an update body: retrieve the full schedule and
 apply explicit overrides through ExistingAutomation, or build the full replacement
@@ -91,7 +95,7 @@ $updateDefinition = New-Action1AutomationConfiguration -ExistingAutomation $deta
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
 
 $updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
-    -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop
+    -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop -Endpoints @(Get-Action1AutomationEndpoints -Automation $details)
 
 $verified = $false
 for ($attempt = 1; $attempt -le 6; $attempt++) {
@@ -116,7 +120,7 @@ if (-not $verified) { throw 'Updated schedule fields did not read back before th
 ```
 
 Reads the full object, rebuilds the unsigned definition with scalar overrides,
-and submits PATCH. Actions, targets, and configuration identity are inherited.
+and submits PATCH. Actions and configuration identity are inherited; targets are extracted separately.
 The schedule stays disabled. Bounded list and detail reads verify the update.
 The complete **New-Action1Automation** examples create a disposable schedule
 first and remove it afterward.
@@ -126,7 +130,7 @@ first and remove it afterward.
 ```powershell
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationEndpoints -Id $endpoints[0].id -Type Endpoint
+$target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
 
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
@@ -143,12 +147,12 @@ $configurationId = [string]$details.configuration.id
 
 # Rebuild with CreateSchedule parameters; retain the stored configuration identity.
 $updateDefinition = New-Action1AutomationConfiguration `
-    -Name "$scheduleName Updated" -Actions @($action) -Endpoints @($target) `
+    -Name "$scheduleName Updated" -Actions @($action) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11) `
     -OrganizationId (Get-Action1DefaultOrgId) -ConfigurationId $configurationId
 
 $updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
-    -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop
+    -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop -Endpoints @($target)
 
 $verified = $false
 for ($attempt = 1; $attempt -le 6; $attempt++) {
@@ -188,7 +192,7 @@ $updateDefinition = New-Action1AutomationConfiguration -ExistingAutomation $save
     -ConfigurationId $current.configuration.id -OrganizationId (Get-Action1DefaultOrgId) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 Update-Action1Automation -AutomationInstanceId $scheduleId `
-    -AutomationConfiguration $updateDefinition -Force -WhatIf
+    -AutomationConfiguration $updateDefinition -Force -WhatIf -Endpoints @(Get-Action1AutomationEndpoints -Automation $current)
 ```
 
 Uses the stored resource identity and the saved definition content. WhatIf skips
@@ -198,19 +202,12 @@ signing and PATCH but does not skip the preceding file read, GET, or builder cal
 
 ### -AutomationConfiguration
 
-Specifies the automation schedule definition as a PowerShell object, such as a
-hashtable or an object returned by **ConvertFrom-Json**. The supplied value must
-not be null or empty. Although optional at parameter binding, a definition must
-be supplied to send an update request. If omitted, the command reports an error
-without sending a request; **-WhatIf** can preview the operation without one.
-
-The object supplies the PATCH body and is signed in place for ETP.
-Use the definition schema expected by the configured API version. Without ETP,
-actions and settings stay at the root; with ETP, they are inside `configuration`.
-The body version and organization must match the request URI. Configure session
-signing credentials with **Set-Action1Sign** for ETP; the command replaces
-prior signatures automatically.
-
+Specifies configuration fields directly as a dictionary or PSCustomObject, normally
+returned by **New-Action1AutomationConfiguration**. Excludes endpoints, signatures,
+and the configuration wrapper used in ETP request bodies. The configuration version
+and organization must match the request URI. Configure signing credentials with
+**Set-Action1Sign** for ETP. Signing changes the newly assembled request and leaves
+the supplied configuration unchanged.
 ```yaml
 Type: Object
 Parameter Sets: (All)
@@ -257,6 +254,26 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Endpoints
+
+The complete array of endpoint and endpoint-group references, built with
+**New-Action1AutomationEndpoint** or extracted with
+**Get-Action1AutomationEndpoints**. Pass the collection separately from
+AutomationConfiguration. An empty array is accepted only for a DISABLED schedule;
+null collections, null entries, and malformed references are rejected. For an
+update, this is the complete replacement target collection.
+
+```yaml
+Type: Object[]
+Parameter Sets: (All)
+Aliases:
+
+Required: True
+Position: 2
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 ### -Force
 
 Suppresses confirmation prompts. This parameter does not override **-WhatIf**.
@@ -323,7 +340,8 @@ The command reports an error if the request helper returns a null response.
 [Get-Action1Automation](Get-Action1Automation.md)
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
-[New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
+[New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
+[Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
 [Remove-Action1Automation](Remove-Action1Automation.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)

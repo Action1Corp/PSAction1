@@ -5,42 +5,39 @@ online version:
 schema: 2.0.0
 ---
 
-# New-Action1AutomationEndpoints
+# New-Action1AutomationEndpoint
 
 ## SYNOPSIS
 
-Builds a collection of automation endpoint or endpoint-group references locally.
+Builds one automation endpoint or endpoint-group reference locally.
 
 ## SYNTAX
 
 ```
-New-Action1AutomationEndpoints -Id <String[]> -Type <String> [<CommonParameters>]
+New-Action1AutomationEndpoint -Id <String> -Type <String> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Creates one object with `id` and `type` for each supplied ID, for use in an
-automation's `endpoints` array. The same Type applies to every ID in one call.
-No API request is made. Individual endpoint IDs must be GUIDs. Endpoint-group IDs
+Creates one object with `id` and `type` for one supplied ID, for use in an
+automation's `endpoints` array. No API request is made. Endpoint IDs must be GUIDs. Endpoint-group IDs
 can be nonempty strings, including the explicit all-endpoints group ID `ALL`.
-The returned type is normalized to `Endpoint` or `EndpointGroup`. All IDs are
-validated before any references are emitted. Null, empty, and whitespace IDs and
-empty ID collections are rejected.
+The returned type is normalized to `Endpoint` or `EndpointGroup`. Null, empty,
+whitespace, and multiple IDs are rejected.
 
-References are emitted individually to the pipeline. Capture the result with
-`@(...)` to obtain an array even when supplying one ID. To combine endpoint and
-endpoint-group references, collect the output of separate calls with each Type.
+Returns exactly one reference. Collect separate calls with `@(...)` to build an
+array of endpoint and endpoint-group references. For multiple IDs returned by
+a getter, call this command once per ID in a foreach loop.
 
 For a new definition, obtain an actual ID from **Get-Action1Endpoints** or
 **Get-Action1EndpointGroups**, build the references, and pass the collection as
-Endpoints to **New-Action1AutomationConfiguration**. The builder does not look up
-or create endpoints or groups.
+Endpoints to **Start-Action1Automation**, **New-Action1Automation**, or
+**Update-Action1Automation**. The builder does not look up or create endpoints or groups.
 
-There is no existing-object parameter. A stored target can be reconstructed by
-passing its id and type explicitly, or inherited through the enclosing builder's
-ExistingAutomation parameter. Explicit Endpoints replaces the
-whole target collection. Submission creates an instance or schedule, not a new
-endpoint or endpoint group.
+Use **Get-Action1AutomationEndpoints** to extract stored references from a schedule
+returned by Get-Action1Automation. Pass targets separately from the configuration
+to the submission command. An update replaces the whole target collection.
+Submission creates an instance or schedule, not endpoints or endpoint groups.
 
 Unless stated otherwise, the examples use the API version supporting ETP and
 the configured default test organization. Configure credentials first, then
@@ -58,7 +55,9 @@ submission command for the complete create/read/cleanup flow.
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop |
     Select-Object -First 2)
 if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$automationEndpoints = @(New-Action1AutomationEndpoints -Id $endpoints.id -Type Endpoint)
+$automationEndpoints = @(foreach ($endpoint in $endpoints) {
+    New-Action1AutomationEndpoint -Id $endpoint.id -Type Endpoint
+})
 
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
@@ -71,13 +70,15 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $runName `
-    -Actions @($action) -Endpoints $automationEndpoints -RetryMinutes 10 `
+    -Actions @($action) -RetryMinutes 10 `
     -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
+Start-Action1Automation -AutomationConfiguration $definition `
+    -Endpoints $automationEndpoints -WhatIf
 ```
 
 Resolves up to two connected endpoints before building their references.
-The collection belongs in the definition Endpoints array, separately from actions
+Pass the collection to the submission command through Endpoints, separately from actions
 and action filters. Starting the definition executes its actions on those endpoints.
 
 ### Example 2: Select endpoint groups returned by the service
@@ -85,10 +86,12 @@ and action filters. Starting the definition executes its actions on those endpoi
 ```powershell
 $groups = @(Get-Action1EndpointGroups -ErrorAction Stop | Select-Object -First 2)
 if ($groups.Count -eq 0) { throw 'No endpoint group was returned.' }
-$groupTargets = @(New-Action1AutomationEndpoints -Id $groups.id -Type EndpointGroup)
+$groupTargets = @(foreach ($group in $groups) {
+    New-Action1AutomationEndpoint -Id $group.id -Type EndpointGroup
+})
 $scheduleName = 'Documentation group schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $scheduleName `
-    -Actions @($action) -Endpoints $groupTargets `
+    -Actions @($action) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
     -OrganizationId (Get-Action1DefaultOrgId)
 ```
@@ -97,38 +100,49 @@ Uses `$action` from Example 1 and selects up to two groups. IDs come from the ge
 than made-up names or automatic ALL selection. The disabled definition can be
 submitted through **New-Action1Automation**.
 
-### Example 3: Reconstruct stored endpoint references from an existing schedule
+### Example 3: Combine endpoint groups and an endpoint
+
+```powershell
+# Use the groups and connected endpoints selected in Examples 1 and 2.
+$mixedTargets = @(
+    foreach ($group in $groups) {
+        New-Action1AutomationEndpoint -Id $group.id -Type EndpointGroup
+    }
+    New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
+)
+ConvertTo-Json -InputObject $mixedTargets -Depth 5
+```
+
+Each call sets its own Type. The resulting array can contain both target types
+and can be passed directly as Endpoints to a submission command.
+
+### Example 4: Reconstruct stored endpoint references from an existing schedule
 
 ```powershell
 $schedules = @(Get-Action1Automations -ErrorAction Stop)
 if ($schedules.Count -eq 0) { throw 'No source schedule was returned.' }
 $source = Get-Action1Automation `
     -AutomationId $schedules[0].id -ErrorAction Stop
-$sourceTargets = @($source.endpoints | Where-Object { $null -ne $_ })
-if ($sourceTargets.Count -eq 0) { throw 'The source schedule has no targets.' }
-$automationEndpoints = @(foreach ($sourceTarget in $sourceTargets) {
-    New-Action1AutomationEndpoints -Id $sourceTarget.id -Type $sourceTarget.type
-})
+$automationEndpoints = @(Get-Action1AutomationEndpoints -Automation $source)
 $definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
-    -Endpoints $automationEndpoints `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
+Update-Action1Automation -AutomationInstanceId $source.id `
+    -AutomationConfiguration $definition -Endpoints $automationEndpoints -WhatIf
 ```
 
-There is no ExistingTarget parameter. Existing IDs and types are passed
-explicitly. This rebuilds the entire collection, including mixed endpoints and groups.
-The builder checks the reference shape; use the endpoint or endpoint-group getter
-again when current target existence must be verified.
+Extracts the entire stored collection, including mixed endpoints and groups, and
+previews a schedule update. Use the endpoint or endpoint-group getter when current
+target existence must be verified. Empty targets can be reused for a disabled schedule.
 
 ## PARAMETERS
 
 ### -Id
 
-One or more endpoint GUIDs or endpoint-group IDs. Every ID uses the same Type.
-Null, empty, and whitespace entries and empty collections are rejected. A single
-ID remains supported.
+One endpoint GUID or endpoint-group ID. Null, empty, whitespace, and multiple
+IDs are rejected. Use a separate call for each target reference.
 
 ```yaml
-Type: String[]
+Type: String
 Parameter Sets: (All)
 Aliases:
 
@@ -141,7 +155,7 @@ Accept wildcard characters: False
 
 ### -Type
 
-The type used for every ID in this call. Accepted values: Endpoint, EndpointGroup.
+The type used for the supplied ID. Accepted values: Endpoint, EndpointGroup.
 
 ```yaml
 Type: String
@@ -169,9 +183,8 @@ You cannot pipe input to this command.
 
 ### System.Management.Automation.PSCustomObject
 
-Returns one PSCustomObject containing `id` and `type` per supplied ID. Objects are
-emitted individually to the pipeline. Use `@(New-Action1AutomationEndpoints ...)`
-when a stable array is needed for either one or multiple IDs.
+Returns exactly one PSCustomObject containing `id` and `type`. Collect calls in
+`@(...)` when the submission command needs an array of target references.
 
 ## NOTES
 
@@ -180,6 +193,7 @@ It does not require credentials, a region, or a default organization.
 
 ## RELATED LINKS
 
+[Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
 [New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
 [New-Action1AutomationAction](New-Action1AutomationAction.md)

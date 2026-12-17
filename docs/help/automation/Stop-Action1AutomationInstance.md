@@ -78,7 +78,7 @@ $beforeIds = @(
         Select-Object -ExpandProperty id -Unique
 )
 $startResponse = Start-Action1Automation -AutomationConfiguration $definition `
-    -Force -ErrorAction Stop
+    -Endpoints @($target) -Force -ErrorAction Stop
 
 $created = $null
 for ($attempt = 1; $attempt -le 6; $attempt++) {

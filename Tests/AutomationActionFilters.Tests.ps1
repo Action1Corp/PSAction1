@@ -188,7 +188,6 @@ InModuleScope PSAction1 {
             }
             $arguments = @{
                 Name = 'Offline review'; Actions = @($action)
-                Endpoints = @(@{ id = 'ALL'; type = 'EndpointGroup' })
             }
             if ($Version -eq '4.0') {
                 $arguments.OrganizationId = '11111111-1111-1111-1111-111111111111'
@@ -237,7 +236,6 @@ InModuleScope PSAction1 {
                 -Parameters @{ scope = 'MatchingFilters'; filters = $filters }
             $arguments = @{
                 Name = 'Ordered filters'; Actions = @($action); RetryMinutes = 60
-                Endpoints = @(@{ id = 'ALL'; type = 'EndpointGroup' })
             }
             if ($Version -eq '4.0') {
                 $arguments.OrganizationId = '11111111-1111-1111-1111-111111111111'
@@ -247,7 +245,6 @@ InModuleScope PSAction1 {
             foreach ($result in @($body, $rebuilt)) {
                 $roundTrip = $result | ConvertTo-Json -Depth 30 | ConvertFrom-Json
                 $config = $roundTrip
-                if ($Version -eq '4.0') { $config = $roundTrip.configuration }
                 ($config.actions[0].params.filters | ConvertTo-Json -Depth 10 -Compress) |
                     Should BeExactly $filtersJson
                 foreach ($filter in $config.actions[0].params.filters) {

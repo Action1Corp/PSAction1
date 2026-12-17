@@ -13,11 +13,6 @@ function Test-Action1AutomationConfiguration {
         [object]$Configuration,
 
         [Parameter(Mandatory = $true)]
-        [AllowEmptyCollection()]
-        [ValidateNotNull()]
-        [object[]]$Endpoints,
-
-        [Parameter(Mandatory = $true)]
         [ValidateSet('RunNow', 'Schedule')]
         [string]$Operation
     )
@@ -63,26 +58,5 @@ function Test-Action1AutomationConfiguration {
         }
     }
 
-    if ($Endpoints.Count -eq 0) {
-        if ($Operation -ne 'Schedule' -or $config.settings.Trim() -cne 'DISABLED') {
-            throw 'Empty Endpoints are supported only for a DISABLED schedule.'
-        }
-    }
-    foreach ($endpoint in $Endpoints) {
-        if ($null -eq $endpoint) {
-            throw 'Endpoints cannot contain null entries.'
-        }
-        if (
-            $endpoint -isnot [System.Collections.IDictionary] -and
-            $endpoint -isnot [PSCustomObject]
-        ) {
-            throw 'Each endpoint reference must be a dictionary or PSCustomObject.'
-        }
-        $target = [pscustomobject]$endpoint
-        if ($target.id -isnot [string] -or $target.type -isnot [string]) {
-            throw 'Each endpoint reference must have id and type strings.'
-        }
-        $null = New-Action1AutomationEndpoints -Id $target.id -Type $target.type
-    }
     return $true
 }

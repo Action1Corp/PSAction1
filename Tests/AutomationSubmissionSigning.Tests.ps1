@@ -75,11 +75,18 @@ InModuleScope PSAction1 {
                 $submissionParams = @{
                     Force = $true
                     AutomationConfiguration = $definition
+                    Endpoints = $script:submissionBody.endpoints
+                }
+                if ($definition.PSObject.Properties.Name -contains 'configuration') {
+                    $submissionParams.AutomationConfiguration = $definition.configuration
                 }
                 if ($commandName -eq 'Update-Action1Automation') {
                     $submissionParams.AutomationInstanceId = 'synthetic_schedule'
                 }
-                & $commandName @submissionParams @options
+                foreach ($key in $options.Keys) {
+                    $submissionParams[$key] = $options[$key]
+                }
+                & $commandName @submissionParams
             }
             Mock Initialize-Action1DefaultOrg { $true }
             # Pester 3 keeps mock implementations between cases; reset every override.
@@ -112,6 +119,160 @@ InModuleScope PSAction1 {
         AfterEach {
             $script:Action1_BaseURI = $savedSubmissionBaseUri
             $script:Action1_Default_Org_Id = $savedSubmissionOrgId
+        }
+
+        It '<CommandName> requires separate endpoints with the requested array type' `
+            -TestCases $submissionCases {
+            param($CommandName)
+
+            $command = Get-Command $CommandName
+            $command.Parameters['AutomationConfiguration'].ParameterType | Should Be ([object])
+            $command.Parameters['Endpoints'].ParameterType | Should Be ([object[]])
+            $command.Parameters['Endpoints'].ParameterSets.Values.IsMandatory | Should Be $true
+            (Get-Command New-Action1AutomationConfiguration).Parameters.ContainsKey('Endpoints') |
+                Should Be $false
+        }
+
+        It '<CommandName> preserves inputs and signs configuration independently of endpoints' `
+            -TestCases $submissionCases {
+            param($CommandName)
+
+            $before = ConvertTo-Json $submissionBody -Depth 10 -Compress
+            $script:configurationSentToSigner = $null
+            Mock New-Action1Signature {
+                $script:configurationSentToSigner = $ObjectConfig
+                [pscustomobject]@{
+                    alg = 'EdDSA'; iat = 1795614034
+                    kid = 'synthetic-key'; value = 'synthetic-signature'
+                }
+            }
+            $null = & $submitAutomation $CommandName $submissionBody.configuration
+            ConvertTo-Json $submissionBody -Depth 10 -Compress | Should Be $before
+            $capturedSubmission.Body.configuration.name | Should Be 'Synthetic automation'
+            (Test-Guid $capturedSubmission.Body.configuration.id) | Should Be $true
+            $configurationSentToSigner.endpoints | Should BeNullOrEmpty
+            $configurationSentToSigner.signatures | Should BeNullOrEmpty
+            $capturedSubmission.Body.endpoints[0].id | Should Be 'ALL'
+            [object]::ReferenceEquals(
+                $capturedSubmission.Body.configuration, $submissionBody.configuration
+            ) | Should Be $false
+        }
+
+        It '<CommandName> keeps endpoint arrays in serialized default and ETP bodies' `
+            -TestCases $submissionCases {
+            param($CommandName)
+
+            foreach ($version in @('3.0', '4.0')) {
+                $script:Action1_BaseURI = "https://example.invalid/api/$version"
+                foreach ($targets in @(
+                    ,@(@{ id = 'ALL'; type = 'EndpointGroup' })
+                    ,@(@{ id = 'ALL'; type = 'EndpointGroup' }, @{
+                        id = '11111111-1111-1111-1111-111111111111'; type = 'Endpoint'
+                    })
+                )) {
+                    $null = & $submitAutomation $CommandName $submissionBody.configuration @{
+                        Endpoints = $targets
+                    }
+                    $body = $capturedSubmission.Body | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+                    ($body.endpoints -is [array]) | Should Be $true
+                    $body.endpoints.Count | Should Be $targets.Count
+                    if ($version -eq '4.0') {
+                        $body.configuration.endpoints | Should BeNullOrEmpty
+                        $body.signatures.Count | Should Be 1
+                    }
+                    else {
+                        $body.configuration | Should BeNullOrEmpty
+                        $body.name | Should Be 'Synthetic automation'
+                        $body.signatures | Should BeNullOrEmpty
+                    }
+                }
+            }
+        }
+
+        It '<CommandName> accepts empty targets only for disabled schedule submission' `
+            -TestCases $submissionCases {
+            param($CommandName)
+
+            foreach ($version in @('3.0', '4.0')) {
+                $script:Action1_BaseURI = "https://example.invalid/api/$version"
+                $configuration = @{
+                    name = 'Disabled'; settings = 'DISABLED'
+                    type = 'AutomationScheduleConfiguration'
+                    organization_id = $script:Action1_Default_Org_Id
+                }
+                if ($CommandName -eq 'Start-Action1Automation') {
+                    { & $submitAutomation $CommandName $configuration @{ Endpoints = @() } } |
+                        Should Throw 'Empty Endpoints'
+                    continue
+                }
+                $null = & $submitAutomation $CommandName $configuration @{ Endpoints = @() }
+                $body = $capturedSubmission.Body | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+                ($body.endpoints -is [array]) | Should Be $true
+                $body.endpoints.Count | Should Be 0
+                $configuration.settings = 'ENABLED'
+                { & $submitAutomation $CommandName $configuration @{ Endpoints = @() } } |
+                    Should Throw 'Empty Endpoints'
+                $configuration.Remove('settings')
+                { & $submitAutomation $CommandName $configuration @{ Endpoints = @() } } |
+                    Should Throw 'Empty Endpoints'
+            }
+        }
+
+        It '<CommandName> rejects old combined bodies and malformed targets before signing' `
+            -TestCases $submissionCases {
+            param($CommandName)
+
+            foreach ($version in @('3.0', '4.0')) {
+                $script:Action1_BaseURI = "https://example.invalid/api/$version"
+                foreach ($body in @(
+                    @{ configuration = $submissionBody.configuration },
+                    @{ name = 'Old'; endpoints = @() }, @{ name = 'Old'; signatures = @() },
+                    'JSON text', 42, @($submissionBody.configuration)
+                )) {
+                    $parameters = @{
+                        AutomationConfiguration = $body
+                        Endpoints = $submissionBody.endpoints
+                        Force = $true
+                    }
+                    if ($CommandName -eq 'Update-Action1Automation') {
+                        $parameters.AutomationInstanceId = 'synthetic_schedule'
+                    }
+                    { & $CommandName @parameters } | Should Throw
+                }
+                foreach ($target in @(
+                    $null, 'ALL', @{ id = 'ALL' }, @{ id = 42; type = 'EndpointGroup' },
+                    @{ id = ' '; type = 'EndpointGroup' }, @{ id = 'ALL'; type = 'Endpoint' },
+                    @{ id = 'ALL'; type = 'Unknown' }
+                )) {
+                    { & $submitAutomation $CommandName $submissionBody.configuration @{
+                            Endpoints = @($target)
+                        }
+                    } | Should Throw
+                }
+                { & $submitAutomation $CommandName $submissionBody.configuration @{
+                        Endpoints = $null
+                    }
+                } | Should Throw
+            }
+            Assert-MockCalled New-Action1Signature -Times 0 -Exactly -Scope It
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
+        }
+
+        It '<CommandName> honors WhatIf without Force and leaves inputs unchanged on signing failure' `
+            -TestCases $submissionCases {
+            param($CommandName)
+
+            $before = ConvertTo-Json $submissionBody -Depth 10 -Compress
+            $null = & $submitAutomation $CommandName $submissionBody.configuration @{
+                WhatIf = $true; Force = $false
+            }
+            Assert-MockCalled New-Action1Signature -Times 0 -Exactly -Scope It
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
+            Mock New-Action1Signature { throw 'Synthetic signing failure.' }
+            { & $submitAutomation $CommandName $submissionBody.configuration } |
+                Should Throw 'Synthetic signing failure.'
+            ConvertTo-Json $submissionBody -Depth 10 -Compress | Should Be $before
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
         It '<CommandName> rejects the removed parameter alias before submission' -TestCases @(
@@ -160,7 +321,7 @@ InModuleScope PSAction1 {
                 $version = if ($IsETP) { '4.9' } else { '3.7' }
                 $script:Action1_BaseURI = "https://example.invalid/api/$version"
                 $null = & $submitAutomation $CommandName $submissionBody
-                [object]::ReferenceEquals($capturedSubmission.Body, $submissionBody) |
+                ($capturedSubmission.Body.endpoints[0].id -eq $submissionBody.endpoints[0].id) |
                     Should Be $true
                 $signCount = if ($IsETP) { 1 } else { 0 }
                 Assert-MockCalled New-Action1Signature -Times $signCount -Exactly -Scope It
@@ -196,15 +357,15 @@ InModuleScope PSAction1 {
             Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It
         }
 
-        It '<CommandName> passes API 3 definitions unchanged without signing or signature checks' `
+        It '<CommandName> combines API 3 configuration with targets without signing or signature checks' `
             -TestCases $submissionCases {
             param($CommandName)
 
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0/'
-            $body = @{ name = 'Synthetic automation'; actions = @(); endpoints = @() }
+            $body = @{ name = 'Synthetic automation'; actions = @() }
             Mock Test-Action1Signature { throw 'API 3 must not validate signatures.' }
             $null = & $submitAutomation $CommandName $body
-            [object]::ReferenceEquals($capturedSubmission.Body, $body) | Should Be $true
+            ($capturedSubmission.Body.name -eq $body.name) | Should Be $true
             Assert-MockCalled New-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Test-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It

@@ -13,6 +13,11 @@ function New-Action1Automation {
         [ValidateNotNullOrEmpty()]
         [object]$AutomationConfiguration,
 
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [ValidateNotNull()]
+        [object[]]$Endpoints,
+
         [switch]$Force
     )
 
@@ -27,7 +32,8 @@ function New-Action1Automation {
         return
     }
 
-    $requestBody = $AutomationConfiguration
+    $requestBody = ConvertTo-Action1AutomationRequestBody `
+        -Configuration $AutomationConfiguration -Endpoints $Endpoints -Operation Schedule
     $apiVersion = Get-Action1ApiVersion
     if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
         $requestBody = Add-Action1Signature -InputObject $requestBody -ErrorAction Stop

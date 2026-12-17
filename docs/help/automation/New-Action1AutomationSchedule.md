@@ -116,15 +116,15 @@ Its maintenance window remains 1500 minutes. Disabled and weekdays default to UT
 # Configure the module region before constructing the enclosing configuration.
 $action = New-Action1AutomationAction -Name Reboot -TemplateId reboot `
     -Parameters @{ reboot_options = @{ auto_reboot = 'yes' } }
-$targets = @(New-Action1AutomationEndpoints -Id ALL -Type EndpointGroup)
+$targets = @(New-Action1AutomationEndpoint -Id ALL -Type EndpointGroup)
 $schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 480
 $configuration = New-Action1AutomationConfiguration -Name 'Prepared reboot' `
-    -Actions @($action) -Endpoints $targets -Schedule $schedule
+    -Actions @($action) -Schedule $schedule
 ```
 
 Constructs the action, target references, schedule, and unsigned body locally.
 No automation is submitted or executed. The configuration builder selects the
-flat or nested body for the configured API version. For ETP it uses the configured
+configuration fields for the configured API version. Pass $targets separately as Endpoints to the submission command. For ETP it uses the configured
 default organization; OrganizationId can instead be supplied explicitly.
 See **New-Action1Automation** for submission, signing, and cleanup examples.
 
@@ -140,7 +140,7 @@ $configuration = New-Action1AutomationConfiguration -ExistingAutomation $source 
 ```
 
 The getter contacts Action1. The builders only prepare objects. Configuration
-identity, actions, and endpoints are inherited; all three timing fields are
+identity and actions are inherited; extract targets separately with Get-Action1AutomationEndpoints. All three timing fields are
 replaced together. Omitting Schedule preserves the source timing fields.
 
 ## PARAMETERS
@@ -356,7 +356,7 @@ behavior around daylight-saving changes or missing monthly days.
 
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
 [New-Action1AutomationAction](New-Action1AutomationAction.md)
-[New-Action1AutomationEndpoints](New-Action1AutomationEndpoints.md)
+[New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
 [New-Action1Automation](New-Action1Automation.md)
 [Update-Action1Automation](Update-Action1Automation.md)
 [Get-Action1Automation](Get-Action1Automation.md)

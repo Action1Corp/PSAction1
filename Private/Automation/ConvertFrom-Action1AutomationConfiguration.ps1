@@ -73,12 +73,5 @@ function ConvertFrom-Action1AutomationConfiguration {
         $config['type'] = 'AutomationScheduleConfiguration'
     }
 
-    $targets = $null
-    if ($source.PSObject.Properties.Name -contains 'endpoints') {
-        $targets = $source.endpoints
-    }
-    [pscustomobject]@{
-        Configuration = [pscustomobject]$config
-        Endpoints     = $targets
-    }
+    [pscustomobject]$config
 }

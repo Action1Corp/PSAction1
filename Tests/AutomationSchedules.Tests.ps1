@@ -19,8 +19,6 @@ InModuleScope PSAction1 {
                 Name = 'Synthetic automation'
                 Actions = @(New-Action1AutomationAction -Name Reboot -TemplateId reboot `
                     -Parameters @{})
-                Endpoints = @(New-Action1AutomationEndpoints -Id synthetic_group `
-                    -Type EndpointGroup)
             }
             $script:validSchedule = [pscustomobject]@{
                 retry_minutes = '1500'
@@ -204,12 +202,12 @@ InModuleScope PSAction1 {
                 extra = 'ignored'
             }
             $body = New-Action1AutomationConfiguration @scheduleParams -Schedule $manual
-            $body.configuration.retry_minutes | Should Be '1500'
-            $body.configuration.extra | Should BeNullOrEmpty
-            $body.configuration.PSObject.Properties.Name -contains 'schedule' | Should Be $false
+            $body.retry_minutes | Should Be '1500'
+            $body.extra | Should BeNullOrEmpty
+            $body.PSObject.Properties.Name -contains 'schedule' | Should Be $false
             $manual.settings = 'Changed locally'
-            $body.configuration.settings | Should Be 'DISABLED'
-            $body.configuration.settings_timezone = 'LOCALTIME'
+            $body.settings | Should Be 'DISABLED'
+            $body.settings_timezone = 'LOCALTIME'
             $manual.settings_timezone | Should Be 'UTC'
         }
 
@@ -240,14 +238,13 @@ InModuleScope PSAction1 {
                             -Schedule $schedule
                         $parsed = $body | ConvertTo-Json -Depth 100 | ConvertFrom-Json
                         $config = $parsed
-                        if ($version -eq '4.0') { $config = $parsed.configuration }
                         $config.settings | Should Be $schedule.settings
                         $config.settings_timezone | Should Be $schedule.settings_timezone
                         $config.retry_minutes | Should Be $schedule.retry_minutes
                         ($config.retry_minutes -is [string]) | Should Be $true
                         $config.actions[0].template_id | Should Be $templateId
                         ($config.actions -is [array]) | Should Be $true
-                        ($parsed.endpoints -is [array]) | Should Be $true
+                        ($parsed.PSObject.Properties.Name -contains 'endpoints') | Should Be $false
                         $config.start_time | Should BeNullOrEmpty
                         $parsed.signatures | Should BeNullOrEmpty
                     }
@@ -265,27 +262,27 @@ InModuleScope PSAction1 {
                     -RetryMinutes 60 } | Should Throw 'applies only to run-now'
             { New-Action1AutomationConfiguration -ExistingAutomation $body `
                     -StartTime ([DateTimeOffset]::UtcNow) } | Should Throw 'applies only to run-now'
-            $body.configuration.settings = 'ENABLED MONTHLY:32 AT:12-00-00'
+            $body.settings = 'ENABLED MONTHLY:32 AT:12-00-00'
             { New-Action1AutomationConfiguration -ExistingAutomation $body } | Should Throw
             $replacement = New-Action1AutomationSchedule -Disabled -RetryMinutes 480
             $repaired = New-Action1AutomationConfiguration -ExistingAutomation $body `
                 -Schedule $replacement
-            $repaired.configuration.retry_minutes | Should Be '480'
-            $repaired.configuration.settings | Should Be 'DISABLED'
-            $repaired.configuration.settings_timezone | Should Be 'UTC'
+            $repaired.retry_minutes | Should Be '480'
+            $repaired.settings | Should Be 'DISABLED'
+            $repaired.settings_timezone | Should Be 'UTC'
         }
 
         It 'converts an existing run to a schedule without retaining start_time or changing the source' {
             $source = New-Action1AutomationConfiguration @scheduleParams -RetryMinutes 60
             $body = New-Action1AutomationConfiguration -ExistingAutomation $source `
                 -Schedule $validSchedule
-            $body.configuration.start_time | Should BeNullOrEmpty
-            $body.configuration.settings | Should Be $validSchedule.settings
-            $body.configuration.retry_minutes | Should Be '1500'
-            $body.configuration.id | Should Be $source.configuration.id
-            $source.configuration.start_time | Should Not BeNullOrEmpty
-            $source.configuration.settings | Should BeNullOrEmpty
-            $source.configuration.retry_minutes | Should Be '60'
+            $body.start_time | Should BeNullOrEmpty
+            $body.settings | Should Be $validSchedule.settings
+            $body.retry_minutes | Should Be '1500'
+            $body.id | Should Be $source.id
+            $source.start_time | Should Not BeNullOrEmpty
+            $source.settings | Should BeNullOrEmpty
+            $source.retry_minutes | Should Be '60'
         }
 
         It 'exports the local builder with five parameter sets and keeps validation private' {

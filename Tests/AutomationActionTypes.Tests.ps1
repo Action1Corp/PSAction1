@@ -322,7 +322,6 @@ InModuleScope PSAction1 {
             $common = @{
                 Name = 'Synthetic configuration'
                 Actions = $actions
-                Endpoints = @(New-Action1AutomationEndpoints -Id synthetic_group -Type EndpointGroup)
             }
             if ($Version -eq '4.0') {
                 $common.OrganizationId = '11111111-1111-1111-1111-111111111111'
@@ -333,7 +332,6 @@ InModuleScope PSAction1 {
             foreach ($body in @($runNow, $scheduled)) {
                 $json = $body | ConvertTo-Json -Depth 30 | ConvertFrom-Json
                 $config = $json
-                if ($Version -eq '4.0') { $config = $json.configuration }
                 ($config.actions -is [array]) | Should Be $true
                 $config.actions.Count | Should Be 6
                 ($config.actions.template_id -join ',') | Should Be (
@@ -384,7 +382,7 @@ InModuleScope PSAction1 {
                             -Packages @(@{ synthetic_package = '1.0' })
                     )
                 }
-                endpoints = @(New-Action1AutomationEndpoints -Id synthetic_group -Type EndpointGroup)
+                endpoints = @(New-Action1AutomationEndpoint -Id synthetic_group -Type EndpointGroup)
             }
             Mock Get-Action1Endpoints {
                 [pscustomobject]@{ id = '33333333-3333-3333-3333-333333333333' }
@@ -403,10 +401,10 @@ InModuleScope PSAction1 {
             $deployAction.params.packages[0].synthetic_package | Should Be '1.0'
             $uninstallAction.params.packages[0].synthetic_package | Should Be '*'
             $rebootAction.template_id | Should Be 'reboot'
-            $ringConfiguration.configuration.actions.Count | Should Be 2
-            $ringConfiguration.configuration.actions[0].template_id | Should Be 'run_script'
-            $ringConfiguration.configuration.actions[1].template_id | Should Be 'update_ring'
-            $ringConfiguration.configuration.actions[1].params.automatic_install_delay_days |
+            $ringConfiguration.actions.Count | Should Be 2
+            $ringConfiguration.actions[0].template_id | Should Be 'run_script'
+            $ringConfiguration.actions[1].template_id | Should Be 'update_ring'
+            $ringConfiguration.actions[1].params.automatic_install_delay_days |
                 Should Be 0
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-WebRequest -Times 0 -Exactly -Scope It
