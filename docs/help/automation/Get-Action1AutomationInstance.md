@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Gets one automation instance by ID for the current Action1 organization.
+Gets one running or completed automation instance by its execution ID.
 
 ## SYNTAX
 
@@ -25,6 +25,11 @@ default organization configured by **Set-Action1DefaultOrg**.
 
 The command calls the shared API request helper without pagination and returns
 the response object without changing its properties.
+
+An instance represents one running or completed automation execution. Obtain its
+ID from **Get-Action1AutomationInstances**. Use **Get-Action1Automation** with an
+automation ID to read the saved resource and its schedule settings. Instance IDs
+and saved automation IDs identify different resources.
 
 ## EXAMPLES
 
@@ -44,6 +49,19 @@ Get-Action1AutomationInstance '11111111-1111-1111-1111-111111111111' |
 ```
 
 Passes the automation instance ID positionally and displays all returned fields.
+
+### Example 3: Inspect a completed execution and its endpoint results
+
+```powershell
+$instances = @(Get-Action1AutomationInstances -ErrorAction Stop)
+if ($instances.Count -eq 0) { throw 'No completed instance was returned.' }
+$instanceId = [string]$instances[0].id
+Get-Action1AutomationInstance -AutomationInstanceId $instanceId
+Get-Action1AutomationInstanceEndpointsResults -AutomationInstanceId $instanceId
+```
+
+Uses the execution ID consistently. Add NotCompleted to the list getter when
+selecting an active or pending execution.
 
 ## PARAMETERS
 
@@ -90,3 +108,7 @@ The command uses **Invoke-Action1ApiRequest** to send a single GET request.
 
 [Get-Action1AutomationInstances](Get-Action1AutomationInstances.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
+[Start-Action1Automation](Start-Action1Automation.md)
+[Get-Action1AutomationInstanceEndpointsResults](Get-Action1AutomationInstanceEndpointsResults.md)
+[Stop-Action1AutomationInstance](Stop-Action1AutomationInstance.md)
+[Get-Action1Automation](Get-Action1Automation.md)

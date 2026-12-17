@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Updates an automation schedule in the current Action1 organization.
+Updates a saved automation in the current Action1 organization.
 
 ## SYNTAX
 
@@ -20,196 +20,116 @@ Update-Action1Automation [-AutomationInstanceId] <String> [[-AutomationConfigura
 
 ## DESCRIPTION
 
-Updates an automation schedule by sending a PATCH request to
-`/automations/schedules/{orgId}/{automationId}` using the module default
-organization configured by **Set-Action1DefaultOrg**. The
-**AutomationInstanceId** parameter supplies the `{automationId}` path segment
-and identifies the schedule to update.
+Updates an automation by sending PATCH to
+`/automations/schedules/{orgId}/{automationId}` using the default organization
+configured by **Set-Action1DefaultOrg**. **AutomationInstanceId** supplies the
+saved automation resource ID in this command. Retrieve it with
+**Get-Action1Automations** or **Get-Action1Automation**. A running or completed
+execution has a separate instance ID.
 
-Supply **AutomationConfiguration** as the configuration object returned by
-**New-Action1AutomationConfiguration**, and pass target references separately with
-**Endpoints**. Build references with **New-Action1AutomationEndpoint**, or extract
-them from a retrieved schedule with **Get-Action1AutomationEndpoints**. Configuration
-fields include actions and timing and exclude endpoints, signatures, and a wrapper.
+Supply the complete **AutomationConfiguration** and **Endpoints** collection.
+The command does not fetch or merge stored fields. Extract existing values with
+**Get-Action1AutomationConfiguration** and **Get-Action1AutomationEndpoints**.
+The configuration holds the name, actions, and schedule settings; targets remain
+separate. Editing an extracted configuration retains its identity and extension
+fields. Nested objects remain shared with the source, so scalar edits are the
+simplest way to preserve unrelated stored content.
 
-Configuration must contain valid stored schedule timing: retry_minutes, settings,
-and settings_timezone. Build it with **New-Action1AutomationSchedule** using
-Disabled, Once, Weekly, Monthly, or EveryMinutes and pass it through
-**New-Action1AutomationConfiguration -Schedule**. RunNow configurations and any
-start_time field, including null or empty values, are rejected. Invalid
-configurations produce Write-Error and stop before signing or submission.
-Use -ErrorAction Stop for a terminating error.
+To replace the configuration, build filters, actions, and timing with
+**New-Action1AutomationActionFilter**, **New-Action1AutomationAction**, and
+**New-Action1AutomationSchedule**, then call **New-Action1AutomationConfiguration**.
+For ETP updates, explicitly restore the stored configuration.id to the newly built
+configuration. That ID belongs to the signed configuration; the automation ID
+belongs in the request path. A fresh build does not inherit omitted fields.
 
-The configured region's base URI determines the request format. Without ETP,
-configuration fields and endpoints are combined at the root. For ETP, the command
-builds a body with root-level configuration and endpoints, signs only configuration
-using the session credentials set by **Set-Action1Sign**, and attaches root-level
-signatures before submission. The shared request helper serializes the final body
-as JSON. Unsupported API versions fail before signing or submission.
+Timing must contain retry_minutes, settings, and settings_timezone. Disabled,
+Once, Weekly, Monthly, and EveryMinutes timing are supported. RunNow timing and
+any start_time field are rejected. An empty Endpoints array is allowed only with
+DISABLED settings. Changing an automation's schedule controls future executions.
+Use **Stop-Action1AutomationInstance** to request that a running execution stop.
 
-The supplied configuration and endpoint references are not modified. A missing
-ETP configuration GUID is generated in the request, which receives one fresh
-signature. Nested configuration values remain shared with the supplied object.
-Signature validation checks reference and signature fields (alg, iat, kid, value),
-not cryptographic validity. Signing failures or invalid signatures prevent the
-request. Empty endpoint arrays are accepted only for DISABLED schedules. Null or
-malformed endpoint references are rejected before signing. Other service errors
-are reported by the request helper.
+The configured base URI selects the request format. Without ETP, configuration
+and endpoints are combined at the root. With ETP, configuration and endpoints
+are root-level properties, configuration is signed using **Set-Action1Sign**
+credentials, and root-level signatures are attached. A missing ETP configuration
+GUID is generated in the request. Supplied objects are not modified; nested
+values remain shared. Invalid configuration, targets, or signatures prevent
+submission. Signature validation checks structure, not cryptographic validity.
+Use -ErrorAction Stop for terminating errors.
 
-Use **-WhatIf** to preview the operation without signing or sending the PATCH
-request. Use **-Confirm** to request confirmation or **-Force** to suppress
-confirmation prompts while still honoring **-WhatIf**.
-
-The command sends the supplied configuration and complete target collection.
-It does not fetch or merge existing schedule fields. Retrieve configuration with
-**Get-Action1AutomationConfiguration**, edit properties manually, and extract
-endpoints separately when reusing stored values.
-
-Alternatively, build a complete replacement with **New-Action1AutomationConfiguration**
-and explicitly assign its id from the stored ETP configuration. A fresh build uses
-the configured default organization and does not inherit unspecified fields.
-Keep `configuration.id` for the signed body and the schedule resource ID for
-AutomationInstanceId in the request path; use the corresponding list/detail
-getters to obtain both rather than treating an instance execution ID as either.
-
-Verify changes with both **Get-Action1Automations** and
-**Get-Action1Automation**, allowing bounded read-after-write delay.
-The complete create/update/remove examples are in **New-Action1Automation**.
-This command updates a schedule definition, not an already running instance.
-
-The examples use an authenticated session configured for ETP,
-a default test organization, and signing credentials configured through
-**Set-Action1Credentials**, **Set-Action1Region -ETP**, **Set-Action1DefaultOrg**, and
-**Set-Action1Sign**. The definition's API version and organization must match
-the submission URI. The security-update action can install matching updates when
-started; its `auto_reboot = 'no'` parameter disables automatic reboot. Schedules
-in these examples remain `DISABLED`.
+**-WhatIf** skips signing and PATCH. **-Confirm** requests confirmation;
+**-Force** suppresses confirmation while honoring **-WhatIf**. Earlier reads and
+builders still run. The configuration must match the configured API version and
+default organization. Configure signing credentials before real ETP submission.
+See **New-Action1Automation** for the complete construction and creation workflow.
 
 ## EXAMPLES
 
-### Example 1: Update a test schedule using its existing object
+### Example 1: Rename an automation and replace its schedule settings
 
 ```powershell
-# Supply the resource ID of a test schedule you intend to update.
-$scheduleId = Read-Host 'Test schedule resource ID'
-$details = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
-if ($null -eq $details) { throw 'The selected schedule was not returned.' }
-$scheduleName = $details.configuration.name
-$configurationId = [string]$details.configuration.id
+$automationId = Read-Host 'Automation ID to update'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$configuration = Get-Action1AutomationConfiguration -Automation $automation
+$targets = @(Get-Action1AutomationEndpoints -Automation $automation)
 
-# Retrieve the stored configuration and assign replacement scalar fields explicitly.
-$updateDefinition = Get-Action1AutomationConfiguration -Automation $details
-$updateDefinition.name = "$scheduleName Updated"
-$timing = New-Action1AutomationSchedule -Disabled -RetryMinutes 11
-$updateDefinition.retry_minutes = $timing.retry_minutes
-$updateDefinition.settings = $timing.settings
-$updateDefinition.settings_timezone = $timing.settings_timezone
-
-$updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
-    -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop -Endpoints @(Get-Action1AutomationEndpoints -Automation $details)
-
-$verified = $false
-for ($attempt = 1; $attempt -le 6; $attempt++) {
-    $schedules = @(Get-Action1Automations -ErrorAction Stop)
-    $listed = @($schedules | Where-Object {
-        $_.id -eq $scheduleId -and $_.configuration.name -ceq "$scheduleName Updated"
-    })
-    $updated = Get-Action1Automation `
-        -AutomationId $scheduleId -ErrorAction Stop
-    if ($listed.Count -eq 1 -and $null -ne $updated -and
-        $updated.configuration.id -eq $configurationId -and
-        $updated.configuration.name -ceq "$scheduleName Updated" -and
-        [string]$updated.configuration.retry_minutes -eq '11' -and
-        $updated.configuration.settings -ceq 'DISABLED' -and
-        $updated.configuration.settings_timezone -ceq 'UTC') {
-        $verified = $true
-        break
-    }
-    if ($attempt -lt 6) { Start-Sleep -Seconds 2 }
-}
-if (-not $verified) { throw 'Updated schedule fields did not read back before the timeout.' }
+$schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 120
+$configuration.name = $configuration.name + ' Updated'
+$configuration.retry_minutes = $schedule.retry_minutes
+$configuration.settings = $schedule.settings
+$configuration.settings_timezone = $schedule.settings_timezone
+Update-Action1Automation -AutomationInstanceId $automationId `
+    -AutomationConfiguration $configuration -Endpoints $targets -WhatIf
 ```
 
-Reads the full object, rebuilds the unsigned definition with scalar overrides,
-and submits PATCH. Actions and configuration identity are inherited; targets are extracted separately.
-The schedule stays disabled. Bounded list and detail reads verify the update.
-The complete **New-Action1Automation** examples create a disposable schedule
-first and remove it afterward.
+Retains configuration identity, actions, and stored targets. Assign all three
+timing properties to replace the schedule settings. Remove WhatIf to update the
+automation. The parameter AutomationInstanceId receives its saved automation ID.
 
-### Example 2: Replace the definition using builders from scratch
+### Example 2: Build a complete replacement configuration
 
 ```powershell
-$endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
-if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
+$automationId = Read-Host 'Automation ID to update'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$stored = Get-Action1AutomationConfiguration -Automation $automation
+$targets = @(Get-Action1AutomationEndpoints -Automation $automation)
 
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
 $action = New-Action1AutomationAction -Name 'Security updates' `
     -ActionType DeployUpdate -Scope MatchingFilters -Filters @($filter) `
     -RebootOptions @{ auto_reboot = 'no' }
-
-# Supply the resource ID of the test schedule whose full definition will be replaced.
-$scheduleId = Read-Host 'Test schedule resource ID'
-$details = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
-if ($null -eq $details) { throw 'The selected schedule was not returned.' }
-$scheduleName = $details.configuration.name
-$configurationId = [string]$details.configuration.id
-
-# Rebuild with CreateSchedule parameters; retain the stored configuration identity.
-$updateDefinition = New-Action1AutomationConfiguration `
-    -Name "$scheduleName Updated" -Actions @($action) `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
-$updateDefinition.id = $configurationId
-
-$updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
-    -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop -Endpoints @($target)
-
-$verified = $false
-for ($attempt = 1; $attempt -le 6; $attempt++) {
-    $schedules = @(Get-Action1Automations -ErrorAction Stop)
-    $listed = @($schedules | Where-Object {
-        $_.id -eq $scheduleId -and $_.configuration.name -ceq "$scheduleName Updated"
-    })
-    $updated = Get-Action1Automation `
-        -AutomationId $scheduleId -ErrorAction Stop
-    if ($listed.Count -eq 1 -and $null -ne $updated -and
-        $updated.configuration.id -eq $configurationId -and
-        $updated.configuration.name -ceq "$scheduleName Updated" -and
-        [string]$updated.configuration.retry_minutes -eq '11' -and
-        $updated.configuration.settings -ceq 'DISABLED' -and
-        $updated.configuration.settings_timezone -ceq 'UTC') {
-        $verified = $true
-        break
-    }
-    if ($attempt -lt 6) { Start-Sleep -Seconds 2 }
+$schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
+$replacement = New-Action1AutomationConfiguration -Name ($stored.name + ' Rebuilt') `
+    -Actions @($action) -Schedule $schedule
+if ($replacement.PSObject.Properties.Name -contains 'id') {
+    $replacement.id = $stored.id
 }
-if (-not $verified) { throw 'Updated schedule fields did not read back before the timeout.' }
+Update-Action1Automation -AutomationInstanceId $automationId `
+    -AutomationConfiguration $replacement -Endpoints $targets -WhatIf
 ```
 
-Builds a new filter, action, and real target, then uses the CreateSchedule parameter set for
-the replacement body. Retaining the stored configuration GUID is explicit. This is
-a full definition, not a sparse merge: fields and collections not supplied by this
-flow are not inherited from the selected schedule.
+Builds new actions and schedule settings, reuses the full target collection, and
+restores the stored ETP configuration identity. The default API builder has no
+configuration id property to replace. This is a complete replacement; extension
+fields from the source are not inherited.
 
-### Example 3: Rebuild a saved schedule definition and preview an update
+### Example 3: Submit an update and read the automation again
 
 ```powershell
-$saved = Get-Content -LiteralPath '.\AutomationConfiguration.json' -Raw | ConvertFrom-Json
-$scheduleId = Read-Host 'Test schedule resource ID'
-$current = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
-if ($null -eq $current) { throw 'The selected schedule was not returned.' }
-$stored = Get-Action1AutomationConfiguration -Automation $current
-$updateDefinition = New-Action1AutomationConfiguration -Name $saved.name `
-    -Actions $saved.actions `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
-$updateDefinition.id = $stored.id
-Update-Action1Automation -AutomationInstanceId $scheduleId `
-    -AutomationConfiguration $updateDefinition -Force -WhatIf -Endpoints @(Get-Action1AutomationEndpoints -Automation $current)
+# Continue with the configuration and targets from Example 1.
+$response = Update-Action1Automation -AutomationInstanceId $automationId `
+    -AutomationConfiguration $configuration -Endpoints $targets -Confirm `
+    -ErrorAction Stop
+$updated = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$updated | Get-Action1AutomationConfiguration | Format-List
+$updated | Get-Action1AutomationEndpoints
 ```
 
-Uses the stored resource identity and the saved definition content. WhatIf skips
-signing and PATCH but does not skip the preceding file read, GET, or builder calls.
+Requests confirmation, submits the configuration and target collection, and
+reads the automation. Allow for service read-after-write delays when checking
+changed fields. Reading configuration and targets separately works with both
+flat and nested API responses.
 
 ## PARAMETERS
 
@@ -235,8 +155,8 @@ Accept wildcard characters: False
 
 ### -AutomationInstanceId
 
-Specifies the ID of the automation schedule to update. Despite the parameter
-name, this value identifies the schedule and supplies the `{automationId}` path
+Specifies the ID of the automation to update. Despite the parameter
+name, this value identifies the automation and supplies the `{automationId}` path
 segment. The value cannot be null or empty.
 
 ```yaml
@@ -272,7 +192,7 @@ Accept wildcard characters: False
 The complete array of endpoint and endpoint-group references, built with
 **New-Action1AutomationEndpoint** or extracted with
 **Get-Action1AutomationEndpoints**. Pass the collection separately from
-AutomationConfiguration. An empty array is accepted only for a DISABLED schedule;
+AutomationConfiguration. An empty array is accepted only for an automation with DISABLED timing;
 null collections, null entries, and malformed references are rejected. For an
 update, this is the complete replacement target collection.
 
@@ -332,7 +252,7 @@ You cannot pipe input to this command.
 
 ### System.Management.Automation.PSCustomObject
 
-Returns the Action1 API response for the updated automation schedule without
+Returns the Action1 API response for the updated automation without
 changing its properties.
 
 ## NOTES

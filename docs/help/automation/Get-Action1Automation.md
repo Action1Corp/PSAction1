@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Gets one automation schedule by ID for the current Action1 organization.
+Gets one saved automation by ID for the current Action1 organization.
 
 ## SYNTAX
 
@@ -19,37 +19,59 @@ Get-Action1Automation [-AutomationId] <String> [<CommonParameters>]
 
 ## DESCRIPTION
 
-Gets an automation schedule from
-`/automations/schedules/{orgId}/{automationId}` by using the module
-default organization configured by **Set-Action1DefaultOrg**.
+Gets a saved automation from `/automations/schedules/{orgId}/{automationId}` using
+the module default organization configured by **Set-Action1DefaultOrg**. The API
+calls this resource AutomationSchedule. Its configuration contains the name,
+actions, and schedule settings, with endpoint references stored separately.
 
-The command calls the shared API request helper without pagination and returns
-the response object without changing its properties.
+Returns the service response unchanged without pagination. Use
+**Get-Action1AutomationConfiguration** to extract configuration fields from either
+a flat or nested response, and **Get-Action1AutomationEndpoints** to extract target
+references. These helpers prepare values for an update or a new configuration.
+**Get-Action1AutomationInstance** reads a particular running or completed execution.
 
 ## EXAMPLES
 
-### Example 1: Get an automation schedule by ID
+### Example 1: Get an automation by ID
 
 ```powershell
 Get-Action1Automation -AutomationId '11111111-1111-1111-1111-111111111111'
 ```
 
-Gets the specified automation schedule in the current organization.
+Gets the specified automation in the current organization.
 
-### Example 2: Display automation schedule details
+### Example 2: Display automation details
 
 ```powershell
 Get-Action1Automation '11111111-1111-1111-1111-111111111111' |
     Format-List
 ```
 
-Passes the automation schedule ID positionally and displays all returned fields.
+Passes the automation ID positionally and displays all returned fields.
+
+### Example 3: Reuse an automation's actions and endpoints in a new configuration
+
+```powershell
+$automationId = Read-Host 'Source automation ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$stored = Get-Action1AutomationConfiguration -Automation $automation
+$targets = @(Get-Action1AutomationEndpoints -Automation $automation)
+$schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
+$configuration = New-Action1AutomationConfiguration -Name ($stored.name + ' Copy') `
+    -Actions $stored.actions -Schedule $schedule
+New-Action1Automation -AutomationConfiguration $configuration `
+    -Endpoints $targets -WhatIf
+```
+
+Builds a new configuration from selected stored fields and passes targets
+separately. For ETP, the builder creates a new configuration GUID. WhatIf previews
+creation of the automation. See **Start-Action1Automation** for a RunNow variant.
 
 ## PARAMETERS
 
 ### -AutomationId
 
-Specifies the ID of the automation schedule to retrieve. The value cannot be
+Specifies the ID of the automation to retrieve. The value cannot be
 null or empty. This parameter supplies the `{automationId}` path segment.
 
 ```yaml
@@ -77,7 +99,7 @@ You cannot pipe input to this command.
 
 ### System.Management.Automation.PSCustomObject
 
-Returns the automation schedule object returned by Action1.
+Returns the automation object returned by Action1.
 
 ## NOTES
 
@@ -94,3 +116,6 @@ The command uses **Invoke-Action1ApiRequest** to send a single GET request.
 
 [Get-Action1Automations](Get-Action1Automations.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
+[New-Action1Automation](New-Action1Automation.md)
+[Start-Action1Automation](Start-Action1Automation.md)
+[Get-Action1AutomationInstance](Get-Action1AutomationInstance.md)

@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Gets automation instances for the current Action1 organization.
+Lists completed automation executions, or active instances with NotCompleted.
 
 ## SYNTAX
 
@@ -51,6 +51,11 @@ to process automation instances page by page.
 
 Use **Limit** to control how many automation instances are requested per API
 page. The value must be from 1 through 200. The default value is 200.
+
+Each instance is one execution of an automation, either running or completed.
+Use its id with **Get-Action1AutomationInstance**, the instance result getters,
+or **Stop-Action1AutomationInstance**. Use **Get-Action1Automations** for saved
+automations and their schedule settings.
 
 ## EXAMPLES
 
@@ -109,6 +114,22 @@ Get-Action1AutomationInstances -NotCompleted
 
 Gets only automation instances that have not completed in the current
 organization by sending `completed=no`.
+
+### Example 7: Collect completed and active executions
+
+```powershell
+$instances = @(
+    @(Get-Action1AutomationInstances -ErrorAction Stop) +
+    @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
+        Sort-Object -Property id -Unique
+)
+$instances | Select-Object id, name, status
+```
+
+Combines both categories and removes duplicate IDs if an execution changes state
+between requests. These are separate requests, so the combined result is not an
+atomic snapshot. See **Start-Action1Automation** for discovering a newly started
+instance using a unique run name and the instance IDs captured before submission.
 
 ## PARAMETERS
 
@@ -226,3 +247,7 @@ the Action1 API.
 
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
 [Get-Action1Endpoint](../endpoint/Get-Action1Endpoint.md)
+[Start-Action1Automation](Start-Action1Automation.md)
+[Get-Action1AutomationInstance](Get-Action1AutomationInstance.md)
+[Stop-Action1AutomationInstance](Stop-Action1AutomationInstance.md)
+[Get-Action1Automations](Get-Action1Automations.md)

@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Stops an automation instance in the current Action1 organization.
+Requests that a running automation instance stop in the current organization.
 
 ## SYNTAX
 
@@ -20,106 +20,63 @@ Stop-Action1AutomationInstance [-AutomationInstanceId] <String> [-Force] [-WhatI
 
 ## DESCRIPTION
 
-Stops an automation instance by sending a POST request without a body to
-`/automations/instances/{orgId}/{instanceId}/stop` using the module default
-organization configured by **Set-Action1DefaultOrg**. The
-**AutomationInstanceId** parameter supplies the `{instanceId}` path segment.
+Requests that an automation instance stop by sending POST without a body to
+`/automations/instances/{orgId}/{instanceId}/stop` using the default organization
+configured by **Set-Action1DefaultOrg**. An instance is a running or completed
+automation execution. Select an active instance with
+**Get-Action1AutomationInstances -NotCompleted** and inspect it with
+**Get-Action1AutomationInstance** before requesting a stop.
 
-The command prompts for confirmation before stopping the automation instance.
-Use **-WhatIf** to preview the operation without sending the POST request. Use
-**-Force** to suppress confirmation prompts while still honoring **-WhatIf**.
+Supply the execution's **AutomationInstanceId**. The saved automation ID and
+configuration.id identify different objects. **Start-Action1Automation** submits
+a configuration and targets for a new run; use the instance list to find that
+execution. See its examples for complete construction and instance discovery.
 
-A configuration built with **New-Action1AutomationConfiguration** from explicit
-actions, name, and timing follows this lifecycle:
-**Start-Action1Automation** -> find the fresh instance in completed/active lists ->
-**Get-Action1AutomationInstance** -> this command. Stop accepts the discovered
-instance resource ID, not the definition object, configuration GUID, or schedule
-resource ID. It sends no body and does not sign a configuration.
+Stopping does not undo completed endpoint actions or delete execution history.
+The saved automation and its schedule settings remain available. Change future
+scheduled executions with **Update-Action1Automation**, or remove the saved
+automation with **Remove-Action1Automation**. A completed instance may have no
+remaining work to stop.
 
-Stopping requests that execution stop. It does not undo completed endpoint
-actions, delete the instance from history, or delete/disable a schedule. Use
-**Update-Action1Automation** to change a schedule definition and
-**Remove-Action1Automation** to remove a schedule resource.
-
-The examples use an authenticated session configured for ETP,
-a default test organization, and signing credentials configured through
-**Set-Action1Credentials**, **Set-Action1Region -ETP**, **Set-Action1DefaultOrg**, and
-**Set-Action1Sign**. The definition's API version and organization must match
-the submission URI. The security-update action can install matching updates when
-started; its `auto_reboot = 'no'` parameter disables automatic reboot. Schedules
-in these examples remain `DISABLED`.
+The command prompts for confirmation by default. **-WhatIf** skips the POST
+request. **-Force** suppresses confirmation while honoring **-WhatIf**. No
+configuration body or signing credentials are required for the stop request.
 
 ## EXAMPLES
 
-### Example 1: Stop an instance selected from the active list
+### Example 1: Select, inspect, and stop an active instance
 
 ```powershell
 $instances = @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop)
 $instances | Select-Object id, name, status
-$instanceId = Read-Host 'Test instance ID to stop'
+$instanceId = Read-Host 'Automation instance ID to stop'
 $selected = @($instances | Where-Object { $_.id -eq $instanceId })
 if ($selected.Count -ne 1) { throw 'Select exactly one returned instance ID.' }
-$details = Get-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
-if ($null -eq $details -or $details.id -ne $instanceId) { throw 'Instance read-back failed.' }
-$response = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
-```
-
-Lists active executions, reads the explicitly selected instance, and prompts before
-stopping it. Supply the instance resource ID, not a definition configuration GUID
-or schedule resource ID. This command sends no definition body and requires no signing.
-
-### Example 2: Start and stop a definition built from scratch or from an existing instance
-
-```powershell
-# Save both completed and active IDs before submitting the definition.
-$beforeIds = @(
-    @(Get-Action1AutomationInstances -ErrorAction Stop) +
-    @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
-        Select-Object -ExpandProperty id -Unique
-)
-$startResponse = Start-Action1Automation -AutomationConfiguration $definition `
-    -Endpoints @($target) -Force -ErrorAction Stop
-
-$created = $null
-for ($attempt = 1; $attempt -le 6; $attempt++) {
-    $instances = @(
-        @(Get-Action1AutomationInstances -ErrorAction Stop) +
-        @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
-            Sort-Object -Property id -Unique
-    )
-    $matches = @($instances | Where-Object {
-        $itemName = if ($_.configuration.name) { $_.configuration.name } else { $_.name }
-        $_.id -notin $beforeIds -and $itemName -ceq $runName
-    })
-    if ($matches.Count -gt 1) { throw 'More than one fresh run matches this name.' }
-    if ($matches.Count -eq 1) { $created = $matches[0]; break }
-    if ($attempt -lt 6) { Start-Sleep -Seconds 2 }
+$instance = Get-Action1AutomationInstance -AutomationInstanceId $instanceId `
+    -ErrorAction Stop
+if ($null -eq $instance -or $instance.id -ne $instanceId) {
+    throw 'Instance read-back failed.'
 }
-if ($null -eq $created) { throw 'The new run did not appear before the timeout.' }
-$instanceId = [string]$created.id
-$details = Get-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
-if ($null -eq $details -or $details.id -ne $instanceId) { throw 'Instance read-back failed.' }
-
-$stopResponse = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId `
-    -Force -ErrorAction Stop
+$response = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId `
+    -ErrorAction Stop
 ```
 
-First build `$definition` and its generated `$runName` using Example 1 or 2 of
-**New-Action1AutomationConfiguration**. This continuation is the same for both builder
-paths: capture the baseline, start, discover the fresh instance ID, read it, and stop.
-The combined list includes quickly completed executions. Stopping cannot undo actions
-that have already completed; the instance remains available in execution history.
+Lists active executions, reads the selected instance, and prompts before stopping.
+The instance can finish between the list and stop requests; completed actions
+remain completed.
 
-### Example 3: Preview stopping an instance and read its history
+### Example 2: Preview a stop and inspect execution history
 
 ```powershell
-# $instanceId is the ID selected or discovered above.
+$instanceId = Read-Host 'Automation instance ID'
 Stop-Action1AutomationInstance -AutomationInstanceId $instanceId -Force -WhatIf
-$history = Get-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
+Get-Action1AutomationInstance -AutomationInstanceId $instanceId
+Get-Action1AutomationInstanceEndpointsResults -AutomationInstanceId $instanceId
 ```
 
-WhatIf skips the stop request even with Force. The separate GET still runs.
-Stop does not delete the instance, remove a schedule, or update a definition.
+WhatIf skips the stop request even with Force. The separate getters still run and
+read instance history and endpoint results. Use the same execution instance ID
+with all three commands.
 
 ## PARAMETERS
 
@@ -201,9 +158,9 @@ You cannot pipe input to this command.
 
 ### System.Management.Automation.PSCustomObject
 
-Returns the Action1 API response unchanged. The expected success response
-contains `id` (`"0"`), `type` (`"Success"`), `status` (`200`),
-`developer_message` (`"Success"`), and `user_message` (`"Success"`).
+Returns the stop API response unchanged. Acknowledgment of the request does not
+establish that every endpoint has stopped. Inspect the instance and its endpoint
+results to follow execution status.
 
 ## NOTES
 

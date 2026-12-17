@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Extracts configuration from a retrieved Automation schedule.
+Extracts the configuration of a saved automation for inspection, updates, or reuse.
 
 ## SYNTAX
 
@@ -44,13 +44,13 @@ have type AutomationScheduleConfiguration.
 
 For a flat API 3.0 response, returns exactly these properties in order: id, type,
 name, organization_id, retry_minutes, actions, settings, and settings_timezone.
-The id is the source schedule ID, which can be a non-GUID string. The type is
+The id is the source automation ID, which can be a non-GUID string. The type is
 normalized to AutomationScheduleConfiguration. The remaining source values,
 including action IDs and nested action parameters, are retained. Additional flat
 response fields such as randomize_start are omitted.
 
 The flat response's organization_id is used when available. Otherwise, the
-owning organization is read from the schedule's self URL. If neither is
+owning organization is read from the automation's self URL. If neither is
 available, **Get-Action1DefaultOrgId** supplies the local default organization.
 The resolved organization must be a valid GUID. Extraction of the supplied API
 3.0 response with its self URL does not require session configuration.
@@ -58,7 +58,7 @@ The resolved organization must be a valid GUID. Extraction of the supplied API
 Both layouts exclude endpoints, signatures, known response metadata, and the
 configuration wrapper. A nonempty string name is required. This command extracts
 stored values without validating a complete submission, generating IDs, or filling
-missing actions and timing. A flat response's schedule ID is retained as supplied;
+missing actions and timing. A flat response's automation ID is retained as supplied;
 use New-Action1AutomationConfiguration to generate a fresh ETP configuration ID
 when building a new automation from those actions.
 
@@ -75,59 +75,87 @@ references separately with **Get-Action1AutomationEndpoints**.
 
 JSON text, arrays supplied as Automation, result pages, instances, unrelated
 resource types, and malformed nested configurations are rejected. Pipeline input
-is processed one schedule at a time.
+is processed one automation at a time.
 
 ## EXAMPLES
 
-### Example 1: Extract configuration from a stored schedule
+### Example 1: Extract configuration from an automation response
 
 ```powershell
-$scheduleId = Read-Host 'Source schedule resource ID'
-$automation = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
+$automationId = Read-Host 'Source automation ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
 $configuration = $automation | Get-Action1AutomationConfiguration
+$configuration | Format-List
 ```
 
-The first getter contacts Action1. Extraction then runs locally.
+The first getter contacts Action1. Extraction runs locally and handles flat and
+nested responses. The saved resource has API type AutomationSchedule; its
+configuration contains actions and schedule settings.
 
-### Example 2: Retrieve configuration directly by schedule ID
+### Example 2: Retrieve configuration directly by automation ID
 
 ```powershell
-$scheduleId = Read-Host 'Source schedule resource ID'
-$configuration = Get-Action1AutomationConfiguration -AutomationId $scheduleId
+$automationId = Read-Host 'Source automation ID'
+$configuration = Get-Action1AutomationConfiguration -AutomationId $automationId
 ```
 
-Performs one schedule lookup and returns the same configuration as object extraction.
+Performs one automation GET before extracting the configuration.
 
-### Example 3: Manually prepare an update while retaining configuration identity
+### Example 3: Create a new configuration from stored actions and targets
 
 ```powershell
-$scheduleId = Read-Host 'Test schedule resource ID'
-$automation = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
+$automationId = Read-Host 'Source automation ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$stored = Get-Action1AutomationConfiguration -Automation $automation
+$targets = @(Get-Action1AutomationEndpoints -Automation $automation)
+$schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
+$configuration = New-Action1AutomationConfiguration -Name ($stored.name + ' Copy') `
+    -Actions $stored.actions -Schedule $schedule
+New-Action1Automation -AutomationConfiguration $configuration `
+    -Endpoints $targets -WhatIf
+```
+
+Extracts configuration and targets from the same response, then explicitly selects
+actions and new timing. A new ETP configuration receives a fresh GUID and the
+current default organization. Extra source fields are not inherited. Existing
+action IDs are retained unless actions are rebuilt. Remove WhatIf to save the
+copy as a disabled automation.
+
+### Example 4: Reuse stored actions in a new run-now configuration
+
+```powershell
+$automationId = Read-Host 'Source automation ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$stored = Get-Action1AutomationConfiguration -Automation $automation
+$targets = @(Get-Action1AutomationEndpoints -Automation $automation)
+if ($targets.Count -eq 0) { throw 'RunNow requires at least one target.' }
+$schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
+$configuration = New-Action1AutomationConfiguration `
+    -Name ($stored.name + ' Run now') -Actions $stored.actions -Schedule $schedule
+Start-Action1Automation -AutomationConfiguration $configuration `
+    -Endpoints $targets -WhatIf
+```
+
+Replaces the saved schedule settings with RunNow timing by building a new
+configuration. Remove WhatIf to create a separate execution instance. The saved
+automation keeps its existing schedule. Do not pass an extracted configuration
+with settings and settings_timezone directly to Start-Action1Automation.
+
+### Example 5: Prepare an update while retaining configuration identity
+
+```powershell
+$automationId = Read-Host 'Automation ID to update'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
 $configuration = Get-Action1AutomationConfiguration -Automation $automation
-$endpoints = @(Get-Action1AutomationEndpoints -Automation $automation)
-$configuration.name = 'Updated schedule'
-Update-Action1Automation -AutomationInstanceId $scheduleId `
-    -AutomationConfiguration $configuration -Endpoints $endpoints -WhatIf
+$targets = @(Get-Action1AutomationEndpoints -Automation $automation)
+$configuration.name = $configuration.name + ' Updated'
+Update-Action1Automation -AutomationInstanceId $automationId `
+    -AutomationConfiguration $configuration -Endpoints $targets -WhatIf
 ```
 
-Retains stored configuration fields and identity. WhatIf skips signing and PATCH.
-The configuration and complete target collection must match the configured API
-version and organization. Configure Set-Action1Sign before real ETP submission.
-
-### Example 4: Build a new configuration using selected stored fields
-
-```powershell
-# Continue with the stored configuration and endpoint references from Example 3.
-$timing = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
-$newConfiguration = New-Action1AutomationConfiguration `
-    -Name ($configuration.name + ' Copy') -Actions $configuration.actions -Schedule $timing
-New-Action1Automation -AutomationConfiguration $newConfiguration `
-    -Endpoints $endpoints -WhatIf
-```
-
-Explicitly reuses the actions and chooses new timing. ETP receives a fresh
-configuration ID and the current default organization. Additional source fields
-are not inherited. Existing action IDs are retained unless actions are rebuilt.
+Retains stored configuration fields and identity. The configuration and target
+collection must match the configured API version and organization. WhatIf skips
+signing and PATCH. Configure **Set-Action1Sign** before real ETP submission.
 
 ## PARAMETERS
 
@@ -150,7 +178,7 @@ Accept wildcard characters: False
 
 ### -AutomationId
 
-Named schedule resource ID passed to Get-Action1Automation. Must be nonempty and
+Named automation resource ID passed to Get-Action1Automation. Must be nonempty and
 non-whitespace. Cannot be combined with Automation and does not accept pipeline input.
 
 ```yaml
@@ -173,19 +201,19 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ### System.Object
 
-You can pipe Automation schedule objects to the Automation parameter.
+You can pipe automation objects to the Automation parameter.
 
 ## OUTPUTS
 
 ### System.Management.Automation.PSCustomObject
 
-One configuration object per schedule, excluding targets and request wrappers.
+One configuration object per automation, excluding targets and request wrappers.
 Both API layouts return type AutomationScheduleConfiguration. Flat API 3.0
 responses are mapped to the eight configuration properties listed above.
 
 ## NOTES
 
-Automation extraction is local. AutomationId performs a schedule GET before
+Automation extraction is local. AutomationId performs an automation GET before
 extraction. The result is unsigned; submission commands sign the final ETP request.
 
 ## RELATED LINKS

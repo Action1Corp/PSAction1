@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Gets deployment statuses for an automation schedule in the current Action1 organization.
+Gets deployment statuses for a saved automation in the current organization.
 
 ## SYNTAX
 
@@ -37,15 +37,20 @@ Use **AsPages** to return one envelope object per API page. Use **Limit** to
 control how many deployment statuses are requested per API page. The value must
 be from 1 through 200. The default value is 200.
 
+AutomationId identifies the saved automation returned by **Get-Action1Automations**
+or **Get-Action1Automation**. For endpoint results from one particular running or
+completed execution, use **Get-Action1AutomationInstanceEndpointsResults** with
+that execution's AutomationInstanceId.
+
 ## EXAMPLES
 
-### Example 1: Get deployment statuses for an automation schedule
+### Example 1: Get deployment statuses for an automation
 
 ```powershell
 Get-Action1AutomationDeploymentStatuses -AutomationId '11111111-1111-1111-1111-111111111111'
 ```
 
-Gets deployment statuses for the specified automation schedule in the current organization.
+Gets deployment statuses for the specified automation in the current organization.
 
 ### Example 2: Display deployment status details
 
@@ -54,7 +59,7 @@ Get-Action1AutomationDeploymentStatuses '11111111-1111-1111-1111-111111111111' |
     Format-List
 ```
 
-Passes the automation schedule ID positionally and displays the returned fields.
+Passes the automation ID positionally and displays the returned fields.
 
 ### Example 3: Get deployment statuses as pages
 
@@ -90,7 +95,7 @@ Accept wildcard characters: False
 
 ### -AutomationId
 
-Specifies the ID of the automation schedule whose deployment statuses are requested.
+Specifies the ID of the automation whose deployment statuses are requested.
 The value cannot be null or empty. This parameter supplies the `{automationId}`
 path segment.
 
@@ -157,3 +162,4 @@ The command uses **Invoke-Action1PagedGetRequest** to retrieve all result pages.
 [Get-Action1Automation](Get-Action1Automation.md)
 [Get-Action1Automations](Get-Action1Automations.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
+[Get-Action1AutomationInstanceEndpointsResults](Get-Action1AutomationInstanceEndpointsResults.md)

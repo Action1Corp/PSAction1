@@ -86,13 +86,12 @@ explicitly. Alternatively, retrieve configuration with
 **Get-Action1AutomationConfiguration** and pass its actions explicitly to the builder. A configuration can
 contain different action types in order; no configuration-level template_id is added.
 
-Unless stated otherwise, the examples use the API version supporting ETP and
-the configured default test organization. Configure credentials first, then
-select the region with `Set-Action1Region -ETP`. Builder output follows the configured session.
-The endpoint and Automation getters contact Action1 and require an authenticated
-session; the builders themselves only construct objects locally. Configure
-**Set-Action1Sign** before submitting a definition for ETP. See the related
-submission command for the complete create/read/cleanup flow.
+The local action, filter, schedule, and endpoint builders prepare objects without
+API calls. Configure credentials, a region, and a default organization before
+using getters and building the enclosing configuration. Its format follows the
+configured base URI. Configure **Set-Action1Sign** before real ETP submission.
+See **New-Action1Automation** and **Start-Action1Automation** for complete
+creation and run-now workflows.
 
 ## EXAMPLES
 
@@ -111,26 +110,26 @@ if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
 $target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationConfiguration -Name $runName `
-    -Actions @($action) -RetryMinutes 10 `
-    -StartTime ([DateTimeOffset]::UtcNow)
+$configuration = New-Action1AutomationConfiguration -Name $runName `
+    -Actions @($action) `
+    -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 10)
 ```
 
-Builds the filter and action before assembling the definition. No script-library
+Builds the filter and action before assembling the configuration. No script-library
 or package ID is invented. The action receives a new ID; the security-update scope
 and reboot preference are explicit. Use **Start-Action1Automation** for submission,
 instance discovery, read-back, and stop.
 
-### Example 2: Reconstruct an action from an existing schedule
+### Example 2: Reconstruct an action from an existing automation
 
 ```powershell
-$schedules = @(Get-Action1Automations -ErrorAction Stop)
-if ($schedules.Count -eq 0) { throw 'No source schedule was returned.' }
+$automations = @(Get-Action1Automations -ErrorAction Stop)
+if ($automations.Count -eq 0) { throw 'No source automation was returned.' }
 $source = Get-Action1Automation `
-    -AutomationId $schedules[0].id -ErrorAction Stop
+    -AutomationId $automations[0].id -ErrorAction Stop
 $stored = Get-Action1AutomationConfiguration -Automation $source
 $sourceActions = @($stored.actions | Where-Object { $null -ne $_ })
-if ($sourceActions.Count -eq 0) { throw 'The source schedule has no actions.' }
+if ($sourceActions.Count -eq 0) { throw 'The source automation has no actions.' }
 $sourceAction = $sourceActions[0]
 $actionParameters = @{
     Name = $sourceAction.name
@@ -141,7 +140,7 @@ if (-not [string]::IsNullOrWhiteSpace([string]$sourceAction.id)) {
     $actionParameters.ActionId = $sourceAction.id
 }
 $rebuiltAction = New-Action1AutomationAction @actionParameters
-$definition = New-Action1AutomationConfiguration -Name $stored.name `
+$configuration = New-Action1AutomationConfiguration -Name $stored.name `
     -Actions @($rebuiltAction) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 ```
@@ -151,17 +150,17 @@ A present action ID is preserved; omitting ActionId generates a new one. Supplyi
 Actions replaces the whole action array, so this example intentionally retains only
 the first action. Reconstruct all actions when the full source sequence is required.
 
-### Example 3: Reuse a newly built action in a disabled scheduled configuration
+### Example 3: Reuse a newly built action in a configuration with disabled timing
 
 ```powershell
-$scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationConfiguration -Name $scheduleName `
+$automationName = 'Documentation automation ' + [guid]::NewGuid().ToString('N')
+$configuration = New-Action1AutomationConfiguration -Name $automationName `
     -Actions @($action) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 ```
 
-Uses `$action` and `$target` from Example 1. Actions are components of either
-run-now or schedule definitions; this builder does not create a remote action.
+Uses `$action` from Example 1. Actions are components of either
+run-now or automation configurations; this builder does not create a remote action.
 See **New-Action1Automation** for creation, update, read-back, and removal.
 
 ### Example 4: Build inline script and reboot actions
@@ -194,7 +193,7 @@ invocation-argument builder.
 ### Example 5: Build deployment and uninstallation actions from stored package selections
 
 ```powershell
-$softwareAction = @($source.configuration.actions | Where-Object {
+$softwareAction = @($stored.actions | Where-Object {
     $_.template_id -eq 'deploy_package'
 } | Select-Object -First 1)
 if ($softwareAction.Count -eq 0) {
@@ -220,7 +219,7 @@ Uses the retrieved source from Example 2. Package IDs come from that source;
 deployment retains its version selectors, while uninstallation explicitly uses
 the all-versions wildcard. Each array entry maps one package ID to a version string.
 
-### Example 6: Combine a script and Update Ring in a scheduled configuration
+### Example 6: Combine a script and Update Ring in a configuration with schedule settings
 
 ```powershell
 $ringAction = New-Action1AutomationAction -Name 'Update Ring' `
@@ -234,7 +233,7 @@ $ringConfiguration = New-Action1AutomationConfiguration -Name 'Maintenance ring'
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 1500)
 ```
 
-Uses the filter and target from Example 1 and script action from Example 4.
+Uses the filter from Example 1 and script action from Example 4.
 Preserves the supplied action order and a zero-day installation delay. No
 preparatory script is inserted automatically. Use an enabled Schedule object
 when the configuration should execute on a schedule.

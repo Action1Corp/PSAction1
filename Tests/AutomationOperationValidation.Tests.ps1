@@ -130,17 +130,32 @@ InModuleScope PSAction1 {
                     -Operation RunNow } | Should Throw 'start_time'
         }
 
-        It 'executes the documented RunNow builder workflow in <Page>' -TestCases @(
-            @{ Page = 'New-Action1AutomationSchedule'; Example = 5 }
-            @{ Page = 'New-Action1AutomationConfiguration'; Example = 1 }
+        It 'executes the documented local builder workflow in <Page> for API <Version>' -TestCases @(
+            foreach ($version in @('3.0', '4.0')) {
+                @{
+                    Page = 'New-Action1AutomationSchedule'; Example = 5
+                    Version = $version; Operation = 'RunNow'
+                }
+                @{
+                    Page = 'New-Action1AutomationConfiguration'; Example = 1
+                    Version = $version; Operation = 'Schedule'
+                }
+            }
         ) {
-            param($Page, $Example)
+            param($Page, $Example, $Version, $Operation)
+            $script:Action1_BaseURI = "https://example.invalid/api/$Version"
+            Mock Read-Host { '33333333-3333-3333-3333-333333333333' }
             $path = Join-Path $script:ModuleRoot "docs\help\automation\$Page.md"
             $content = Get-Content -LiteralPath $path -Raw -Encoding UTF8
             $pattern = '(?s)### Example ' + $Example + ':.*?```powershell\r?\n(.*?)```'
             $match = [regex]::Match($content, $pattern)
             $match.Success | Should Be $true
-            & ([scriptblock]::Create($match.Groups[1].Value))
+            . ([scriptblock]::Create($match.Groups[1].Value))
+            Test-Action1AutomationConfiguration -Configuration $configuration `
+                -Operation $Operation | Should Be $true
+            $targets.Count | Should Be 1
+            $targets[0].id | Should Be '33333333-3333-3333-3333-333333333333'
+            Assert-MockCalled Read-Host -Times 1 -Exactly -Scope It
             Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }

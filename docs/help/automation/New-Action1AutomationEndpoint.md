@@ -29,27 +29,26 @@ Returns exactly one reference. Collect separate calls with `@(...)` to build an
 array of endpoint and endpoint-group references. For multiple IDs returned by
 a getter, call this command once per ID in a foreach loop.
 
-For a new definition, obtain an actual ID from **Get-Action1Endpoints** or
+For a new configuration, obtain an actual ID from **Get-Action1Endpoints** or
 **Get-Action1EndpointGroups**, build the references, and pass the collection as
 Endpoints to **Start-Action1Automation**, **New-Action1Automation**, or
 **Update-Action1Automation**. The builder does not look up or create endpoints or groups.
 
-Use **Get-Action1AutomationEndpoints** to extract stored references from a schedule
+Use **Get-Action1AutomationEndpoints** to extract stored references from an automation
 returned by Get-Action1Automation. Pass targets separately from the configuration
 to the submission command. An update replaces the whole target collection.
-Submission creates an instance or schedule, not endpoints or endpoint groups.
+Submission creates an execution instance or saved automation, not endpoints or endpoint groups.
 
-Unless stated otherwise, the examples use the API version supporting ETP and
-the configured default test organization. Configure credentials first, then
-select the region with `Set-Action1Region -ETP`. Builder output follows the configured session.
-The endpoint and Automation getters contact Action1 and require an authenticated
-session; the builders themselves only construct objects locally. Configure
-**Set-Action1Sign** before submitting a definition for ETP. See the related
-submission command for the complete create/read/cleanup flow.
+The local action, filter, schedule, and endpoint builders prepare objects without
+API calls. Configure credentials, a region, and a default organization before
+using getters and building the enclosing configuration. Its format follows the
+configured base URI. Configure **Set-Action1Sign** before real ETP submission.
+See **New-Action1Automation** and **Start-Action1Automation** for complete
+creation and run-now workflows.
 
 ## EXAMPLES
 
-### Example 1: Select connected endpoints and build a definition
+### Example 1: Select connected endpoints and build a configuration
 
 ```powershell
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop |
@@ -69,16 +68,16 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
     }
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationConfiguration -Name $runName `
-    -Actions @($action) -RetryMinutes 10 `
-    -StartTime ([DateTimeOffset]::UtcNow)
-Start-Action1Automation -AutomationConfiguration $definition `
+$configuration = New-Action1AutomationConfiguration -Name $runName `
+    -Actions @($action) `
+    -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 10)
+Start-Action1Automation -AutomationConfiguration $configuration `
     -Endpoints $automationEndpoints -WhatIf
 ```
 
 Resolves up to two connected endpoints before building their references.
 Pass the collection to the submission command through Endpoints, separately from actions
-and action filters. Starting the definition executes its actions on those endpoints.
+and action filters. Starting the configuration executes its actions on those endpoints.
 
 ### Example 2: Select endpoint groups returned by the service
 
@@ -88,15 +87,16 @@ if ($groups.Count -eq 0) { throw 'No endpoint group was returned.' }
 $groupTargets = @(foreach ($group in $groups) {
     New-Action1AutomationEndpoint -Id $group.id -Type EndpointGroup
 })
-$scheduleName = 'Documentation group schedule ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationConfiguration -Name $scheduleName `
+$automationName = 'Documentation group automation ' + [guid]::NewGuid().ToString('N')
+$configuration = New-Action1AutomationConfiguration -Name $automationName `
     -Actions @($action) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
+New-Action1Automation -AutomationConfiguration $configuration `
+    -Endpoints $groupTargets -WhatIf
 ```
 
-Uses `$action` from Example 1 and selects up to two groups. IDs come from the getter rather
-than made-up names or automatic ALL selection. The disabled definition can be
-submitted through **New-Action1Automation**.
+Uses `$action` from Example 1 and selects up to two groups returned by the service.
+WhatIf previews creation of an automation using those group references.
 
 ### Example 3: Combine endpoint groups and an endpoint
 
@@ -114,26 +114,26 @@ ConvertTo-Json -InputObject $mixedTargets -Depth 5
 Each call sets its own Type. The resulting array can contain both target types
 and can be passed directly as Endpoints to a submission command.
 
-### Example 4: Reconstruct stored endpoint references from an existing schedule
+### Example 4: Reconstruct stored endpoint references from an existing automation
 
 ```powershell
-$schedules = @(Get-Action1Automations -ErrorAction Stop)
-if ($schedules.Count -eq 0) { throw 'No source schedule was returned.' }
+$automations = @(Get-Action1Automations -ErrorAction Stop)
+if ($automations.Count -eq 0) { throw 'No source automation was returned.' }
 $source = Get-Action1Automation `
-    -AutomationId $schedules[0].id -ErrorAction Stop
+    -AutomationId $automations[0].id -ErrorAction Stop
 $automationEndpoints = @(Get-Action1AutomationEndpoints -Automation $source)
-$definition = Get-Action1AutomationConfiguration -Automation $source
+$configuration = Get-Action1AutomationConfiguration -Automation $source
 $timing = New-Action1AutomationSchedule -Disabled -RetryMinutes 10
-$definition.retry_minutes = $timing.retry_minutes
-$definition.settings = $timing.settings
-$definition.settings_timezone = $timing.settings_timezone
+$configuration.retry_minutes = $timing.retry_minutes
+$configuration.settings = $timing.settings
+$configuration.settings_timezone = $timing.settings_timezone
 Update-Action1Automation -AutomationInstanceId $source.id `
-    -AutomationConfiguration $definition -Endpoints $automationEndpoints -WhatIf
+    -AutomationConfiguration $configuration -Endpoints $automationEndpoints -WhatIf
 ```
 
 Extracts the entire stored collection, including mixed endpoints and groups, and
-previews a schedule update. Use the endpoint or endpoint-group getter when current
-target existence must be verified. Empty targets can be reused for a disabled schedule.
+previews an automation update. Use the endpoint or endpoint-group getter when current
+target existence must be verified. Empty targets can be reused for a disabled automation.
 
 ## PARAMETERS
 

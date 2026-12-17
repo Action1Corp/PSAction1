@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Gets automation schedules for the current Action1 organization.
+Lists saved automations for the current Action1 organization.
 
 ## SYNTAX
 
@@ -25,27 +25,33 @@ Get-Action1Automations [-AsPages] [-Limit <Int32>] [<CommonParameters>]
 
 ## DESCRIPTION
 
-Gets automation schedule records from `/automations/schedules/{orgId}` by using
+Gets automation records from `/automations/schedules/{orgId}` by using
 the module default organization configured by **Set-Action1DefaultOrg**.
 
 By default, the command retrieves all API pages and returns individual
-automation schedule objects to the pipeline without changing their properties.
+automation objects to the pipeline without changing their properties.
 
 Use **AsPages** to return one envelope object per API page for callers that need
-to process automation schedules page by page.
+to process automations page by page.
 
-Use **Limit** to control how many automation schedules are requested per API
+Use **Limit** to control how many automations are requested per API
 page. The value must be from 1 through 200. The default value is 200.
+
+Each automation is a saved resource with actions, targets, and schedule settings.
+The API route and response type AutomationSchedule identify that saved resource.
+Use **Get-Action1AutomationInstances** for running or completed executions.
+Extract configuration with **Get-Action1AutomationConfiguration** and targets
+with **Get-Action1AutomationEndpoints** before rebuilding or updating an automation.
 
 ## EXAMPLES
 
-### Example 1: Get all automation schedules
+### Example 1: Get all automations
 
 ```powershell
 Get-Action1Automations
 ```
 
-Gets all automation schedules in the current organization.
+Gets all automations in the current organization.
 
 ### Example 2: Use a smaller API page size
 
@@ -53,22 +59,33 @@ Gets all automation schedules in the current organization.
 Get-Action1Automations -Limit 50
 ```
 
-Gets all automation schedules, requesting up to 50 records per API page.
+Gets all automations, requesting up to 50 records per API page.
 
-### Example 3: Get automation schedule pages
+### Example 3: Get automation pages
 
 ```powershell
 Get-Action1Automations -AsPages -Limit 50
 ```
 
-Gets automation schedules as page envelope objects, requesting up to 50 records
+Gets automations as page envelope objects, requesting up to 50 records
 per API page.
+
+### Example 4: List names and timing from saved automations
+
+```powershell
+Get-Action1Automations | Get-Action1AutomationConfiguration |
+    Select-Object id, name, settings, settings_timezone, retry_minutes
+```
+
+Extracts configuration from each automation, handling flat and nested response
+layouts. The displayed id belongs to the extracted configuration; retain the
+original automation resource id when preparing an update or removal.
 
 ## PARAMETERS
 
 ### -AsPages
 
-Returns page envelope objects instead of individual automation schedule objects.
+Returns page envelope objects instead of individual automation objects.
 Each page object contains `Items`, `PageNumber`, `From`, `Limit`,
 `TotalItems`, and `NextPage`.
 
@@ -90,7 +107,7 @@ Accept wildcard characters: False
 
 ### -Limit
 
-Specifies how many automation schedules to request from Action1 per API page.
+Specifies how many automations to request from Action1 per API page.
 This controls the page size rather than the total number of returned records.
 
 The value must be from 1 through 200. The default value is 200.
@@ -120,11 +137,11 @@ You cannot pipe input to this command.
 
 ### System.Management.Automation.PSCustomObject
 
-Returns automation schedule objects from Action1.
+Returns automation objects from Action1.
 
 When **AsPages** is used, each page object contains `Items`, `PageNumber`,
 `From`, `Limit`, `TotalItems`, and `NextPage`. The `Items` property contains
-the automation schedule objects returned for that API page.
+the automation objects returned for that API page.
 
 ## NOTES
 
@@ -139,3 +156,6 @@ the Action1 API.
 [Get-Action1Automation](Get-Action1Automation.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
 [Get-Action1AutomationInstances](Get-Action1AutomationInstances.md)
+[Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)
+[Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
+[New-Action1Automation](New-Action1Automation.md)

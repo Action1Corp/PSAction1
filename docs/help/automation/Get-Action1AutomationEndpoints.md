@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Extracts endpoint references from a retrieved Automation schedule.
+Extracts endpoint and endpoint-group references from a saved automation for reuse.
 
 ## SYNTAX
 
@@ -58,41 +58,66 @@ one Automation object at a time; each object must have type AutomationSchedule.
 
 ## EXAMPLES
 
-### Example 1: Extract references from a stored schedule
+### Example 1: Extract target references from an automation response
 
 ```powershell
-$scheduleId = Read-Host 'Source schedule resource ID'
-$automation = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
-$endpoints = @($automation | Get-Action1AutomationEndpoints)
+$automationId = Read-Host 'Source automation ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$targets = @($automation | Get-Action1AutomationEndpoints)
 ```
 
-The getter contacts Action1. Endpoint extraction then runs locally.
+The getter contacts Action1. Extraction runs locally. Capture output with `@(...)`
+to obtain an array with zero, one, or multiple references, including mixed endpoints
+and groups. These references describe configured targets rather than execution results.
 
-### Example 2: Retrieve endpoint references by schedule ID
+### Example 2: Retrieve target references directly by automation ID
 
 ```powershell
-$scheduleId = Read-Host 'Source schedule resource ID'
-$endpoints = @(Get-Action1AutomationEndpoints -AutomationId $scheduleId)
+$automationId = Read-Host 'Source automation ID'
+$targets = @(Get-Action1AutomationEndpoints -AutomationId $automationId)
 ```
 
-Fetches one Automation through Get-Action1Automation and extracts its references.
+Fetches one automation and extracts its references. The API resource type is
+AutomationSchedule for both flat and nested response layouts.
 
-### Example 3: Rebuild configuration and preview an update with the stored targets
+### Example 3: Reuse targets when building a new automation configuration
 
 ```powershell
-$scheduleId = Read-Host 'Test schedule resource ID'
-$automation = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
-$endpoints = @(Get-Action1AutomationEndpoints -Automation $automation)
-$configuration = Get-Action1AutomationConfiguration -Automation $automation
-$configuration.name = 'Updated schedule'
-Update-Action1Automation -AutomationInstanceId $scheduleId `
-    -AutomationConfiguration $configuration -Endpoints $endpoints -WhatIf
+$automationId = Read-Host 'Source automation ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$targets = @(Get-Action1AutomationEndpoints -Automation $automation)
+$stored = Get-Action1AutomationConfiguration -Automation $automation
+$schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
+$configuration = New-Action1AutomationConfiguration -Name ($stored.name + ' Copy') `
+    -Actions $stored.actions -Schedule $schedule
+New-Action1Automation -AutomationConfiguration $configuration `
+    -Endpoints $targets -WhatIf
 ```
 
-Retains configuration identity and stored references. WhatIf skips signing and
-PATCH. An empty target collection is accepted by submission only for a disabled
-schedule. Configure session signing credentials with **Set-Action1Sign** before
-submitting an ETP request without WhatIf.
+Uses one response for configuration and target extraction. The new configuration
+holds actions and timing; targets are passed separately to submission. ETP receives
+a fresh configuration identity. Remove WhatIf to save the disabled copy. An empty
+target collection is accepted only with DISABLED schedule settings.
+
+### Example 4: Reuse targets for a separate run-now execution
+
+```powershell
+$automationId = Read-Host 'Source automation ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$targets = @(Get-Action1AutomationEndpoints -Automation $automation)
+$stored = Get-Action1AutomationConfiguration -Automation $automation
+if ($targets.Count -eq 0) { throw 'RunNow requires at least one target.' }
+$schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
+$configuration = New-Action1AutomationConfiguration `
+    -Name ($stored.name + ' Run now') -Actions $stored.actions -Schedule $schedule
+Start-Action1Automation -AutomationConfiguration $configuration `
+    -Endpoints $targets -WhatIf
+```
+
+Builds new RunNow timing instead of copying the saved schedule settings. Remove
+WhatIf to execute the stored actions on the extracted targets. The source automation
+and its schedule remain available. Configure **Set-Action1Sign** before real ETP
+submission, and use **Get-Action1AutomationInstances** to inspect executions.
 
 ## PARAMETERS
 
@@ -117,7 +142,7 @@ Accept wildcard characters: False
 
 ### -AutomationId
 
-The named schedule resource ID passed to Get-Action1Automation. Must be nonempty and
+The named automation resource ID passed to Get-Action1Automation. Must be nonempty and
 non-whitespace. Cannot be combined with Automation and does not accept pipeline
 input. Lookup uses the configured default organization and returns endpoint
 references after validating the retrieved Automation object.
@@ -142,7 +167,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ### System.Object
 
-You can pipe Automation schedule objects to the Automation parameter.
+You can pipe automation objects to the Automation parameter.
 
 ## OUTPUTS
 
@@ -154,7 +179,7 @@ an array even for an empty or singleton collection.
 ## NOTES
 
 The Automation parameter set extracts references locally. AutomationId performs
-a schedule GET before extraction. Get-Action1AutomationInstanceEndpointsResults
+an automation GET before extraction. Get-Action1AutomationInstanceEndpointsResults
 retrieves execution results from the service and serves a different purpose.
 
 ## RELATED LINKS

@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Gets result details for an endpoint in an automation instance in the current Action1 organization.
+Gets endpoint result details for one running or completed automation execution.
 
 ## SYNTAX
 
@@ -37,6 +37,13 @@ objects to the pipeline without changing their properties.
 Use **AsPages** to return one envelope object per API page. Use **Limit** to
 control how many detail records are requested per API page. The value must be
 from 1 through 200. The default value is 200.
+
+AutomationInstanceId identifies one running or completed automation execution.
+Obtain it with **Get-Action1AutomationInstances** and inspect it with
+**Get-Action1AutomationInstance**. Results can change while an execution is active.
+Saved automation IDs and configuration GUIDs identify different objects.
+Use **Get-Action1AutomationEndpoints** to extract the saved automation's target
+references when building another configuration.
 
 ## EXAMPLES
 

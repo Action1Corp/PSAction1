@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Starts an automation in the current Action1 organization.
+Runs an automation immediately, creating an automation instance in the current organization.
 
 ## SYNTAX
 
@@ -19,150 +19,117 @@ Start-Action1Automation [-AutomationConfiguration] <Object> [-Endpoints] <Object
 
 ## DESCRIPTION
 
-Starts an automation by sending a POST request to
-`/automations/instances/{orgId}` using the module default organization configured
-by **Set-Action1DefaultOrg**.
+Submits an automation configuration for a one-time run-now execution by sending
+POST to `/automations/instances/{orgId}` using the default organization configured
+by **Set-Action1DefaultOrg**. The resulting automation instance represents the
+running or completed execution. Supply configuration and targets; this command
+has no automation ID parameter and does not look up a saved automation.
 
-Supply **AutomationConfiguration** as the configuration object returned by
-**New-Action1AutomationConfiguration**, and pass target references separately with
-**Endpoints**. Build references with **New-Action1AutomationEndpoint**, or extract
-them from a retrieved schedule with **Get-Action1AutomationEndpoints**. Configuration
-fields include actions and timing and exclude endpoints, signatures, and a wrapper.
+Build an action filter with **New-Action1AutomationActionFilter**, an action with
+**New-Action1AutomationAction**, RunNow timing with
+**New-Action1AutomationSchedule -RunNow**, and configuration with
+**New-Action1AutomationConfiguration**. Build target references separately with
+**New-Action1AutomationEndpoint**. To reuse a saved automation, retrieve it with
+**Get-Action1Automation**, extract its actions with
+**Get-Action1AutomationConfiguration** and targets with
+**Get-Action1AutomationEndpoints**, and build a new configuration with RunNow
+timing. Its saved schedule settings are not suitable for a run-now submission.
 
-Only RunNow configurations are accepted. Build timing with
-**New-Action1AutomationSchedule -RunNow -RetryMinutes** and pass it to
-**New-Action1AutomationConfiguration -Schedule**. For ETP, start_time must be a
-valid UTC timestamp in yyyy-MM-dd_HH-mm-ss format. Build RunNow timing close to
-submission to use the current time. The existing configuration-builder workflow
-with RetryMinutes and optional StartTime remains supported. The default API's
-run-now format does not require start_time. Neither API accepts settings or
-settings_timezone fields for a run, including empty or null fields.
-Invalid configurations produce Write-Error and stop before signing or submission;
-use -ErrorAction Stop for a terminating error. The timestamp is validated for
-format and calendar validity; its age is not checked or changed.
+Only RunNow configurations are accepted. For ETP, start_time must be a valid UTC
+timestamp in yyyy-MM-dd_HH-mm-ss format. Build RunNow timing close to submission
+because its timestamp is captured during construction and is not refreshed here.
+Alternatively, use **New-Action1AutomationConfiguration -RetryMinutes** with an
+optional ETP-only StartTime. The default API omits start_time. Both APIs reject
+settings and settings_timezone, including null or empty fields. RunNow requires
+at least one endpoint or endpoint-group reference.
 
-The configured region's base URI determines the request format. Without ETP,
-configuration fields and endpoints are combined at the root. For ETP, the command
-builds a body with root-level configuration and endpoints, signs only configuration
-using the session credentials set by **Set-Action1Sign**, and attaches root-level
-signatures before submission. The shared request helper serializes the final body
-as JSON. Unsupported API versions fail before signing or submission.
+The configured base URI selects the API format. Without ETP, configuration fields
+and endpoints are combined at the root. With ETP, the request has configuration
+and endpoints at the root; configuration is signed using credentials configured
+through **Set-Action1Sign**, and root-level signatures are attached. A missing
+ETP configuration GUID is generated in the request. The supplied configuration
+and targets are not modified; nested values remain shared. Invalid configuration,
+targets, or signatures prevent submission. Signature validation checks structure,
+not cryptographic validity. Use -ErrorAction Stop for terminating errors.
 
-The supplied configuration and endpoint references are not modified. A missing
-ETP configuration GUID is generated in the request, which receives one fresh
-signature. Nested configuration values remain shared with the supplied object.
-Signature validation checks reference and signature fields (alg, iat, kid, value),
-not cryptographic validity. Signing failures or invalid signatures prevent the
-request. RunNow requires a nonempty endpoint array. Null or
-malformed endpoint references are rejected before signing. Other service errors
-are reported by the request helper.
+The command prompts for confirmation by default. **-WhatIf** skips signing and
+the POST request. **-Force** suppresses confirmation while honoring **-WhatIf**.
+Earlier getters and builders still run. Once submitted, actions can execute on
+the targets; auto_reboot = 'no' in the update example disables automatic reboot.
 
-The command prompts for confirmation before starting an automation.
-Use **-WhatIf** to preview the operation without signing or sending the POST
-request. Use **-Force** to suppress confirmation prompts while still honoring
-**-WhatIf**.
+Use **Get-Action1AutomationInstances** for completed instances and its
+**-NotCompleted** switch for active or pending instances. An instance resource ID,
+a saved automation ID, and an ETP configuration GUID have separate roles. Use
+instance IDs with **Get-Action1AutomationInstance**,
+**Get-Action1AutomationInstanceEndpointsResults**,
+**Get-Action1AutomationInstanceEndpointDetails**, and
+**Stop-Action1AutomationInstance**.
 
-Build from scratch by resolving real endpoint/group IDs and constructing a
-filter, action, target, and **New-Action1AutomationConfiguration**. To reuse stored
-actions, retrieve a schedule with **Get-Action1AutomationConfiguration** and pass
-the selected actions, name, and run timing explicitly. The builder generates a
-new ETP configuration GUID and uses the current default organization.
-
-The unsigned run-now definition is sometimes called an Automation Instance
-Definition. An Automation instance itself exists only after submission. Its
-execution ID, the ETP configuration GUID, and a schedule resource ID have
-different roles. Discover the new instance from completed and active lists using
-the baseline IDs and a generated name, read it by that instance ID, then pass the
-same ID to **Stop-Action1AutomationInstance**. There is no public instance update or delete
-command; starting a revised definition creates a separate run.
-
-The examples use an authenticated session configured for ETP,
-a default test organization, and signing credentials configured through
-**Set-Action1Credentials**, **Set-Action1Region -ETP**, **Set-Action1DefaultOrg**, and
-**Set-Action1Sign**. The definition's API version and organization must match
-the submission URI. The security-update action can install matching updates when
-started; its `auto_reboot = 'no'` parameter disables automatic reboot. Schedules
-in these examples remain `DISABLED`.
+The examples assume credentials, a region, and a default organization configured
+through **Set-Action1Credentials**, **Set-Action1Region**, and
+**Set-Action1DefaultOrg**. Configure **Set-Action1Sign** before real ETP submission.
+Configuration must match the configured API version and organization.
 
 ## EXAMPLES
 
-### Example 1: Build from scratch, start, discover, read, and stop one run
+### Example 1: Build all components and run an automation now
 
 ```powershell
-$endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
-if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
-
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
 $action = New-Action1AutomationAction -Name 'Security updates' `
     -ActionType DeployUpdate -Scope MatchingFilters -Filters @($filter) `
     -RebootOptions @{ auto_reboot = 'no' }
 
+$endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
+if ($endpoints.Count -eq 0) { throw 'No connected endpoint was returned.' }
+$targets = @(New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint)
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
-$timing = New-Action1AutomationSchedule -RunNow -RetryMinutes 10
-$definition = New-Action1AutomationConfiguration -Name $runName `
-    -Actions @($action) -Schedule $timing
 
-# Save both completed and active IDs before submitting the definition.
+# Capture completed and active instance IDs before starting.
 $beforeIds = @(
     @(Get-Action1AutomationInstances -ErrorAction Stop) +
     @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
         Select-Object -ExpandProperty id -Unique
 )
-$startResponse = Start-Action1Automation -AutomationConfiguration $definition `
-    -Force -ErrorAction Stop -Endpoints @($target)
 
-$created = $null
-for ($attempt = 1; $attempt -le 6; $attempt++) {
-    $instances = @(
-        @(Get-Action1AutomationInstances -ErrorAction Stop) +
-        @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
-            Sort-Object -Property id -Unique
-    )
-    $matches = @($instances | Where-Object {
-        $itemName = if ($_.configuration.name) { $_.configuration.name } else { $_.name }
-        $_.id -notin $beforeIds -and $itemName -ceq $runName
-    })
-    if ($matches.Count -gt 1) { throw 'More than one fresh run matches this name.' }
-    if ($matches.Count -eq 1) { $created = $matches[0]; break }
-    if ($attempt -lt 6) { Start-Sleep -Seconds 2 }
-}
-if ($null -eq $created) { throw 'The new run did not appear before the timeout.' }
-$instanceId = [string]$created.id
-$details = Get-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
-if ($null -eq $details -or $details.id -ne $instanceId) { throw 'Instance read-back failed.' }
-
-$stopResponse = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId `
-    -Force -ErrorAction Stop
+# Build RunNow timing immediately before constructing and submitting configuration.
+$schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
+$configuration = New-Action1AutomationConfiguration -Name $runName `
+    -Actions @($action) -Schedule $schedule
+$startResponse = Start-Action1Automation -AutomationConfiguration $configuration `
+    -Endpoints $targets -ErrorAction Stop
 ```
 
-The builder returns an unsigned run-now definition. For ETP, Start signs its final
-configuration and submits POST. Bounded list discovery identifies the new instance
-even if it completes quickly. Read-back and stop use the discovered instance ID.
-The stop response acknowledges the request; it does not delete execution history.
+Creates the filter, action, endpoint reference, RunNow timing, and configuration,
+then prompts before starting execution. Matching security updates can be installed
+on the selected endpoint. Use WhatIf on Start-Action1Automation to preview the
+submission. This creates a separate execution instance without saving an automation.
 
-### Example 2: Select actions from an existing schedule and start a separate run
+### Example 2: Run saved automation actions on its stored targets
 
 ```powershell
-$scheduleId = Read-Host 'Source schedule resource ID'
-$source = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
-$stored = Get-Action1AutomationConfiguration -Automation $source
-$runTargets = @(Get-Action1AutomationEndpoints -Automation $source)
-$runName = 'Documentation cloned run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationConfiguration `
-    -Name $runName -Actions $stored.actions -RetryMinutes 10 `
-    -StartTime ([DateTimeOffset]::UtcNow)
+$automationId = Read-Host 'Source automation ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$stored = Get-Action1AutomationConfiguration -Automation $automation
+$targets = @(Get-Action1AutomationEndpoints -Automation $automation)
+if ($targets.Count -eq 0) { throw 'RunNow requires at least one target.' }
+$schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
+$configuration = New-Action1AutomationConfiguration `
+    -Name ($stored.name + ' Run now') -Actions $stored.actions -Schedule $schedule
+Start-Action1Automation -AutomationConfiguration $configuration `
+    -Endpoints $targets -WhatIf
+```
 
-# Save both completed and active IDs before submitting the definition.
-$beforeIds = @(
-    @(Get-Action1AutomationInstances -ErrorAction Stop) +
-    @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
-        Select-Object -ExpandProperty id -Unique
-)
-$startResponse = Start-Action1Automation -AutomationConfiguration $definition `
-    -Force -ErrorAction Stop -Endpoints $runTargets
+Extracts configuration and endpoint references from one saved automation response,
+then creates a new configuration with RunNow timing and a fresh ETP configuration
+identity. The saved automation retains its existing schedule. Remove WhatIf to
+execute the selected actions on its targets.
 
+### Example 3: Find the execution started in Example 1 and inspect its results
+
+```powershell
+# Continue with $beforeIds and the unique $runName from Example 1.
 $created = $null
 for ($attempt = 1; $attempt -le 6; $attempt++) {
     $instances = @(
@@ -174,36 +141,42 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
         $itemName = if ($_.configuration.name) { $_.configuration.name } else { $_.name }
         $_.id -notin $beforeIds -and $itemName -ceq $runName
     })
-    if ($matches.Count -gt 1) { throw 'More than one fresh run matches this name.' }
+    if ($matches.Count -gt 1) { throw 'More than one new instance matches.' }
     if ($matches.Count -eq 1) { $created = $matches[0]; break }
     if ($attempt -lt 6) { Start-Sleep -Seconds 2 }
 }
-if ($null -eq $created) { throw 'The new run did not appear before the timeout.' }
+if ($null -eq $created) { throw 'The new instance was not listed in time.' }
 $instanceId = [string]$created.id
-$details = Get-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
-if ($null -eq $details -or $details.id -ne $instanceId) { throw 'Instance read-back failed.' }
-
-$stopResponse = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId `
-    -Force -ErrorAction Stop
+$instance = Get-Action1AutomationInstance -AutomationInstanceId $instanceId `
+    -ErrorAction Stop
+$results = @(Get-Action1AutomationInstanceEndpointsResults `
+    -AutomationInstanceId $instanceId -ErrorAction Stop)
 ```
 
-Selects stored schedule actions and targets explicitly. The builder generates a fresh
-ETP configuration identity and start time. This creates a separate execution.
+Checks both lists because a run may complete quickly. The instance ID comes from
+the newly listed execution. The API submission response is returned unchanged;
+do not assume its id is an execution ID. Results can change while a run proceeds.
+Use **Stop-Action1AutomationInstance** with this instance ID to request that an
+active run stop. Completed actions are not undone.
 
-### Example 3: Load a saved definition, rebuild it, and preview submission
+### Example 4: Rebuild a saved configuration file and preview execution
 
 ```powershell
 $saved = Get-Content -LiteralPath '.\AutomationConfiguration.json' -Raw | ConvertFrom-Json
-$definition = New-Action1AutomationConfiguration `
-    -Name ('Preview run ' + [guid]::NewGuid().ToString('N')) `
-    -Actions $saved.actions -RetryMinutes ([int]$saved.retry_minutes) `
-    -StartTime ([DateTimeOffset]::UtcNow)
-Start-Action1Automation -AutomationConfiguration $definition -Force -WhatIf -Endpoints @($target)
+$endpointId = Read-Host 'Target endpoint GUID'
+$targets = @(New-Action1AutomationEndpoint -Id $endpointId -Type Endpoint)
+$schedule = New-Action1AutomationSchedule -RunNow `
+    -RetryMinutes ([int]$saved.retry_minutes)
+$configuration = New-Action1AutomationConfiguration -Name ($saved.name + ' Run now') `
+    -Actions $saved.actions -Schedule $schedule
+Start-Action1Automation -AutomationConfiguration $configuration `
+    -Endpoints $targets -Force -WhatIf
 ```
 
-The file must contain configuration for the configured organization. The separate target reference comes from Example 1.
-The builder returns an unsigned object. WhatIf skips signing and submission,
-including when Force is present; it does not skip the earlier file read or builder.
+The file contains configuration fields, such as output saved from
+Get-Action1AutomationConfiguration with ConvertTo-Json -Depth 20. The builder
+selects actions and creates fresh RunNow timing for the configured API version.
+WhatIf skips signing and execution even with Force.
 
 ## PARAMETERS
 
@@ -309,10 +282,9 @@ You cannot pipe input to this command.
 
 ### System.Management.Automation.PSCustomObject
 
-Returns the Action1 API submission response without changing its properties.
-The response shape depends on the service. Use the completed/active list
-difference and detail getter shown above to obtain the new instance resource
-ID rather than assuming a response ID is that execution ID.
+Returns the API submission response unchanged. Use the completed and active
+instance lists and **Get-Action1AutomationInstance** to locate the resulting
+execution. The response shape depends on the service.
 
 ## NOTES
 

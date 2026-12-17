@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Deletes an automation schedule in the current Action1 organization.
+Deletes a saved automation from the current Action1 organization.
 
 ## SYNTAX
 
@@ -19,57 +19,60 @@ Remove-Action1Automation [-AutomationId] <String> [-Force] [-WhatIf] [-Confirm] 
 
 ## DESCRIPTION
 
-Deletes an automation schedule by sending a DELETE request to
+Deletes a saved automation by sending DELETE to
 `/automations/schedules/{orgId}/{automationId}` using the module default
-organization configured by **Set-Action1DefaultOrg**. The
-**AutomationId** parameter supplies the `{automationId}` path segment
-and identifies the schedule to delete.
+organization configured by **Set-Action1DefaultOrg**. AutomationId identifies
+the saved resource returned by **Get-Action1Automations** or
+**Get-Action1Automation**. Its configuration includes actions and schedule settings.
+The API route and response type AutomationSchedule refer to that automation.
 
-The command uses **ConfirmImpact = High** and prompts for confirmation with the
-default confirmation preference. Use **-WhatIf** to preview the operation without
-initializing the default organization or sending the DELETE request. Use
-**-Force** or **-Confirm:$false** to suppress confirmation prompts. **-Force**
-still honors **-WhatIf**.
+To stop a running execution, use **Stop-Action1AutomationInstance** with its
+execution instance ID. This command accepts the saved automation ID; it does not
+send an instance stop request.
+
+The command uses **ConfirmImpact = High** and prompts for confirmation by default.
+**-WhatIf** skips default organization initialization and the DELETE request.
+**-Force** or **-Confirm:$false** suppresses confirmation. Force still honors WhatIf.
 
 ## EXAMPLES
 
-### Example 1: Delete an automation schedule
+### Example 1: Inspect and delete a saved automation
 
 ```powershell
-Remove-Action1Automation `
-    -AutomationId '11111111-1111-1111-1111-111111111111'
+$automationId = Read-Host 'Automation ID to remove'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$automation | Get-Action1AutomationConfiguration | Format-List
+Remove-Action1Automation -AutomationId $automationId -ErrorAction Stop
 ```
 
-Prompts for confirmation and deletes the specified schedule in the current
-organization if confirmed.
+Reads the automation and displays its configuration, then prompts before deletion.
+Use the saved automation resource ID rather than an execution instance ID.
 
-### Example 2: Delete an automation schedule without prompting
+### Example 2: Delete an automation without prompting
 
 ```powershell
-Remove-Action1Automation `
-    -AutomationId '11111111-1111-1111-1111-111111111111' `
-    -Force
+$automationId = Read-Host 'Automation ID to remove'
+Remove-Action1Automation -AutomationId $automationId -Force -ErrorAction Stop
 ```
 
-Deletes the specified schedule without prompting for confirmation.
+Deletes the specified saved automation without confirmation.
 
-### Example 3: Preview an automation schedule deletion
+### Example 3: Preview deleting an automation
 
 ```powershell
-Remove-Action1Automation `
-    -AutomationId '11111111-1111-1111-1111-111111111111' `
-    -Force `
-    -WhatIf
+$automationId = Read-Host 'Automation ID to remove'
+Remove-Action1Automation -AutomationId $automationId -Force -WhatIf
 ```
 
-Shows the deletion operation and returns a result with **Status** set to
-**Skipped**, without sending an API request, even when **-Force** is specified.
+Shows the operation and returns Status = Skipped without making an API request,
+even with Force. The result's AutomationInstanceId property contains the saved
+automation ID supplied to AutomationId; its property name is retained for compatibility.
 
 ## PARAMETERS
 
 ### -AutomationId
 
-Specifies the ID of the automation schedule to delete. This value supplies the
+Specifies the ID of the automation to delete. This value supplies the
 `{automationId}` path segment. Supply a single ID containing only ASCII letters,
 digits, hyphens, underscores, periods, or tildes. The value cannot be null, empty,
 `.` or `..`. URLs, paths, percent-encoded values, whitespace, query strings, and
@@ -90,7 +93,7 @@ Accept wildcard characters: False
 
 ### -Confirm
 
-Prompts you for confirmation before deleting the automation schedule.
+Prompts you for confirmation before deleting the automation.
 
 ```yaml
 Type: SwitchParameter
@@ -173,3 +176,5 @@ result can be returned.
 [New-Action1Automation](New-Action1Automation.md)
 [Update-Action1Automation](Update-Action1Automation.md)
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
+[Get-Action1Automation](Get-Action1Automation.md)
+[Stop-Action1AutomationInstance](Stop-Action1AutomationInstance.md)

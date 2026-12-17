@@ -49,29 +49,27 @@ choice produces a terminating error identifying the filter, rejected value, and
 supported choices.
 
 Use the returned object with the typed Filters parameter or inside the raw
-Parameters dictionary of **New-Action1AutomationAction**, then place that action
-in a run-now or scheduled configuration. Filters select action content; they do
-not select endpoint targets.
-The definition is submitted with **Start-Action1Automation** or
-**New-Action1Automation**, and updated schedules use
-**Update-Action1Automation**.
+Parameters dictionary of **New-Action1AutomationAction**, then place the action
+in a configuration for a saved automation or a run-now execution. Filters select
+action content; endpoint references select targets. Submit the configuration with
+**Start-Action1Automation** or **New-Action1Automation**. Use
+**Update-Action1Automation** to update a saved automation.
 
 There is no existing-object parameter. Reconstruct a stored filter by explicitly
 passing its name, values, and operator. Retrieve stored actions with
 **Get-Action1AutomationConfiguration** and pass the selected actions explicitly
 to the configuration builder.
 
-Unless stated otherwise, the examples use the API version supporting ETP and
-the configured default test organization. Configure credentials first, then
-select the region with `Set-Action1Region -ETP`. Builder output follows the configured session.
-The endpoint and Automation getters contact Action1 and require an authenticated
-session; the builders themselves only construct objects locally. Configure
-**Set-Action1Sign** before submitting a definition for ETP. See the related
-submission command for the complete create/read/cleanup flow.
+The local action, filter, schedule, and endpoint builders prepare objects without
+API calls. Configure credentials, a region, and a default organization before
+using getters and building the enclosing configuration. Its format follows the
+configured base URI. Configure **Set-Action1Sign** before real ETP submission.
+See **New-Action1Automation** and **Start-Action1Automation** for complete
+creation and run-now workflows.
 
 ## EXAMPLES
 
-### Example 1: Build a filter, action, and new Automation definition
+### Example 1: Build a filter, action, and new automation configuration
 
 ```powershell
 $filter = New-Action1AutomationActionFilter -Name update_types `
@@ -85,25 +83,25 @@ if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
 $target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationConfiguration -Name $runName `
-    -Actions @($action) -RetryMinutes 10 `
-    -StartTime ([DateTimeOffset]::UtcNow)
+$configuration = New-Action1AutomationConfiguration -Name $runName `
+    -Actions @($action) `
+    -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 10)
 ```
 
 The singleton filter value is kept as an array and the filter is wrapped in the
-action parameter `filters` array. Targets are supplied separately. This only builds
-the unsigned definition; **Start-Action1Automation** submits it and creates a run.
+action parameter `filters` array. Targets are supplied separately. This builds
+the unsigned configuration; **Start-Action1Automation** submits it and creates a run.
 
 ### Example 2: Reconstruct a filter from an existing action
 
 ```powershell
-$schedules = @(Get-Action1Automations -ErrorAction Stop)
-if ($schedules.Count -eq 0) { throw 'No source schedule was returned.' }
+$automations = @(Get-Action1Automations -ErrorAction Stop)
+if ($automations.Count -eq 0) { throw 'No source automation was returned.' }
 $source = Get-Action1Automation `
-    -AutomationId $schedules[0].id -ErrorAction Stop
+    -AutomationId $automations[0].id -ErrorAction Stop
 $stored = Get-Action1AutomationConfiguration -Automation $source
 $sourceActions = @($stored.actions | Where-Object { $null -ne $_ })
-if ($sourceActions.Count -eq 0) { throw 'The source schedule has no actions.' }
+if ($sourceActions.Count -eq 0) { throw 'The source automation has no actions.' }
 $sourceAction = $sourceActions[0]
 $sourceFilters = @($sourceAction.params.filters | Where-Object { $null -ne $_ })
 if ($sourceFilters.Count -eq 0) { throw 'The source action has no filters.' }
@@ -117,7 +115,7 @@ foreach ($property in $sourceAction.params.PSObject.Properties) {
 $parameters.filters = @($filter)
 $rebuiltAction = New-Action1AutomationAction -Name $sourceAction.name `
     -TemplateId $sourceAction.template_id -Parameters $parameters
-$definition = New-Action1AutomationConfiguration -Name $stored.name `
+$configuration = New-Action1AutomationConfiguration -Name $stored.name `
     -Actions @($rebuiltAction) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 ```
