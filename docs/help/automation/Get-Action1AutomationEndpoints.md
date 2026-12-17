@@ -83,8 +83,8 @@ Fetches one Automation through Get-Action1Automation and extracts its references
 $scheduleId = Read-Host 'Test schedule resource ID'
 $automation = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
 $endpoints = @(Get-Action1AutomationEndpoints -Automation $automation)
-$configuration = New-Action1AutomationConfiguration -ExistingAutomation $automation `
-    -Name 'Updated schedule'
+$configuration = Get-Action1AutomationConfiguration -Automation $automation
+$configuration.name = 'Updated schedule'
 Update-Action1Automation -AutomationInstanceId $scheduleId `
     -AutomationConfiguration $configuration -Endpoints $endpoints -WhatIf
 ```
@@ -166,3 +166,4 @@ retrieves execution results from the service and serves a different purpose.
 [Start-Action1Automation](Start-Action1Automation.md)
 [Update-Action1Automation](Update-Action1Automation.md)
 [Get-Action1AutomationInstanceEndpointsResults](Get-Action1AutomationInstanceEndpointsResults.md)
+[Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)

@@ -29,8 +29,8 @@ The command prompts for confirmation before stopping the automation instance.
 Use **-WhatIf** to preview the operation without sending the POST request. Use
 **-Force** to suppress confirmation prompts while still honoring **-WhatIf**.
 
-A definition built from scratch with **New-Action1AutomationConfiguration**, or
-rebuilt with its ExistingAutomation parameter, follows the same lifecycle:
+A configuration built with **New-Action1AutomationConfiguration** from explicit
+actions, name, and timing follows this lifecycle:
 **Start-Action1Automation** -> find the fresh instance in completed/active lists ->
 **Get-Action1AutomationInstance** -> this command. Stop accepts the discovered
 instance resource ID, not the definition object, configuration GUID, or schedule
@@ -221,3 +221,4 @@ The command reports an error if the request helper returns a null response.
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
 [Update-Action1Automation](Update-Action1Automation.md)
 [Remove-Action1Automation](Remove-Action1Automation.md)
+[Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)

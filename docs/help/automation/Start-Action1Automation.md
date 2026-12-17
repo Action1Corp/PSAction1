@@ -51,10 +51,10 @@ request. Use **-Force** to suppress confirmation prompts while still honoring
 **-WhatIf**.
 
 Build from scratch by resolving real endpoint/group IDs and constructing a
-filter, action, target, and **New-Action1AutomationConfiguration**. Build from an
-existing object by reading one instance and passing it to that builder through
-ExistingAutomation. Supply missing actions to the builder and targets to submission and
-choose a new configuration GUID and start time for the separate execution.
+filter, action, target, and **New-Action1AutomationConfiguration**. To reuse stored
+actions, retrieve a schedule with **Get-Action1AutomationConfiguration** and pass
+the selected actions, name, and run timing explicitly. The builder generates a
+new ETP configuration GUID and uses the current default organization.
 
 The unsigned run-now definition is sometimes called an Automation Instance
 Definition. An Automation instance itself exists only after submission. Its
@@ -90,7 +90,6 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $runName `
     -Actions @($action) -RetryMinutes 10 `
-    -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 
 # Save both completed and active IDs before submitting the definition.
@@ -131,23 +130,16 @@ configuration and submits POST. Bounded list discovery identifies the new instan
 even if it completes quickly. Read-back and stop use the discovered instance ID.
 The stop response acknowledges the request; it does not delete execution history.
 
-### Example 2: Build from an existing instance and start a separate run
+### Example 2: Select actions from an existing schedule and start a separate run
 
 ```powershell
-$instances = @(
-    @(Get-Action1AutomationInstances -ErrorAction Stop) +
-    @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
-        Sort-Object -Property id -Unique
-)
-if ($instances.Count -eq 0) { throw 'No source instance was returned.' }
-$source = Get-Action1AutomationInstance `
-    -AutomationInstanceId $instances[0].id -ErrorAction Stop
-
+$scheduleId = Read-Host 'Source schedule resource ID'
+$source = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
+$stored = Get-Action1AutomationConfiguration -Automation $source
+$runTargets = @(Get-Action1AutomationEndpoints -Automation $source)
 $runName = 'Documentation cloned run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
-    -Name $runName -Actions @($action) -RetryMinutes 10 `
-    -OrganizationId (Get-Action1DefaultOrgId) `
-    -ConfigurationId ([guid]::NewGuid().ToString()) `
+$definition = New-Action1AutomationConfiguration `
+    -Name $runName -Actions $stored.actions -RetryMinutes 10 `
     -StartTime ([DateTimeOffset]::UtcNow)
 
 # Save both completed and active IDs before submitting the definition.
@@ -157,7 +149,7 @@ $beforeIds = @(
         Select-Object -ExpandProperty id -Unique
 )
 $startResponse = Start-Action1Automation -AutomationConfiguration $definition `
-    -Force -ErrorAction Stop -Endpoints @($target)
+    -Force -ErrorAction Stop -Endpoints $runTargets
 
 $created = $null
 for ($attempt = 1; $attempt -le 6; $attempt++) {
@@ -183,18 +175,16 @@ $stopResponse = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId
     -Force -ErrorAction Stop
 ```
 
-Uses the freshly built `$action` and real `$target` from Example 1 to supplement or
-replace source collections. It explicitly replaces configuration identity and start
-time. This creates a new execution; it does not update the original instance.
-When the source has usable actions, Actions can be omitted from the configuration builder. Pass Endpoints separately to submission.
+Selects stored schedule actions and targets explicitly. The builder generates a fresh
+ETP configuration identity and start time. This creates a separate execution.
 
 ### Example 3: Load a saved definition, rebuild it, and preview submission
 
 ```powershell
 $saved = Get-Content -LiteralPath '.\AutomationConfiguration.json' -Raw | ConvertFrom-Json
-$definition = New-Action1AutomationConfiguration -ExistingAutomation $saved `
+$definition = New-Action1AutomationConfiguration `
     -Name ('Preview run ' + [guid]::NewGuid().ToString('N')) `
-    -ConfigurationId ([guid]::NewGuid().ToString()) `
+    -Actions $saved.actions -RetryMinutes ([int]$saved.retry_minutes) `
     -StartTime ([DateTimeOffset]::UtcNow)
 Start-Action1Automation -AutomationConfiguration $definition -Force -WhatIf -Endpoints @($target)
 ```
@@ -333,3 +323,4 @@ The command reports an error if the request helper returns a null response.
 [Stop-Action1AutomationInstance](Stop-Action1AutomationInstance.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)
+[Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)

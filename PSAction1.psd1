@@ -148,6 +148,7 @@
         'Get-Action1AutomationInstanceEndpointsResults'
         'Get-Action1AutomationInstanceEndpointDetails'
         'Get-Action1Automation'
+        'Get-Action1AutomationConfiguration'
         'Get-Action1AutomationEndpoints'
         'Get-Action1Automations'
         'Get-Action1AutomationDeploymentStatuses'

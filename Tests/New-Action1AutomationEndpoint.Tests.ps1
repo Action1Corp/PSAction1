@@ -28,6 +28,7 @@ InModuleScope PSAction1 {
         BeforeEach {
             $script:savedEndpointsBaseUri = $script:Action1_BaseURI
             $script:Action1_BaseURI = ''
+            $script:Action1_Default_Org_Id = '11111111-1111-1111-1111-111111111111'
             $script:endpointIds = @(
                 '11111111-1111-1111-1111-111111111111'
                 '22222222-2222-2222-2222-222222222222'
@@ -114,10 +115,8 @@ InModuleScope PSAction1 {
             )
             $action = New-Action1AutomationAction -Name Test -TemplateId run_script `
                 -Parameters @{ run_script_id = 'synthetic_script' }
-            $options = @{}
-            if ($Version -eq '4.0') { $options.OrganizationId = $endpointIds[0] }
             $configuration = New-Action1AutomationConfiguration -Name Test -Actions @($action) `
-                -RetryMinutes 60 @options
+                -RetryMinutes 60
             $body = ConvertTo-Action1AutomationRequestBody -Configuration $configuration `
                 -Endpoints $references -Operation RunNow
             $body.endpoints.Count | Should Be 4
@@ -130,7 +129,7 @@ InModuleScope PSAction1 {
             }
         }
 
-        It 'preserves separate <TargetMode> targets with new and cloned API <Version> configurations' -TestCases @(
+        It 'preserves separate <TargetMode> targets with new and manually rebuilt API <Version> configurations' -TestCases @(
             @{ Version = '3.0'; TargetMode = 'EndpointOnly' }
             @{ Version = '3.0'; TargetMode = 'EndpointGroupOnly' }
             @{ Version = '3.0'; TargetMode = 'Mixed' }
@@ -158,18 +157,15 @@ InModuleScope PSAction1 {
                             -At '18:59:00' -RetryMinutes 1500 -Timezone LOCALTIME
                     }
                 }
-                if ($Version -eq '4.0') { $options.OrganizationId = $endpointIds[0] }
                 $created = New-Action1AutomationConfiguration -Name Created -Actions @($action) `
                     @options
-                $inherited = New-Action1AutomationConfiguration -ExistingAutomation $created `
-                    -Name Inherited
                 $source = New-Action1AutomationConfiguration -Name Source -Actions @($action) `
                     @options
-                $overridden = New-Action1AutomationConfiguration -ExistingAutomation $source `
-                    -Name Overridden
+                $rebuilt = New-Action1AutomationConfiguration -Name Rebuilt `
+                    -Actions $source.actions @options
                 $operation = 'RunNow'
                 if ($scheduled) { $operation = 'Schedule' }
-                foreach ($configuration in @($created, $inherited, $overridden)) {
+                foreach ($configuration in @($created, $rebuilt)) {
                     $body = ConvertTo-Action1AutomationRequestBody -Configuration $configuration `
                         -Endpoints $references -Operation $operation
                     $parsed = $body | ConvertTo-Json -Depth 100 | ConvertFrom-Json

@@ -9,364 +9,150 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Builds an unsigned automation configuration for a run or schedule.
+Builds a new unsigned automation configuration locally.
 
 ## SYNTAX
 
 ### Create (Default)
-```
-New-Action1AutomationConfiguration -Name <String> -Actions <Object[]>
- -RetryMinutes <Int32> [-OrganizationId <String>] [-ConfigurationId <String>] [-StartTime <DateTimeOffset>]
- [<CommonParameters>]
-```
 
-### FromAutomation
 ```
-New-Action1AutomationConfiguration [-Name <String>] [-Actions <Object[]>]
- [-RetryMinutes <Int32>] [-Schedule <Object>] [-OrganizationId <String>] [-ConfigurationId <String>]
- [-StartTime <DateTimeOffset>] -ExistingAutomation <Object> [<CommonParameters>]
+New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -RetryMinutes <Int32>
+ [-StartTime <DateTimeOffset>] [<CommonParameters>]
 ```
 
 ### CreateSchedule
+
 ```
 New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Schedule <Object>
- [-OrganizationId <String>] [-ConfigurationId <String>] [<CommonParameters>]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Builds one Automation Configuration PSCustomObject without contacting Action1.
-It replaces **New-Action1AutomationDefinition** and
-**New-Action1AutomationScheduleDefinition**. Create populates a local run-now
-template with RetryMinutes. CreateSchedule uses the three-field object returned by
-**New-Action1AutomationSchedule**: retry_minutes, settings, and settings_timezone.
-New schedules do not receive a default start time. Schedule replaces the previous
-raw Settings and SettingsTimezone parameters; existing callers must migrate.
-New run-now configurations for ETP default StartTime to the current UTC time.
-FromAutomation constructs a fresh top-level configuration
-from an existing instance, schedule, or prepared request, then applies only
-parameters explicitly supplied by the caller. It does not decide whether the
-result will be submitted through POST or PATCH.
+Creates one configuration object for **Start-Action1Automation**,
+**New-Action1Automation**, or **Update-Action1Automation**. Build actions first
+with **New-Action1AutomationAction**. Supply a positive RetryMinutes value for a
+run, or provide all schedule timing through **New-Action1AutomationSchedule** and
+Schedule. RetryMinutes and StartTime cannot be combined with Schedule.
 
-Output contains configuration fields directly for both supported API versions.
-It contains no endpoints, signatures, or configuration wrapper. For ETP it includes
-type AutomationScheduleConfiguration and the configuration and organization GUIDs.
-Nested existing schedules are unwrapped locally; a flat instance supplies its
-available configuration fields. Result pages and JSON strings are rejected.
-Nested ETP sources are not accepted without ETP.
-Existing configuration fields, IDs, action IDs, start times, schedule settings,
-and additional fields are retained unless explicitly overridden. Known response
-metadata such as self, status, percent_completed, endpoint_results, end_time,
-last_run, and next_run is excluded, as are signatures. The outer resource type
-is not used as the configuration type. The caller is responsible for choosing
-identities and timestamps appropriate to the intended request.
+The configured session base URI selects the API format. For ETP, every call
+generates a fresh configuration GUID and reads organization_id from
+**Get-Action1DefaultOrgId**. Configure the default organization before building.
+Run-now configurations include the current UTC start time unless StartTime is
+supplied. Scheduled configurations exclude start_time. The default API produces
+flat configuration fields without ETP identity fields and rejects StartTime.
 
-FromAutomation does not generate configuration IDs, action IDs, organization IDs,
-or start times. Missing or invalid required identities for ETP must be supplied
-explicitly using ConfigurationId and OrganizationId. In particular, a flat
-AutomationInstance.id may contain an execution timestamp and cannot be used as
-an ETP configuration GUID without an explicit caller override.
+This command constructs a new configuration from explicit arguments. Retrieve a
+stored schedule's fields with **Get-Action1AutomationConfiguration**, select its
+actions, and supply a name and timing explicitly to build a new configuration.
+OrganizationId, ConfigurationId, and ExistingAutomation parameters have been removed.
 
-Name and Actions are mandatory for Create and CreateSchedule.
-Create additionally requires RetryMinutes; CreateSchedule requires Schedule.
-FromAutomation inherits these fields; explicit parameters replace the corresponding
-property or complete collection. A source with empty or missing actions requires
-an explicit Actions value. Source endpoints are ignored, including when absent.
-No follow-up API lookup is performed to retrieve missing action configuration.
+For updates, retrieve configuration with **Get-Action1AutomationConfiguration**
+and edit its properties manually to retain configuration identity and extension
+fields. If constructing a complete replacement with this builder, explicitly
+assign the stored ETP configuration id to the result before updating. The route
+ID passed to Update-Action1Automation identifies the schedule resource and can
+differ from configuration.id. Fields omitted from a fresh build are not inherited.
 
-Filters in supplied or inherited actions use the same local validation as
-[New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md).
-update_security_severities, update_sources, and update_types require supported
-fixed choices. update_names and update_vendors preserve free text, including
-asterisks and other symbols. Unknown filter names retain structural validation.
-Invalid known choices are rejected when constructing or rebuilding either a
-run-now or scheduled configuration. Filter ordering and contents are preserved.
+Targets remain separate. Use **Get-Action1AutomationEndpoints** to extract stored
+references, or **New-Action1AutomationEndpoint** to build them, then pass the
+collection as Endpoints to submission. Configuration excludes endpoints, request
+wrappers, signatures, and response metadata.
 
-Definitions containing settings are checked as schedules. Endpoint selection and
-validation belong to Start-Action1Automation, New-Action1Automation, and
-Update-Action1Automation through their separate Endpoints parameter. Extract
-stored references with Get-Action1AutomationEndpoints or build new ones with
-New-Action1AutomationEndpoint. Nested action, parameter, and extension objects
-are reused, so edits to those objects can affect the source. No deep copy or JSON
-round trip is performed.
-Schedule replaces all three inherited timing fields together. Converting an instance
-into a schedule requires a complete Schedule object and removes its inherited run-now
-start_time from the new configuration. RetryMinutes and StartTime cannot be supplied for a scheduled
-configuration. Omit Schedule to retain inherited timing fields. Inherited schedules
-are also validated; invalid timing fields require a complete replacement Schedule.
-Schedule accepts a dictionary or PSCustomObject with three nonempty string fields.
-retry_minutes must be a positive Int32 integer string; settings must be DISABLED
-or a valid ONCE, EVERY, WEEKLY, or MONTHLY expression; settings_timezone must be
-UTC or LOCALTIME. Other Schedule properties are ignored. Arrays and JSON text are
-rejected. The three fields are copied without retaining the Schedule object.
-
-Pass the result to **Start-Action1Automation -AutomationConfiguration** for run-now
-POST, **New-Action1Automation -AutomationConfiguration** for schedule POST,
-or **Update-Action1Automation -AutomationConfiguration** for schedule PATCH. Pass **-Endpoints** separately to submission.
-The builder does not choose POST or PATCH. For a schedule clone, explicitly assign
-a fresh ConfigurationId for ETP; for updates, retain the stored configuration.id.
-The schedule resource ID is passed separately as AutomationInstanceId to the update
-command. Creation parameter sets can construct a complete replacement for an update.
-
-The configured base URI selects the standard or ETP output format at construction
-time. Unsupported API versions are rejected before a definition is constructed.
-Both Create and reuse of an existing definition follow the configured session.
-Call **Set-Action1Region** before building a definition. Construction reads local
-module state without making an API request. RetryMinutes is a retry deadline/maintenance
-window, not an interval between attempts, and is serialized as a string.
-
-A run-now Automation definition is the request object used to create an
-Automation instance with **Start-Action1Automation**. There is no separate public
-Automation Instance Definition builder: this command supplies that role. The
-instance is the execution resource returned by the service and read with
-**Get-Action1AutomationInstance**. Its resource ID is used by
-**Stop-Action1AutomationInstance**, while the ETP `configuration.id` identifies the
-signed configuration. Do not interchange those IDs.
-
-The construction flow is filter -> action -> real target reference -> unsigned
-definition -> Start -> instance discovery -> detail read -> Stop. For a source
-instance, retrieve its details first, then use ExistingAutomation and supply
-missing actions or targets. For a separate run, explicitly choose a fresh
-configuration GUID and current start time. See the complete examples below.
-
-Unless stated otherwise, the examples use the API version supporting ETP and
-the configured default test organization. Configure credentials first, then
-select the region with `Set-Action1Region -ETP`. Builder output follows the configured session.
-The endpoint and Automation getters contact Action1 and require an authenticated
-session; the builders themselves only construct objects locally. Configure
-**Set-Action1Sign** before submitting a definition for ETP. See the related
-submission command for the complete create/read/cleanup flow.
+Construction makes no API requests and performs no signing. Validation checks
+local structure and supported action/filter rules, not service acceptance or
+whether referenced scripts and targets exist. Nested action objects retain their
+references; later edits can affect caller-owned actions. For ETP, missing action
+IDs are generated on new action objects without modifying the supplied actions.
+Submission signs the final ETP configuration after confirmation.
 
 ## EXAMPLES
 
-### Example 1: Build a run-now Automation definition from scratch
+### Example 1: Build a run configuration from scratch
 
 ```powershell
-$endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
-if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
-$target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
-
-$filter = New-Action1AutomationActionFilter -Name update_types `
-    -Values 'Security Updates' -Operator include
-$action = New-Action1AutomationAction -Name 'Security updates' `
-    -ActionType DeployUpdate -Scope MatchingFilters -Filters @($filter) `
-    -RebootOptions @{ auto_reboot = 'no' }
-
-$runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationConfiguration -Name $runName `
-    -Actions @($action) -RetryMinutes 10 `
-    -OrganizationId (Get-Action1DefaultOrgId) `
-    -StartTime ([DateTimeOffset]::UtcNow)
-
-$definition | ConvertTo-Json -Depth 100
+# Configure credentials, region, and the default organization first.
+$action = New-Action1AutomationAction -Name 'Maintenance message' `
+    -ActionType RunScript -ScriptText "Write-Output 'Maintenance preparation'" `
+    -ScriptLanguage PowerShell -Platform Windows
+$configuration = New-Action1AutomationConfiguration -Name 'Maintenance preview' `
+    -Actions @($action) -RetryMinutes 60
+$endpoints = @(New-Action1AutomationEndpoint -Id ALL -Type EndpointGroup)
+Start-Action1Automation -AutomationConfiguration $configuration `
+    -Endpoints $endpoints -WhatIf
 ```
 
-Selects a real connected endpoint, then builds filter -> action -> target collection ->
-run-now definition. No instance is created until **Start-Action1Automation** is called.
-Create generates `id` when omitted and uses the supplied UTC start time.
+Builds an unsigned object using the configured API version. The submission preview
+skips signing and execution. Configure Set-Action1Sign before real ETP submission.
 
-### Example 2: Build from an existing instance with a fresh identity and start time
-
-```powershell
-$instances = @(
-    @(Get-Action1AutomationInstances -ErrorAction Stop) +
-    @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
-        Sort-Object -Property id -Unique
-)
-if ($instances.Count -eq 0) { throw 'No source instance was returned.' }
-$source = Get-Action1AutomationInstance `
-    -AutomationInstanceId $instances[0].id -ErrorAction Stop
-
-$runName = 'Documentation cloned run ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
-    -Name $runName -Actions @($action) -RetryMinutes 10 `
-    -OrganizationId (Get-Action1DefaultOrgId) `
-    -ConfigurationId ([guid]::NewGuid().ToString()) `
-    -StartTime ([DateTimeOffset]::UtcNow)
-```
-
-Uses `$action` and `$target` from Example 1 as explicit replacements. This also covers
-instance responses whose actions or targets are empty. The source execution ID is
-not treated as a configuration GUID. Other available definition fields are inherited;
-response metadata and signatures are omitted.
-
-### Example 3: Start the definition, discover its instance, read it, and stop it
-
-```powershell
-# Save both completed and active IDs before submitting the definition.
-$beforeIds = @(
-    @(Get-Action1AutomationInstances -ErrorAction Stop) +
-    @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
-        Select-Object -ExpandProperty id -Unique
-)
-$startResponse = Start-Action1Automation -AutomationConfiguration $definition `
-    -Force -ErrorAction Stop -Endpoints @($target)
-
-$created = $null
-for ($attempt = 1; $attempt -le 6; $attempt++) {
-    $instances = @(
-        @(Get-Action1AutomationInstances -ErrorAction Stop) +
-        @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop) |
-            Sort-Object -Property id -Unique
-    )
-    $matches = @($instances | Where-Object {
-        $itemName = if ($_.configuration.name) { $_.configuration.name } else { $_.name }
-        $_.id -notin $beforeIds -and $itemName -ceq $runName
-    })
-    if ($matches.Count -gt 1) { throw 'More than one fresh run matches this name.' }
-    if ($matches.Count -eq 1) { $created = $matches[0]; break }
-    if ($attempt -lt 6) { Start-Sleep -Seconds 2 }
-}
-if ($null -eq $created) { throw 'The new run did not appear before the timeout.' }
-$instanceId = [string]$created.id
-$details = Get-Action1AutomationInstance -AutomationInstanceId $instanceId -ErrorAction Stop
-if ($null -eq $details -or $details.id -ne $instanceId) { throw 'Instance read-back failed.' }
-
-$stopResponse = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId `
-    -Force -ErrorAction Stop
-```
-
-Continues with `$definition` and `$runName` from Example 1 or 2. List discovery uses
-both completed and active runs because the default getter returns completed runs.
-The fresh instance ID comes from the list difference and exact generated name,
-rather than from `configuration.id` or an assumed submission-response field.
-Stopping leaves execution history readable and does not undo completed actions.
-
-### Example 4: Rebuild an unsigned definition from saved JSON
-
-```powershell
-$saved = Get-Content -LiteralPath '.\AutomationConfiguration.json' -Raw | ConvertFrom-Json
-$definition = New-Action1AutomationConfiguration -ExistingAutomation $saved `
-    -Name ('Rebuilt run ' + [guid]::NewGuid().ToString('N')) -RetryMinutes 11 `
-    -ConfigurationId ([guid]::NewGuid().ToString()) `
-    -StartTime ([DateTimeOffset]::UtcNow)
-```
-
-Requires a saved definition for ETP with usable actions and organization ID.
-A new configuration identity and timestamp are explicit caller choices. The builder
-returns an unsigned object; submission signs the final configuration again.
-
-### Example 5: Build an equivalent body without ETP
-
-Configure a session for an enterprise without ETP first. Resolve `$action` and
-`$target` as shown in Example 1 for that organization. The builder follows this session.
-
-```powershell
-$legacyDefinition = New-Action1AutomationConfiguration -Name 'Legacy test run' `
-    -Actions @($action) -RetryMinutes 10
-```
-
-Output without ETP is flat; omit the
-ETP-only OrganizationId, ConfigurationId, and StartTime parameters. Submit
-this body only through a session configured for an enterprise without ETP.
-
-### Example 6: Build and submit a disabled schedule from scratch
-
-Use the action and target from Example 1 in the configured ETP session.
-
-```powershell
-$scheduleConfiguration = New-Action1AutomationConfiguration `
-    -Name 'Documentation disabled schedule' -Actions @($action) `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
-    -OrganizationId (Get-Action1DefaultOrgId)
-
-$response = New-Action1Automation `
-    -AutomationConfiguration $scheduleConfiguration -Force -ErrorAction Stop -Endpoints @($target)
-```
-
-Returns configuration fields directly without endpoints, signatures, or a default
-start_time. The submission command signs the final ETP configuration. In a session
-without ETP, omit OrganizationId to build the equivalent flat schedule body. See
-**New-Action1Automation** for schedule discovery and cleanup of a test schedule.
-
-### Example 7: Rebuild an existing schedule for an update
-
-```powershell
-$scheduleId = Read-Host 'Test schedule resource ID'
-$details = Get-Action1Automation `
-    -AutomationId $scheduleId -ErrorAction Stop
-$updateConfiguration = New-Action1AutomationConfiguration -ExistingAutomation $details `
-    -Name 'Documentation updated schedule' `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
-$response = Update-Action1Automation -AutomationInstanceId $scheduleId `
-    -AutomationConfiguration $updateConfiguration -Force -ErrorAction Stop -Endpoints @(Get-Action1AutomationEndpoints -Automation $details)
-```
-
-Preserves configuration identity, actions, and extensions while excluding
-response metadata and stale signatures. The source remains unchanged at the top level.
-The submission command signs the changed configuration before PATCH.
-
-### Example 8: Clone an existing schedule with a new configuration identity
+### Example 2: Build a new schedule from explicitly selected stored actions
 
 ```powershell
 $scheduleId = Read-Host 'Source schedule resource ID'
-$source = Get-Action1Automation `
-    -AutomationId $scheduleId -ErrorAction Stop
-$cloneConfiguration = New-Action1AutomationConfiguration -ExistingAutomation $source `
-    -Name ('Documentation clone ' + [guid]::NewGuid().ToString('N')) `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
-    -OrganizationId (Get-Action1DefaultOrgId) `
-    -ConfigurationId ([guid]::NewGuid().ToString())
-$response = New-Action1Automation `
-    -AutomationConfiguration $cloneConfiguration -Force -ErrorAction Stop -Endpoints @(Get-Action1AutomationEndpoints -Automation $source)
+$automation = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
+$stored = Get-Action1AutomationConfiguration -Automation $automation
+$endpoints = @(Get-Action1AutomationEndpoints -Automation $automation)
+$schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 480
+$configuration = New-Action1AutomationConfiguration -Name ($stored.name + ' Copy') `
+    -Actions $stored.actions -Schedule $schedule
+New-Action1Automation -AutomationConfiguration $configuration `
+    -Endpoints $endpoints -WhatIf
 ```
 
-Reads a full source schedule and assigns a fresh configuration GUID before POST.
-Supply Actions to the builder if missing, and extract Endpoints separately for submission.
+The getter handles both flat and nested schedule responses. Only the selected
+actions are reused. Timing is explicit, and ETP receives a new configuration GUID
+and the current default organization. Rebuild individual actions with
+New-Action1AutomationAction if they need new IDs. Extra source fields are not inherited.
+
+### Example 3: Change a stored configuration manually and preview an update
+
+```powershell
+$scheduleId = Read-Host 'Test schedule resource ID'
+$automation = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
+$configuration = $automation | Get-Action1AutomationConfiguration
+$endpoints = @($automation | Get-Action1AutomationEndpoints)
+$configuration.name = 'Updated maintenance schedule'
+$timing = New-Action1AutomationSchedule -Disabled -RetryMinutes 120
+$configuration.retry_minutes = $timing.retry_minutes
+$configuration.settings = $timing.settings
+$configuration.settings_timezone = $timing.settings_timezone
+Update-Action1Automation -AutomationInstanceId $scheduleId `
+    -AutomationConfiguration $configuration -Endpoints $endpoints -WhatIf
+```
+
+Retains the stored ETP configuration identity and additional configuration fields.
+The getter returns a new top-level object; these scalar edits leave the retrieved
+Automation unchanged. Nested objects remain shared. All three schedule fields are
+assigned explicitly. Submission sends the complete configuration and target collection.
+
+### Example 4: Build a complete replacement while retaining ETP configuration identity
+
+```powershell
+# Continue with the stored configuration and endpoints from Example 3.
+$replacement = New-Action1AutomationConfiguration -Name 'Replacement schedule' `
+    -Actions $configuration.actions `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 240)
+if ($replacement.PSObject.Properties.Name -contains 'id') {
+    $replacement.id = $configuration.id
+}
+Update-Action1Automation -AutomationInstanceId $scheduleId `
+    -AutomationConfiguration $replacement -Endpoints $endpoints -WhatIf
+```
+
+The builder generates a new ETP ID; the caller explicitly restores the stored ID
+for this update. The replacement uses the configured default organization and
+does not inherit extension fields. Use the same organization and API version as
+the retrieved schedule.
 
 ## PARAMETERS
 
 ### -Actions
 
-The complete nonempty action array. Required for Create and CreateSchedule; otherwise inherited. Explicit use replaces the entire array. Null and malformed entries are rejected.
+Nonempty array of automation actions, usually built with New-Action1AutomationAction. Null entries and malformed actions are rejected. Order and existing action IDs are preserved.
 
 ```yaml
 Type: Object[]
-Parameter Sets: Create, CreateSchedule
-Aliases:
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-```yaml
-Type: Object[]
-Parameter Sets: FromAutomation
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ConfigurationId
-
-Requires the API version supporting ETP. Explicitly overrides the configuration GUID. Create generates an ID when omitted. FromAutomation retains the source ID and never generates a replacement.
-
-```yaml
-Type: String
 Parameter Sets: (All)
-Aliases:
-
-Required: False
-Position: Named
-Default value: A new GUID for Create; source ID for FromAutomation
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ExistingAutomation
-
-An instance, schedule, or prepared configuration as a dictionary or PSCustomObject. Optional overrides supplement or replace its fields. Supply one object, not a result page, JSON string, or array.
-
-```yaml
-Type: Object
-Parameter Sets: FromAutomation
 Aliases:
 
 Required: True
@@ -378,11 +164,11 @@ Accept wildcard characters: False
 
 ### -Name
 
-The automation name. Required for Create and CreateSchedule; otherwise inherited and replaced only when explicitly supplied. Must be nonempty and non-whitespace.
+Nonempty, non-whitespace name for the new configuration.
 
 ```yaml
 Type: String
-Parameter Sets: Create, CreateSchedule
+Parameter Sets: (All)
 Aliases:
 
 Required: True
@@ -392,41 +178,9 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-```yaml
-Type: String
-Parameter Sets: FromAutomation
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OrganizationId
-
-Requires the API version supporting ETP. Explicitly overrides organization_id. Create uses the local default organization when omitted. FromAutomation preserves the source and requires an explicit value if missing or invalid.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases:
-
-Required: False
-Position: Named
-Default value: Configured default for Create; source value for FromAutomation
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -RetryMinutes
 
-Positive catch-up and maintenance window in minutes, serialized as retry_minutes
-string. Required for new run-now configurations (Create). FromAutomation accepts
-this override only for run-now configurations. Scheduled configurations get this
-value from Schedule, or inherit it when Schedule is omitted. This value is
-independent of recurrence minutes in an EVERY expression.
+Positive retry deadline or maintenance window in minutes, serialized as a string. Required for run-now configurations. Supply scheduled timing through Schedule.
 
 ```yaml
 Type: Int32
@@ -440,38 +194,9 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-```yaml
-Type: Int32
-Parameter Sets: FromAutomation
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Schedule
 
-The validated object returned by New-Action1AutomationSchedule, or a dictionary or
-PSCustomObject with retry_minutes, settings, and settings_timezone string fields.
-Replaces all three timing fields together; cannot be combined with RetryMinutes
-or StartTime. UTC and LOCALTIME are supported. Omission selects run-now creation
-or preserves inherited timing when using ExistingAutomation. DISABLED creates a
-stored, disabled schedule rather than a run-now configuration.
-
-```yaml
-Type: Object
-Parameter Sets: FromAutomation
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
+Timing returned by New-Action1AutomationSchedule, or a dictionary or PSCustomObject with valid retry_minutes, settings, and settings_timezone. All three fields are copied. Cannot be combined with RetryMinutes or StartTime. DISABLED creates a schedule configuration that will not execute when saved.
 
 ```yaml
 Type: Object
@@ -487,25 +212,22 @@ Accept wildcard characters: False
 
 ### -StartTime
 
-Requires the API version supporting ETP and a run-now configuration. Explicit values
-are converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Create defaults to current
-UTC time. FromAutomation retains the original value or its absence for a run.
-Supplying Schedule removes inherited start_time. Scheduled configurations cannot
-contain a run-now start_time.
+ETP run start time, converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Rejected for the default API and unavailable for scheduled configurations.
 
 ```yaml
 Type: DateTimeOffset
-Parameter Sets: Create, FromAutomation
+Parameter Sets: Create
 Aliases:
 
 Required: False
 Position: Named
-Default value: Current UTC time for new runs; source value or absence for FromAutomation
+Default value: Current UTC time
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### CommonParameters
+
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
@@ -518,45 +240,26 @@ You cannot pipe input to this command.
 
 ### System.Management.Automation.PSCustomObject
 
-Returns one unsigned configuration PSCustomObject with configuration fields directly
-at the root. It excludes endpoints, signatures, and a configuration wrapper for
-both supported API versions. Nested objects may share source references.
+One fresh unsigned configuration object, with actions and timing but no targets
+or request wrapper. ETP configurations include a new GUID, type, and default organization.
+
 ## NOTES
 
-The body version and organization must match the submission URI. The builder does
-not infer POST/PATCH intent or reset inherited identities. Run timestamps are
-preserved unless overridden, or removed by an explicit Schedule replacement.
-Preserving, removing, or overriding IDs is the caller's responsibility.
-
-A flat instance's execution ID is preserved as supplied, not parsed into a
-configuration ID. ETP GUID validation still applies; explicitly override the
-configuration identity when necessary. Captured instance lists contain empty
-actions arrays and cannot supply a complete action definition on their own.
-
-Create still generates missing action IDs for ETP. FromAutomation retains the
-presence or absence of existing action IDs. `start_time` for ETP, when present,
-is checked for format; an absent source start time is not invented.
-
-**Start-Action1Automation**, **New-Action1Automation**, and
-**Update-Action1Automation** sign the completed ETP configuration and attach
-root-level signatures using credentials configured with **Set-Action1Sign**.
-Changing a configuration requires a new signature. Generated Create timestamps
-use UTC as the module convention. The service validates submitted action
-parameters and required fields; structural validation does not prove server acceptance.
+The configured base URI must identify a supported API version. ETP construction
+requires a valid default organization GUID but does not initialize the organization
+through an API request. This local builder has no WhatIf or Confirm parameters.
 
 ## RELATED LINKS
 
-[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
-[New-Action1AutomationAction](New-Action1AutomationAction.md)
-[New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
+[Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)
 [Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
+[New-Action1AutomationAction](New-Action1AutomationAction.md)
+[New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
+[New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
+[New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
 [New-Action1Automation](New-Action1Automation.md)
+[Start-Action1Automation](Start-Action1Automation.md)
 [Update-Action1Automation](Update-Action1Automation.md)
 [Get-Action1Automation](Get-Action1Automation.md)
-[Get-Action1AutomationInstance](Get-Action1AutomationInstance.md)
-[Start-Action1Automation](Start-Action1Automation.md)
-[New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
-[Get-Action1AutomationInstances](Get-Action1AutomationInstances.md)
-[Stop-Action1AutomationInstance](Stop-Action1AutomationInstance.md)
-[Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
-[Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)
+[Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
+[Set-Action1Sign](../configuration/Set-Action1Sign.md)

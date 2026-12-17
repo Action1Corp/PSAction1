@@ -54,9 +54,9 @@ The full flow is list -> build -> create -> discover the fresh schedule ID ->
 read -> build updated definition -> update -> verify list and detail reads ->
 remove -> verify list absence and direct GET failure. Build from scratch with
 the action/filter/target builders, or retrieve a full schedule and use
-**New-Action1AutomationConfiguration -ExistingAutomation** to clone it.
+**Get-Action1AutomationConfiguration** to select fields for a new configuration.
 
-For a clone, explicitly generate a new configuration GUID before POST. For an
+For a new copy, the configuration builder generates a fresh ETP GUID. For an
 update, retain the stored configuration GUID and pass the schedule resource ID
 to **Update-Action1Automation -AutomationInstanceId**. Neither the
 builder nor the submission response should be used to guess an execution ID.
@@ -91,8 +91,7 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 $scheduleName = 'Documentation schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $scheduleName `
     -Actions @($action) `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
-    -OrganizationId (Get-Action1DefaultOrgId)
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 
 $beforeIds = @(Get-Action1Automations -ErrorAction Stop |
     Select-Object -ExpandProperty id)
@@ -122,8 +121,8 @@ if ($null -eq $details -or $details.id -ne $scheduleId -or
 # Rebuild with CreateSchedule parameters; retain the stored configuration identity.
 $updateDefinition = New-Action1AutomationConfiguration `
     -Name "$scheduleName Updated" -Actions @($action) `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11) `
-    -OrganizationId (Get-Action1DefaultOrgId) -ConfigurationId $configurationId
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
+$updateDefinition.id = $configurationId
 
 $updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
     -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop -Endpoints @($target)
@@ -198,11 +197,10 @@ $source = Get-Action1Automation `
     -AutomationId $schedules[0].id -ErrorAction Stop
 
 $scheduleName = 'Documentation cloned schedule ' + [guid]::NewGuid().ToString('N')
-$definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
-    -Name $scheduleName `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
-    -OrganizationId (Get-Action1DefaultOrgId) `
-    -ConfigurationId ([guid]::NewGuid().ToString())
+$stored = Get-Action1AutomationConfiguration -Automation $source
+$definition = New-Action1AutomationConfiguration -Name $scheduleName `
+    -Actions $stored.actions `
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 
 $beforeIds = @(Get-Action1Automations -ErrorAction Stop |
     Select-Object -ExpandProperty id)
@@ -229,10 +227,13 @@ if ($null -eq $details -or $details.id -ne $scheduleId -or
     throw 'Created schedule read-back failed.'
 }
 
-# Inherit the stored identity and collections; override only these scalar fields.
-$updateDefinition = New-Action1AutomationConfiguration -ExistingAutomation $details `
-    -Name "$scheduleName Updated" `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
+# Retrieve the stored configuration and assign replacement scalar fields explicitly.
+$updateDefinition = Get-Action1AutomationConfiguration -Automation $details
+$updateDefinition.name = "$scheduleName Updated"
+$timing = New-Action1AutomationSchedule -Disabled -RetryMinutes 11
+$updateDefinition.retry_minutes = $timing.retry_minutes
+$updateDefinition.settings = $timing.settings
+$updateDefinition.settings_timezone = $timing.settings_timezone
 
 $updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
     -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop -Endpoints @(Get-Action1AutomationEndpoints -Automation $details)
@@ -293,9 +294,10 @@ catch {
 
 The source must include usable actions; select or extract targets separately. Provide explicit
 replacements as shown by **New-Action1AutomationConfiguration**. Creating the
-clone uses a new configuration GUID. Updating the clone preserves that GUID through
-ExistingAutomation. Every mutation after create uses the discovered clone ID; the
-source resource is retained. Clone targets and actions are not executed because
+new copy uses a fresh configuration GUID. Updating it preserves that GUID by
+retrieving configuration and assigning scalar fields manually. Every mutation
+after create uses the discovered clone ID; the source resource is retained.
+Clone targets and actions are not executed because
 the new schedule stays disabled.
 
 ### Example 3: Preview creation of an already built schedule definition
@@ -437,3 +439,4 @@ The command reports an error if the request helper returns a null response.
 [Remove-Action1Automation](Remove-Action1Automation.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)
+[Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)

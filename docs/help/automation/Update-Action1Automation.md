@@ -53,13 +53,13 @@ request. Use **-Confirm** to request confirmation or **-Force** to suppress
 confirmation prompts while still honoring **-WhatIf**.
 
 The command sends the supplied configuration and complete target collection.
-It does not fetch or merge existing schedule fields. Rebuild configuration with
-ExistingAutomation and extract its endpoints explicitly when reusing stored values.
+It does not fetch or merge existing schedule fields. Retrieve configuration with
+**Get-Action1AutomationConfiguration**, edit properties manually, and extract
+endpoints separately when reusing stored values.
 
-Two construction paths produce an update body: retrieve the full schedule and
-apply explicit overrides through ExistingAutomation, or build the full replacement
-definition from scratch with actions, filters, real targets, settings, and the
-stored ConfigurationId. A scratch rebuild does not inherit unspecified fields.
+Alternatively, build a complete replacement with **New-Action1AutomationConfiguration**
+and explicitly assign its id from the stored ETP configuration. A fresh build uses
+the configured default organization and does not inherit unspecified fields.
 Keep `configuration.id` for the signed body and the schedule resource ID for
 AutomationInstanceId in the request path; use the corresponding list/detail
 getters to obtain both rather than treating an instance execution ID as either.
@@ -89,10 +89,13 @@ if ($null -eq $details) { throw 'The selected schedule was not returned.' }
 $scheduleName = $details.configuration.name
 $configurationId = [string]$details.configuration.id
 
-# Inherit the stored identity and collections; override only these scalar fields.
-$updateDefinition = New-Action1AutomationConfiguration -ExistingAutomation $details `
-    -Name "$scheduleName Updated" `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
+# Retrieve the stored configuration and assign replacement scalar fields explicitly.
+$updateDefinition = Get-Action1AutomationConfiguration -Automation $details
+$updateDefinition.name = "$scheduleName Updated"
+$timing = New-Action1AutomationSchedule -Disabled -RetryMinutes 11
+$updateDefinition.retry_minutes = $timing.retry_minutes
+$updateDefinition.settings = $timing.settings
+$updateDefinition.settings_timezone = $timing.settings_timezone
 
 $updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
     -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop -Endpoints @(Get-Action1AutomationEndpoints -Automation $details)
@@ -148,8 +151,8 @@ $configurationId = [string]$details.configuration.id
 # Rebuild with CreateSchedule parameters; retain the stored configuration identity.
 $updateDefinition = New-Action1AutomationConfiguration `
     -Name "$scheduleName Updated" -Actions @($action) `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11) `
-    -OrganizationId (Get-Action1DefaultOrgId) -ConfigurationId $configurationId
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 11)
+$updateDefinition.id = $configurationId
 
 $updateResponse = Update-Action1Automation -AutomationInstanceId $scheduleId `
     -AutomationConfiguration $updateDefinition -Force -ErrorAction Stop -Endpoints @($target)
@@ -188,9 +191,11 @@ $saved = Get-Content -LiteralPath '.\AutomationConfiguration.json' -Raw | Conver
 $scheduleId = Read-Host 'Test schedule resource ID'
 $current = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
 if ($null -eq $current) { throw 'The selected schedule was not returned.' }
-$updateDefinition = New-Action1AutomationConfiguration -ExistingAutomation $saved `
-    -ConfigurationId $current.configuration.id -OrganizationId (Get-Action1DefaultOrgId) `
+$stored = Get-Action1AutomationConfiguration -Automation $current
+$updateDefinition = New-Action1AutomationConfiguration -Name $saved.name `
+    -Actions $saved.actions `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
+$updateDefinition.id = $stored.id
 Update-Action1Automation -AutomationInstanceId $scheduleId `
     -AutomationConfiguration $updateDefinition -Force -WhatIf -Endpoints @(Get-Action1AutomationEndpoints -Automation $current)
 ```
@@ -345,3 +350,4 @@ The command reports an error if the request helper returns a null response.
 [Remove-Action1Automation](Remove-Action1Automation.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)
+[Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)

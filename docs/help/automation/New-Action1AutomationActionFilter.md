@@ -44,7 +44,7 @@ Unknown nonblank filter names remain supported with structural validation for
 future API extensions; API support depends on the action and API version.
 
 The same validation applies to filters supplied directly in raw action objects
-and filters inherited by **New-Action1AutomationConfiguration**. An unsupported
+and filters supplied to **New-Action1AutomationConfiguration**. An unsupported
 choice produces a terminating error identifying the filter, rejected value, and
 supported choices.
 
@@ -57,8 +57,9 @@ The definition is submitted with **Start-Action1Automation** or
 **Update-Action1Automation**.
 
 There is no existing-object parameter. Reconstruct a stored filter by explicitly
-passing its name, values, and operator. Enclosing definition builders can also
-inherit the existing actions and filters without reconstructing them.
+passing its name, values, and operator. Retrieve stored actions with
+**Get-Action1AutomationConfiguration** and pass the selected actions explicitly
+to the configuration builder.
 
 Unless stated otherwise, the examples use the API version supporting ETP and
 the configured default test organization. Configure credentials first, then
@@ -86,7 +87,6 @@ $target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $runName `
     -Actions @($action) -RetryMinutes 10 `
-    -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 ```
 
@@ -101,7 +101,8 @@ $schedules = @(Get-Action1Automations -ErrorAction Stop)
 if ($schedules.Count -eq 0) { throw 'No source schedule was returned.' }
 $source = Get-Action1Automation `
     -AutomationId $schedules[0].id -ErrorAction Stop
-$sourceActions = @($source.configuration.actions | Where-Object { $null -ne $_ })
+$stored = Get-Action1AutomationConfiguration -Automation $source
+$sourceActions = @($stored.actions | Where-Object { $null -ne $_ })
 if ($sourceActions.Count -eq 0) { throw 'The source schedule has no actions.' }
 $sourceAction = $sourceActions[0]
 $sourceFilters = @($sourceAction.params.filters | Where-Object { $null -ne $_ })
@@ -116,7 +117,7 @@ foreach ($property in $sourceAction.params.PSObject.Properties) {
 $parameters.filters = @($filter)
 $rebuiltAction = New-Action1AutomationAction -Name $sourceAction.name `
     -TemplateId $sourceAction.template_id -Parameters $parameters
-$definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
+$definition = New-Action1AutomationConfiguration -Name $stored.name `
     -Actions @($rebuiltAction) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 ```
@@ -245,3 +246,4 @@ the chosen action and API version.
 [New-Action1Automation](New-Action1Automation.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)
+[Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)

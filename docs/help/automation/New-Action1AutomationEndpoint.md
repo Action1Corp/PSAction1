@@ -71,7 +71,6 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $runName `
     -Actions @($action) -RetryMinutes 10 `
-    -OrganizationId (Get-Action1DefaultOrgId) `
     -StartTime ([DateTimeOffset]::UtcNow)
 Start-Action1Automation -AutomationConfiguration $definition `
     -Endpoints $automationEndpoints -WhatIf
@@ -92,8 +91,7 @@ $groupTargets = @(foreach ($group in $groups) {
 $scheduleName = 'Documentation group schedule ' + [guid]::NewGuid().ToString('N')
 $definition = New-Action1AutomationConfiguration -Name $scheduleName `
     -Actions @($action) `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10) `
-    -OrganizationId (Get-Action1DefaultOrgId)
+    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
 ```
 
 Uses `$action` from Example 1 and selects up to two groups. IDs come from the getter rather
@@ -124,8 +122,11 @@ if ($schedules.Count -eq 0) { throw 'No source schedule was returned.' }
 $source = Get-Action1Automation `
     -AutomationId $schedules[0].id -ErrorAction Stop
 $automationEndpoints = @(Get-Action1AutomationEndpoints -Automation $source)
-$definition = New-Action1AutomationConfiguration -ExistingAutomation $source `
-    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
+$definition = Get-Action1AutomationConfiguration -Automation $source
+$timing = New-Action1AutomationSchedule -Disabled -RetryMinutes 10
+$definition.retry_minutes = $timing.retry_minutes
+$definition.settings = $timing.settings
+$definition.settings_timezone = $timing.settings_timezone
 Update-Action1Automation -AutomationInstanceId $source.id `
     -AutomationConfiguration $definition -Endpoints $automationEndpoints -WhatIf
 ```
@@ -201,3 +202,4 @@ It does not require credentials, a region, or a default organization.
 [New-Action1Automation](New-Action1Automation.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)
+[Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)

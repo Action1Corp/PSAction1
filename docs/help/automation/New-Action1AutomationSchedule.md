@@ -125,7 +125,7 @@ $configuration = New-Action1AutomationConfiguration -Name 'Prepared reboot' `
 Constructs the action, target references, schedule, and unsigned body locally.
 No automation is submitted or executed. The configuration builder selects the
 configuration fields for the configured API version. Pass $targets separately as Endpoints to the submission command. For ETP it uses the configured
-default organization; OrganizationId can instead be supplied explicitly.
+default organization and generates a new configuration GUID.
 See **New-Action1Automation** for submission, signing, and cleanup examples.
 
 ### Example 4: Replace all timing fields while rebuilding an existing automation
@@ -135,13 +135,16 @@ $scheduleId = Read-Host 'Test schedule resource ID'
 $source = Get-Action1Automation -AutomationId $scheduleId -ErrorAction Stop
 $schedule = New-Action1AutomationSchedule -Weekly -DaysOfWeek Sat,Sun `
     -At '01:00:00' -RetryMinutes 1500 -Timezone LOCALTIME
-$configuration = New-Action1AutomationConfiguration -ExistingAutomation $source `
-    -Schedule $schedule
+$configuration = Get-Action1AutomationConfiguration -Automation $source
+$configuration.retry_minutes = $schedule.retry_minutes
+$configuration.settings = $schedule.settings
+$configuration.settings_timezone = $schedule.settings_timezone
 ```
 
 The getter contacts Action1. The builders only prepare objects. Configuration
-identity and actions are inherited; extract targets separately with Get-Action1AutomationEndpoints. All three timing fields are
-replaced together. Omitting Schedule preserves the source timing fields.
+identity and actions are retained by extraction. Extract targets separately with
+Get-Action1AutomationEndpoints. Assign all three timing fields explicitly when
+replacing schedule timing; omitted assignments leave the stored values in place.
 
 ## PARAMETERS
 
@@ -360,3 +363,4 @@ behavior around daylight-saving changes or missing monthly days.
 [New-Action1Automation](New-Action1Automation.md)
 [Update-Action1Automation](Update-Action1Automation.md)
 [Get-Action1Automation](Get-Action1Automation.md)
+[Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)

@@ -13,6 +13,7 @@ InModuleScope PSAction1 {
     Describe 'Typed automation actions' {
         BeforeEach {
             $script:Action1_BaseURI = ''
+            $script:Action1_Default_Org_Id = '11111111-1111-1111-1111-111111111111'
             $script:Action1_DebugEnabled = $false
             Mock Invoke-Action1ApiRequest { throw 'Action builders must not call the API.' }
             Mock Invoke-WebRequest { throw 'Action builders must not call the network.' }
@@ -322,9 +323,6 @@ InModuleScope PSAction1 {
             $common = @{
                 Name = 'Synthetic configuration'
                 Actions = $actions
-            }
-            if ($Version -eq '4.0') {
-                $common.OrganizationId = '11111111-1111-1111-1111-111111111111'
             }
             $runNow = New-Action1AutomationConfiguration @common -RetryMinutes 60
             $scheduled = New-Action1AutomationConfiguration @common `

@@ -13,6 +13,7 @@ InModuleScope PSAction1 {
     Describe 'Automation action filter definitions' {
         BeforeEach {
             $script:Action1_BaseURI = ''
+            $script:Action1_Default_Org_Id = '11111111-1111-1111-1111-111111111111'
             $script:Action1_DebugEnabled = $false
             Mock Invoke-Action1ApiRequest { throw 'Filter builders must not call the API.' }
             Mock Invoke-WebRequest { throw 'Filter builders must not call the network.' }
@@ -189,9 +190,6 @@ InModuleScope PSAction1 {
             $arguments = @{
                 Name = 'Offline review'; Actions = @($action)
             }
-            if ($Version -eq '4.0') {
-                $arguments.OrganizationId = '11111111-1111-1111-1111-111111111111'
-            }
             $source = New-Action1AutomationConfiguration @arguments `
                 -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 60)
             $filter.values = @('Critcal')
@@ -213,7 +211,7 @@ InModuleScope PSAction1 {
                 New-Action1AutomationConfiguration @arguments `
                     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 60)
             } | Should Throw
-            { New-Action1AutomationConfiguration -ExistingAutomation $source } | Should Throw
+            { New-Action1AutomationConfiguration -Name $source.name -Actions $source.actions -RetryMinutes 60 } | Should Throw
             ($source | ConvertTo-Json -Depth 30 -Compress) | Should BeExactly $sourceJson
         }
 
@@ -237,11 +235,8 @@ InModuleScope PSAction1 {
             $arguments = @{
                 Name = 'Ordered filters'; Actions = @($action); RetryMinutes = 60
             }
-            if ($Version -eq '4.0') {
-                $arguments.OrganizationId = '11111111-1111-1111-1111-111111111111'
-            }
             $body = New-Action1AutomationConfiguration @arguments
-            $rebuilt = New-Action1AutomationConfiguration -ExistingAutomation $body -Name Rebuilt
+            $rebuilt = New-Action1AutomationConfiguration -Name Rebuilt -Actions $body.actions -RetryMinutes 60
             foreach ($result in @($body, $rebuilt)) {
                 $roundTrip = $result | ConvertTo-Json -Depth 30 | ConvertFrom-Json
                 $config = $roundTrip

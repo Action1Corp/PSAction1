@@ -28,37 +28,6 @@ InModuleScope PSAction1 {
             $script:builderSchedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
             $script:scheduledBuilderParams = $script:builderParams.Clone()
             $script:scheduledBuilderParams.Remove('RetryMinutes')
-            $script:existingFlat = [pscustomobject]@{
-                id                = 'synthetic_schedule'
-                type              = 'AutomationSchedule'
-                self              = 'https://example.invalid/schedule'
-                last_run          = '2026-01-01_12-00-00'
-                next_run          = '2026-02-01_12-00-00'
-                name              = 'Existing schedule'
-                actions           = @($script:builderAction)
-                endpoints         = @($script:builderTarget)
-                retry_minutes     = '240'
-                settings          = 'ENABLED MONTHLY:1 AT:12-00-00'
-                settings_timezone = 'UTC'
-                randomize_start   = '0'
-            }
-            $script:existingNested = [pscustomobject]@{
-                id            = '22222222-2222-2222-2222-222222222222'
-                type          = 'AutomationSchedule'
-                configuration = [pscustomobject]@{
-                    id                = '22222222-2222-2222-2222-222222222222'
-                    type              = 'AutomationScheduleConfiguration'
-                    organization_id   = $script:Action1_Default_Org_Id
-                    name              = 'Existing schedule'
-                    actions           = @($script:builderAction)
-                    retry_minutes     = '240'
-                    settings          = 'ENABLED MONTHLY:1 AT:12-00-00'
-                    settings_timezone = 'UTC'
-                    extension         = [pscustomobject]@{ values = @('preserve') }
-                }
-                endpoints     = @($script:builderTarget)
-                signatures    = @(@{ object_signature = @{ value = 'stale' } })
-            }
             Mock Invoke-Action1ApiRequest { throw 'Builders must not call the API.' }
             Mock Invoke-WebRequest { throw 'Tests must not call the network.' }
         }
@@ -87,16 +56,6 @@ InModuleScope PSAction1 {
                         $body.configuration | Should BeNullOrEmpty
                     }
                 }
-                if (-not $IsETP) {
-                    {
-                        New-Action1AutomationConfiguration @builderParams `
-                            -OrganizationId $script:Action1_Default_Org_Id
-                    } | Should Throw 'OrganizationId applies only to API 4.9'
-                    {
-                        New-Action1AutomationConfiguration @scheduledBuilderParams `
-                            -Schedule $builderSchedule -OrganizationId $script:Action1_Default_Org_Id
-                    } | Should Throw 'OrganizationId applies only to API 4.9'
-                }
                 Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
             }
             finally {
@@ -105,28 +64,9 @@ InModuleScope PSAction1 {
             }
         }
 
-        It 'converts flat definitions and rejects nested sources without ETP' {
-            $converted = ConvertFrom-Action1AutomationConfiguration -InputObject $existingFlat
-            $converted.name | Should Be 'Existing schedule'
-            {
-                ConvertFrom-Action1AutomationConfiguration -InputObject $existingNested
-            } | Should Throw 'requires an existing flat definition'
-        }
-
-        It 'uses the ETP session to unwrap configuration and restore a missing type' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            {
-                ConvertFrom-Action1AutomationConfiguration -InputObject $existingFlat
-            } | Should Throw 'requires a nested configuration'
-            $existingNested.configuration.PSObject.Properties.Remove('type')
-            $converted = ConvertFrom-Action1AutomationConfiguration -InputObject $existingNested
-            $converted.type | Should Be 'AutomationScheduleConfiguration'
-        }
-
         It 'gets the version from the session without exposing an override parameter' {
             foreach ($commandName in @(
-                'New-Action1AutomationConfiguration',
-                'ConvertFrom-Action1AutomationConfiguration', 'ConvertTo-Action1AutomationRequestBody',
+                'New-Action1AutomationConfiguration', 'ConvertTo-Action1AutomationRequestBody',
                 'Get-Action1AutomationTemplate', 'Get-Action1ApiVersion'
             )) {
                 (Get-Command $commandName).Parameters.ContainsKey('ApiVersion') |
@@ -150,9 +90,8 @@ InModuleScope PSAction1 {
         It 'builds API 4 run-now identity and converts an explicit time to UTC' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             $body = New-Action1AutomationConfiguration @builderParams `
-                -ConfigurationId '33333333-3333-3333-3333-333333333333' `
                 -StartTime ([DateTimeOffset]'2026-11-25T15:00:00+01:00')
-            $body.id | Should Be '33333333-3333-3333-3333-333333333333'
+            (Test-Guid $body.id) | Should Be $true
             $body.type | Should Be 'AutomationScheduleConfiguration'
             $body.organization_id | Should Be $script:Action1_Default_Org_Id
             $body.start_time | Should Be '2026-11-25_14-00-00'
@@ -221,17 +160,18 @@ InModuleScope PSAction1 {
             } | Should Throw
         }
 
-        It 'requires an organization for API 4 but supports an explicit offline value' {
+        It 'requires a valid configured default organization for API 4' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $script:Action1_Default_Org_Id = ''
-            { New-Action1AutomationConfiguration @builderParams } |
-                Should Throw
-            $body = New-Action1AutomationConfiguration @builderParams `
-                -OrganizationId '11111111-1111-1111-1111-111111111111'
-            $body.organization_id |
-                Should Be '11111111-1111-1111-1111-111111111111'
+            foreach ($organizationId in @($null, '', 'not-a-guid')) {
+                $script:Action1_Default_Org_Id = $organizationId
+                { New-Action1AutomationConfiguration @builderParams } | Should Throw
+                { New-Action1AutomationConfiguration @scheduledBuilderParams `
+                        -Schedule $builderSchedule } | Should Throw
+            }
+            $script:Action1_Default_Org_Id = '44444444-4444-4444-4444-444444444444'
+            $body = New-Action1AutomationConfiguration @builderParams
+            $body.organization_id | Should Be $script:Action1_Default_Org_Id
         }
-
         It 'reuses supplied nested actions while returning configuration only' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             $body = New-Action1AutomationConfiguration @builderParams
@@ -289,32 +229,6 @@ InModuleScope PSAction1 {
                 $config.actions[0].id | Should Be 'existing_dictionary_action'
                 $config.actions[0].params.filters[0].values[0] | Should Be 'Security Updates'
             }
-        }
-
-        It 'supports dictionary schedule configurations and preserves scalar source fields' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $source = @{
-                type = 'AutomationSchedule'
-                configuration = [ordered]@{
-                    id = '22222222-2222-2222-2222-222222222222'
-                    type = 'AutomationScheduleConfiguration'
-                    organization_id = $script:Action1_Default_Org_Id
-                    name = 'Existing dictionary schedule'
-                    actions = @($builderAction)
-                    retry_minutes = '240'
-                    settings = 'DISABLED'
-                    settings_timezone = 'UTC'
-                    extension = @{ values = @('preserve') }
-                }
-                endpoints = @()
-            }
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $source `
-                -Name Renamed
-            $body.name | Should Be 'Renamed'
-            $source.configuration.name | Should Be 'Existing dictionary schedule'
-            [object]::ReferenceEquals(
-                $body.extension, $source.configuration.extension
-            ) | Should Be $true
         }
 
         It 'rejects raw JSON or scalar action parameters' {
@@ -393,92 +307,6 @@ InModuleScope PSAction1 {
             $body.endpoints | Should BeNullOrEmpty
         }
 
-        It 'preserves unmodified v3 fields and excludes response metadata on update' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingFlat `
-                -Schedule ([pscustomobject]@{
-                    retry_minutes = '120'; settings = $existingFlat.settings
-                    settings_timezone = $existingFlat.settings_timezone
-                })
-            $body.retry_minutes | Should Be '120'
-            $body.settings | Should Be $existingFlat.settings
-            $body.name | Should Be $existingFlat.name
-            $body.randomize_start | Should Be '0'
-            $body.id | Should Be $existingFlat.id
-            $body.type | Should BeNullOrEmpty
-            $body.self | Should BeNullOrEmpty
-            $body.last_run | Should BeNullOrEmpty
-            $body.next_run | Should BeNullOrEmpty
-            $existingFlat.retry_minutes | Should Be '240'
-        }
-
-        It 'preserves v4 identity, action IDs and extension fields but omits signatures' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
-                -Name Renamed
-            $body.id | Should Be $existingNested.configuration.id
-            $body.actions[0].id | Should Be 'existing_action'
-            $body.retry_minutes | Should Be '240'
-            $body.extension.values[0] | Should Be 'preserve'
-            $body.name | Should Be 'Renamed'
-            $body.signatures | Should BeNullOrEmpty
-            $existingNested.signatures[0].object_signature.value | Should Be 'stale'
-            $existingNested.configuration.name | Should Be 'Existing schedule'
-        }
-
-        It 'retains a nondefault timezone unless explicitly overridden on update' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $existingNested.configuration.settings_timezone = 'LOCALTIME'
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
-                -Name Renamed
-            $body.settings_timezone | Should Be 'LOCALTIME'
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
-                -Schedule $builderSchedule
-            $body.settings_timezone | Should Be 'UTC'
-        }
-
-        It 'ignores absent source endpoints when rebuilding configuration' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $existingNested.PSObject.Properties.Remove('endpoints')
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested
-            $body.id | Should Be $existingNested.configuration.id
-            $body.endpoints | Should BeNullOrEmpty
-        }
-
-        It 'rejects null overrides and cross-version updates' {
-            {
-                $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-                New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
-                    -Endpoints $null
-            } | Should Throw
-            {
-                $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-                New-Action1AutomationConfiguration -ExistingAutomation $existingFlat `
-                    -Actions $null
-            } | Should Throw
-            {
-                $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-                New-Action1AutomationConfiguration -ExistingAutomation $existingFlat
-            } | Should Throw
-            {
-                $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-                New-Action1AutomationConfiguration -ExistingAutomation $existingNested
-            } | Should Throw
-        }
-
-        It 'rejects incomplete identities and result pages as existing sources' {
-            $existingFlat.type = 'ResultPage'
-            {
-                $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-                New-Action1AutomationConfiguration -ExistingAutomation $existingFlat
-            } | Should Throw
-            $existingNested.configuration.PSObject.Properties.Remove('id')
-            {
-                $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-                New-Action1AutomationConfiguration -ExistingAutomation $existingNested
-            } | Should Throw
-        }
-
         It 'assigns IDs to raw new v4 actions without mutating the caller' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             $builderAction.PSObject.Properties.Remove('id')
@@ -503,221 +331,18 @@ InModuleScope PSAction1 {
             }
         }
 
-        It 'inherits nested definitions and applies only explicit overrides' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
-                -Name Renamed
-            $body.name | Should Be 'Renamed'
-            $body.id | Should Be $existingNested.configuration.id
-            $body.organization_id |
-                Should Be $existingNested.configuration.organization_id
-            $body.retry_minutes | Should Be '240'
-            $body.settings | Should Be $existingNested.configuration.settings
-            $body.settings_timezone | Should Be 'UTC'
-            $body.start_time | Should BeNullOrEmpty
-            $body.extension.values[0] | Should Be 'preserve'
-            $body.endpoints | Should BeNullOrEmpty
-            $body.signatures | Should BeNullOrEmpty
-            $existingNested.configuration.name | Should Be 'Existing schedule'
-            $existingNested.signatures[0].object_signature.value | Should Be 'stale'
-        }
-
-        It 'preserves existing start time and IDs unless explicitly overridden' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $existingNested.configuration.PSObject.Properties.Remove('settings')
-            $existingNested.configuration.PSObject.Properties.Remove('settings_timezone')
-            $existingNested.configuration | Add-Member -NotePropertyName start_time `
-                -NotePropertyValue '2026-01-01_12-00-00'
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested
-            $body.start_time | Should Be '2026-01-01_12-00-00'
-            $body.id | Should Be $existingNested.configuration.id
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
-                -ConfigurationId '33333333-3333-3333-3333-333333333333' `
-                -OrganizationId '44444444-4444-4444-4444-444444444444' `
-                -StartTime ([DateTimeOffset]'2026-11-25T15:00:00+01:00') `
-                -RetryMinutes 120
-            $body.id | Should Be '33333333-3333-3333-3333-333333333333'
-            $body.organization_id |
-                Should Be '44444444-4444-4444-4444-444444444444'
-            $body.start_time | Should Be '2026-11-25_14-00-00'
-            $body.retry_minutes | Should Be '120'
-            $existingNested.configuration.start_time | Should Be '2026-01-01_12-00-00'
-        }
-
-        It 'reuses flat instance fields while excluding known execution metadata' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $instance = @{
-                id = 'synthetic_instance'
-                type = 'AutomationInstance'
-                self = 'https://example.invalid/api/3.0/automations/instances/example'
-                name = 'Previous run'
-                actions = @($builderAction)
-                endpoints = @($builderTarget)
-                retry_minutes = '120'
-                start_time = '2026-01-01_12-00-00'
-                status = 'Success'
-                percent_completed = '100'
-                endpoint_results = 'https://example.invalid/results'
-                end_time = '2026-01-01_12-01-00'
-                custom_option = @{ values = @('retain') }
-            }
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $instance `
-                -Name Reused
-            $body.id | Should Be 'synthetic_instance'
-            $body.name | Should Be 'Reused'
-            $body.start_time | Should Be '2026-01-01_12-00-00'
-            $body.custom_option.values[0] | Should Be 'retain'
-            foreach ($propertyName in @(
-                'type', 'self', 'status', 'percent_completed', 'endpoint_results', 'end_time'
-            )) {
-                ($body.PSObject.Properties.Name -contains $propertyName) | Should Be $false
-            }
-            $instance.name | Should Be 'Previous run'
-        }
-
-        It 'accepts a flat API 4 instance when the caller supplies configuration identity' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $instance = @{
-                id = '22222222-2222-2222-2222-222222222222_2026-01-01_12-00-00'
-                type = 'AutomationInstance'
-                name = 'Previous run'
-                actions = @($builderAction)
-                endpoints = @($builderTarget)
-                retry_minutes = '120'
-                start_time = '2026-01-01_12-00-00'
-            }
-            { New-Action1AutomationConfiguration -ExistingAutomation $instance } |
-                Should Throw
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $instance `
-                -ConfigurationId '22222222-2222-2222-2222-222222222222' `
-                -OrganizationId $script:Action1_Default_Org_Id
-            $body.id | Should Be '22222222-2222-2222-2222-222222222222'
-            $body.start_time | Should Be '2026-01-01_12-00-00'
-            $instance.id |
-                Should Be '22222222-2222-2222-2222-222222222222_2026-01-01_12-00-00'
-        }
-
-        It 'requires explicit actions when an instance response contains an empty array' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $instance = @{
-                type='AutomationInstance';name='Previous run';actions=@()
-                endpoints=@($builderTarget);retry_minutes='60'
-            }
-            {
-                New-Action1AutomationConfiguration -ExistingAutomation $instance
-            } | Should Throw 'The existing automation has no usable actions. Specify Actions explicitly.'
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $instance `
-                -Actions @($builderAction)
-            $body.actions.Count | Should Be 1
-            $instance.actions.Count | Should Be 0
-        }
-
-        It 'does not fill missing source identities or start times from creation defaults' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $existingNested.configuration.PSObject.Properties.Remove('id')
-            {
-                New-Action1AutomationConfiguration -ExistingAutomation $existingNested
-            } | Should Throw
-            $existingNested.configuration.PSObject.Properties.Remove('organization_id')
-            {
-                New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
-                    -ConfigurationId '33333333-3333-3333-3333-333333333333'
-            } | Should Throw
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
-                -ConfigurationId '33333333-3333-3333-3333-333333333333' `
-                -OrganizationId $script:Action1_Default_Org_Id
-            $body.start_time | Should BeNullOrEmpty
-        }
-
-        It 'does not generate missing action IDs for an existing definition' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $builderAction.PSObject.Properties.Remove('id')
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested
-            ($body.actions[0].PSObject.Properties.Name -contains 'id') |
-                Should Be $false
-        }
-
-        It 'preserves existing disabled schedules without requiring targets' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $existingNested.configuration.settings = 'DISABLED'
-            $existingNested.endpoints = @()
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested
-            $body.endpoints | Should BeNullOrEmpty
-            $body.id | Should Be $existingNested.configuration.id
-        }
-
-        It 'accepts ExistingAutomation as the schedule source and allows explicit ID overrides' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $existingNested `
-                -ConfigurationId '33333333-3333-3333-3333-333333333333' `
-                -OrganizationId '44444444-4444-4444-4444-444444444444'
-            $body.id | Should Be '33333333-3333-3333-3333-333333333333'
-            $body.organization_id |
-                Should Be '44444444-4444-4444-4444-444444444444'
-            $existingNested.configuration.id | Should Be '22222222-2222-2222-2222-222222222222'
-        }
-
-        It 'builds a schedule from an instance using explicit missing schedule properties' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $instance = @{
-                type='AutomationInstance';name='Previous run';actions=@($builderAction)
-                endpoints=@($builderTarget);retry_minutes='60'
-            }
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $instance `
-                -Schedule $builderSchedule
-            $body.settings | Should Be 'DISABLED'
-            $body.settings_timezone | Should Be 'UTC'
-            $body.name | Should Be 'Previous run'
-        }
-
-        It 'accepts explicit overrides for missing source fields without mutating the source' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $source = @{ extension = @{ values = @('retain') } }
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $source `
-                @builderParams
-            $body.name | Should Be 'Synthetic automation'
-            $body.extension.values[0] | Should Be 'retain'
-            $source.ContainsKey('name') | Should Be $false
-            { New-Action1AutomationConfiguration -ExistingAutomation $source } |
-                Should Throw 'The existing automation has no usable actions. Specify Actions explicitly.'
-        }
-
-        It 'rejects null, JSON text, and result pages as existing automation inputs' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            {
-                New-Action1AutomationConfiguration -ExistingAutomation $null
-            } | Should Throw
-            {
-                New-Action1AutomationConfiguration -ExistingAutomation '{}'
-            } | Should Throw
-            {
-                New-Action1AutomationConfiguration -ExistingAutomation @{ items=@($existingFlat) }
-            } | Should Throw
-        }
-
-        It 'never calls the request helper while constructing objects' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $null = New-Action1AutomationConfiguration @builderParams
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $null = New-Action1AutomationConfiguration -ExistingAutomation $existingFlat
-            $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $null = New-Action1AutomationConfiguration -ExistingAutomation $existingNested
-            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
-            Assert-MockCalled Invoke-WebRequest -Times 0 -Exactly -Scope It
-        }
-
         It 'exports one configuration builder in place of the two definition builders' {
             $exports = (Get-Module PSAction1).ExportedFunctions
             $exports.ContainsKey('New-Action1AutomationConfiguration') | Should Be $true
             $exports.ContainsKey('New-Action1AutomationDefinition') | Should Be $false
             $exports.ContainsKey('New-Action1AutomationScheduleDefinition') | Should Be $false
             $command = Get-Command New-Action1AutomationConfiguration
-            $command.ParameterSets.Count | Should Be 3
-            $command.Parameters['ExistingAutomation'].Aliases.Count | Should Be 0
+            $command.ParameterSets.Count | Should Be 2
+            $command.Parameters.ContainsKey('ExistingAutomation') | Should Be $false
         }
 
         It 'rejects the removed ExistingSchedule alias' {
-            { New-Action1AutomationConfiguration -ExistingSchedule $existingFlat } |
+            { New-Action1AutomationConfiguration -ExistingSchedule @{} } |
                 Should Throw 'A parameter cannot be found that matches parameter name'
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
@@ -756,16 +381,6 @@ InModuleScope PSAction1 {
                 Should Throw
             { New-Action1AutomationConfiguration @builderParams -SettingsTimezone UTC } |
                 Should Throw
-        }
-
-        It 'uses all three schedule fields when converting an existing run to a schedule' {
-            $source = New-Action1AutomationConfiguration @builderParams
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $source `
-                -Schedule $builderSchedule
-            $body.settings | Should Be 'DISABLED'
-            $body.settings_timezone | Should Be 'UTC'
-            $body.retry_minutes | Should Be '60'
-            $source.settings | Should BeNullOrEmpty
         }
 
         It 'rejects null and whitespace schedule overrides' {

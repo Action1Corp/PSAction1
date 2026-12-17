@@ -252,39 +252,25 @@ InModuleScope PSAction1 {
             }
         }
 
-        It 'rejects conflicting timing arguments and validates inherited schedules' {
-            $body = New-Action1AutomationConfiguration @scheduleParams -Schedule $validSchedule
+        It 'rejects conflicting timing arguments' {
             { New-Action1AutomationConfiguration @scheduleParams -Schedule $validSchedule `
                     -RetryMinutes 60 } | Should Throw
             { New-Action1AutomationConfiguration @scheduleParams -Schedule $validSchedule `
                     -StartTime ([DateTimeOffset]::UtcNow) } | Should Throw
-            { New-Action1AutomationConfiguration -ExistingAutomation $body `
-                    -RetryMinutes 60 } | Should Throw 'applies only to run-now'
-            { New-Action1AutomationConfiguration -ExistingAutomation $body `
-                    -StartTime ([DateTimeOffset]::UtcNow) } | Should Throw 'applies only to run-now'
-            $body.settings = 'ENABLED MONTHLY:32 AT:12-00-00'
-            { New-Action1AutomationConfiguration -ExistingAutomation $body } | Should Throw
-            $replacement = New-Action1AutomationSchedule -Disabled -RetryMinutes 480
-            $repaired = New-Action1AutomationConfiguration -ExistingAutomation $body `
-                -Schedule $replacement
-            $repaired.retry_minutes | Should Be '480'
-            $repaired.settings | Should Be 'DISABLED'
-            $repaired.settings_timezone | Should Be 'UTC'
         }
 
-        It 'converts an existing run to a schedule without retaining start_time or changing the source' {
+        It 'builds a schedule from explicit run fields without retaining its start time' {
             $source = New-Action1AutomationConfiguration @scheduleParams -RetryMinutes 60
-            $body = New-Action1AutomationConfiguration -ExistingAutomation $source `
-                -Schedule $validSchedule
+            $body = New-Action1AutomationConfiguration -Name $source.name `
+                -Actions $source.actions -Schedule $validSchedule
             $body.start_time | Should BeNullOrEmpty
             $body.settings | Should Be $validSchedule.settings
             $body.retry_minutes | Should Be '1500'
-            $body.id | Should Be $source.id
+            ($body.id -ne $source.id) | Should Be $true
             $source.start_time | Should Not BeNullOrEmpty
             $source.settings | Should BeNullOrEmpty
             $source.retry_minutes | Should Be '60'
         }
-
         It 'exports the local builder with five parameter sets and keeps validation private' {
             $command = Get-Command New-Action1AutomationSchedule -Module PSAction1
             $command.ParameterSets.Count | Should Be 5
