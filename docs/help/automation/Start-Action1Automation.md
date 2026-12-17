@@ -14,7 +14,8 @@ Runs an automation immediately, creating an automation instance in the current o
 ## SYNTAX
 
 ```
-Start-Action1Automation [-AutomationConfiguration] <Object> [-Endpoints] <Object[]> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Start-Action1Automation [-AutomationConfiguration] <Object> [-Endpoints] <Object[]> [-Force] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -190,6 +191,8 @@ Invalid timing reports an error before signing or submission. The API version
 and organization must match the request URI. Configure signing credentials with
 **Set-Action1Sign** for ETP. Signing changes the newly assembled request and leaves
 the supplied configuration unchanged.
+
+
 ```yaml
 Type: Object
 Parameter Sets: (All)
@@ -237,6 +240,7 @@ Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
+
 ### -Force
 
 Suppresses confirmation prompts. This parameter does not override **-WhatIf**.

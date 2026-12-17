@@ -14,13 +14,11 @@ Extracts endpoint and endpoint-group references from a saved automation for reus
 ## SYNTAX
 
 ### ByAutomation (Default)
-
 ```
 Get-Action1AutomationEndpoints [-Automation] <Object> [<CommonParameters>]
 ```
 
 ### ById
-
 ```
 Get-Action1AutomationEndpoints -AutomationId <String> [<CommonParameters>]
 ```
@@ -160,7 +158,6 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS

@@ -15,7 +15,8 @@ Gets endpoint results for one running or completed automation execution.
 
 ### AllEndpoints (Default)
 ```
-Get-Action1AutomationInstanceEndpointsResults [-AutomationInstanceId] <String> [-Limit <Int32>] [<CommonParameters>]
+Get-Action1AutomationInstanceEndpointsResults [-AutomationInstanceId] <String> [-Limit <Int32>]
+ [<CommonParameters>]
 ```
 
 ### AsPage

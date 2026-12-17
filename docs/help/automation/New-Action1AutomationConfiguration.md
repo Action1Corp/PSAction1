@@ -14,17 +14,14 @@ Builds an unsigned configuration with actions and timing for saving or running a
 ## SYNTAX
 
 ### Create (Default)
-
 ```
 New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -RetryMinutes <Int32>
  [-StartTime <DateTimeOffset>] [<CommonParameters>]
 ```
 
 ### CreateSchedule
-
 ```
-New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Schedule <Object>
- [<CommonParameters>]
+New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Schedule <Object> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -244,7 +241,6 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS

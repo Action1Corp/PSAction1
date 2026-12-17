@@ -18,6 +18,11 @@ Builds schedule settings or RunNow timing locally for an automation configuratio
 New-Action1AutomationSchedule [-Disabled] -RetryMinutes <Int32> [-Timezone <String>] [<CommonParameters>]
 ```
 
+### RunNow
+```
+New-Action1AutomationSchedule [-RunNow] -RetryMinutes <Int32> [<CommonParameters>]
+```
+
 ### Once
 ```
 New-Action1AutomationSchedule [-Once] -Date <DateTime> -At <TimeSpan> -RetryMinutes <Int32>
@@ -40,12 +45,6 @@ New-Action1AutomationSchedule [-Monthly] -At <TimeSpan> -DayOfMonth <Int32> -Ret
 ```
 New-Action1AutomationSchedule -EveryMinutes <Int32> -Date <DateTime> -At <TimeSpan> -RetryMinutes <Int32>
  [-Timezone <String>] [<CommonParameters>]
-```
-
-### RunNow
-
-```
-New-Action1AutomationSchedule -RunNow -RetryMinutes <Int32> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -183,25 +182,6 @@ The default API keeps its existing run-now format without start_time.
 WhatIf previews execution without signing or sending a request.
 
 ## PARAMETERS
-
-### -RunNow
-
-Builds timing for immediate execution with the current UTC start_time and the
-specified retry_minutes. The switch must be true. Does not create or start an
-automation. Pass the result through New-Action1AutomationConfiguration -Schedule
-and then submit with Start-Action1Automation.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: RunNow
-Aliases:
-
-Required: True
-Position: Named
-Default value: False
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -At
 
@@ -350,6 +330,25 @@ Aliases:
 Required: True
 Position: Named
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RunNow
+
+Builds timing for immediate execution with the current UTC start_time and the
+specified retry_minutes. The switch must be true. Does not create or start an
+automation. Pass the result through New-Action1AutomationConfiguration -Schedule
+and then submit with Start-Action1Automation.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: RunNow
+Aliases:
+
+Required: True
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
