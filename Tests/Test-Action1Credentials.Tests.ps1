@@ -92,9 +92,29 @@ InModuleScope PSAction1 {
             Assert-MockCalled Set-Action1Credentials -Times 0 -Exactly -Scope It
         }
 
-        It 'preserves the noninteractive missing-credentials error before any request' {
+        It 'returns null and an error to the caller without making a request' {
             $script:Action1_Secret = $null
-            # Stop at the existing Write-Error so the caller's session does not exit.
+            # A script boundary makes a regressed exit fail this test without stopping Pester.
+            $probePath = Join-Path $TestDrive 'RequestTokenProbe.ps1'
+            $probeScript = @"
+`$tokenErrors = @()
+`$token = Request-Action1Token -ErrorAction SilentlyContinue -ErrorVariable tokenErrors
+[pscustomobject]@{ Token = `$token; Errors = @(`$tokenErrors) }
+"@
+            Set-Content -LiteralPath $probePath -Value $probeScript -Encoding UTF8
+
+            $result = & $probePath
+
+            ($null -ne $result) | Should Be $true
+            ($null -eq $result.Token) | Should Be $true
+            $result.Errors.Count | Should Be 1
+            $result.Errors[0].Exception.Message | Should Match 'Authentication details are not set'
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
+            Assert-MockCalled Set-Action1Credentials -Times 0 -Exactly -Scope It
+        }
+
+        It 'honors ErrorAction Stop for missing credentials before any request' {
+            $script:Action1_Secret = $null
             { Request-Action1Token -ErrorAction Stop } |
                 Should Throw 'Authentication details are not set'
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It

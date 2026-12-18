@@ -16,7 +16,7 @@ function Request-Action1Token {
             }
             else { 
                 Write-Error "Authentication details are not set, call Set-Action1Credentials prior to making any calls to the API."
-                exit
+                return $null
             } 
         }
         try {
