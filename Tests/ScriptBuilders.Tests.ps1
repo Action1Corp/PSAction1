@@ -10,30 +10,26 @@ $modulePath = Join-Path (Split-Path $PSScriptRoot -Parent) 'PSAction1.psd1'
 Import-Module $modulePath -Force -ErrorAction Stop
 
 Describe 'Script builder public contracts' {
-    It 'exports both builders with the supplied parameter types and sets' {
+    It 'exports creation-only configuration and parameter builders' {
         $command = Get-Command New-Action1ScriptConfiguration -Module PSAction1
         $command.OutputType.Type | Should Be ([PSCustomObject])
         $command.Parameters['ScriptParams'].ParameterType | Should Be ([PSCustomObject[]])
         $command.Parameters['RebootExitCodes'].ParameterType | Should Be ([int[]])
-        $command.Parameters['ExistingScript'].ParameterType | Should Be ([object])
+        $command.Parameters['Builtin'].ParameterType | Should Be ([string])
+        $command.Parameters.ContainsKey('ExistingScript') | Should Be $false
         $command.Parameters.ContainsKey('ApiVersion') | Should Be $false
         $command.Parameters.ContainsKey('WhatIf') | Should Be $false
-        $command.Parameters['Builtin'].ParameterType | Should Be ([string])
-        foreach ($parameterSet in $command.ParameterSets) {
-            ($parameterSet.Parameters | Where-Object { $_.Name -eq 'ScriptText' }).IsMandatory |
+        @($command.ParameterSets).Count | Should Be 1
+        foreach ($name in @('Name', 'ScriptText')) {
+            ($command.ParameterSets[0].Parameters | Where-Object { $_.Name -eq $name }).IsMandatory |
                 Should Be $true
         }
-        @($command.ParameterSets | Where-Object { $_.Name -eq 'FromAutomation' }).Count | Should Be 0
-        @($command.ParameterSets | Where-Object { $_.Name -eq 'Create' }).Count | Should Be 1
-        $existingSet = $command.ParameterSets | Where-Object { $_.Name -eq 'FromExistingScript' }
-        ($existingSet.Parameters | Where-Object { $_.Name -eq 'Name' }).IsMandatory | Should Be $false
-        ($command.ParameterSets | Where-Object { $_.Name -eq 'Create' }).Parameters |
-            Where-Object { $_.Name -eq 'Name' } | ForEach-Object { $_.IsMandatory | Should Be $true }
         (Get-Command New-Action1ScriptParam -Module PSAction1).OutputType.Type |
             Should Be ([PSCustomObject])
         (Get-Module PSAction1).ExportedFunctions.ContainsKey('Get-Action1ScriptTemplate') |
             Should Be $false
     }
+
 }
 
 Describe 'New-Action1ScriptParam' {
@@ -71,25 +67,6 @@ InModuleScope PSAction1 {
         BeforeEach {
             $script:builderSavedBaseUri = $script:Action1_BaseURI
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $script:builderFlatScript = [pscustomobject]@{
-                id = 'existing_script_123'; type = 'Script'; name = 'Existing script'
-                description = 'Original description'; platform = 'Windows'; language = 'PowerShell'
-                script_text = 'Write-Output $Value'; reboot_exit_codes = '2,3010'
-                params = @([pscustomobject]@{ name = 'Value'; type = 'String'; default = 'old' })
-                builtin = 'no'; status = 'Published'
-                self = 'https://example.invalid/script'; enterprise_id = 'response-only'
-                success_codes = '0'
-            }
-            $script:builderNestedScript = [pscustomobject]@{
-                id = 'resource_id'; type = 'Script'; configuration = [pscustomobject]@{
-                    id = 'configuration_id'; type = 'ScriptConfiguration'; name = 'Existing script'
-                    description = 'Original description'; platform = 'Linux'; language = 'Bash'
-                    script_text = 'echo "$Value"'; reboot_exit_codes = '2,3010'
-                    params = @([pscustomobject]@{ name = 'Value'; type = 'String'; default = 'old' })
-                    builtin = 'yes'
-                }
-                signatures = @([pscustomobject]@{ object_signature = @{ value = 'stale' } })
-            }
             Mock Invoke-Action1ApiRequest { throw 'Builders must not call the API.' }
             Mock Invoke-WebRequest { throw 'Tests must not call the network.' }
             Mock Add-Action1Signature { throw 'Builders must not sign.' }
@@ -102,6 +79,27 @@ InModuleScope PSAction1 {
             Assert-MockCalled Invoke-WebRequest -Times 0 -Exactly -Scope It
             Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Get-Action1DefaultOrgId -Times 0 -Exactly -Scope It
+        }
+
+        It 'rejects the removed ExistingScript parameter' {
+            { New-Action1ScriptConfiguration -Name Test -ScriptText 'Write-Output 1' `
+                -ExistingScript ([pscustomobject]@{ type = 'Script' }) } | Should Throw
+        }
+
+        It 'preserves an explicit ETP ID and omits it from API 3 bodies' {
+            (New-Action1ScriptConfiguration -Name Test -ScriptText 'Write-Output 1' `
+                -Id supplied_id).configuration.id | Should BeExactly 'supplied_id'
+            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
+            $result = New-Action1ScriptConfiguration -Name Test -ScriptText 'Write-Output 1' `
+                -Id ignored
+            ($result.PSObject.Properties.Name -contains 'id') | Should Be $false
+        }
+
+        It 'rejects null or empty ScriptText and invalid builtin flags' {
+            { New-Action1ScriptConfiguration -Name Test -ScriptText $null } | Should Throw
+            { New-Action1ScriptConfiguration -Name Test -ScriptText '' } | Should Throw
+            { New-Action1ScriptConfiguration -Name Test -ScriptText 'Write-Output 1' `
+                -Builtin invalid } | Should Throw
         }
 
         It 'builds the schema for API <Version> and serializes arrays and strings' -TestCases @(
@@ -227,55 +225,6 @@ InModuleScope PSAction1 {
             { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -Name Test @arguments } | Should Throw
         }
 
-        It 'preserves explicit IDs and does not change an ID when renaming an existing script' {
-            (New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -Name Test -Id supplied_id).configuration.id |
-                Should Be 'supplied_id'
-            $result = New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $script:builderNestedScript `
-                -Name 'Renamed script'
-            $result.configuration.id | Should Be 'configuration_id'
-            $result.configuration.name | Should Be 'Renamed script'
-            (New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $script:builderNestedScript `
-                -Id replacement).configuration.id | Should Be 'replacement'
-        }
-
-        It 'rebuilds a flat API 3 script and excludes response fields and Id' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $result = New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $script:builderFlatScript `
-                -Id ignored_for_flat_body -Description 'Updated description'
-            $result.name | Should Be 'Existing script'
-            $result.description | Should Be 'Updated description'
-            $result.status | Should Be 'Published'
-            ($result.PSObject.Properties.Name | Sort-Object) -join ',' | Should Be (
-                'builtin,description,file_name,language,name,params,platform,reboot_exit_codes,script_text,status'
-            )
-            $script:builderFlatScript.description | Should Be 'Original description'
-        }
-
-        It 'accepts the API 3 Get-Action1Script response and preserves builtin yes' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $script:builderFlatScript.builtin = 'yes'
-            $result = New-Action1ScriptConfiguration -ExistingScript $script:builderFlatScript `
-                -ScriptText $script:builderFlatScript.script_text
-            $result.builtin | Should BeExactly 'yes'
-            $result.script_text | Should BeExactly $script:builderFlatScript.script_text
-            $result.file_name | Should BeExactly ''
-            foreach ($field in @('id', 'type', 'self', 'enterprise_id', 'success_codes')) {
-                ($result.PSObject.Properties.Name -contains $field) | Should Be $false
-            }
-        }
-
-        It 'accepts the API 4 Get-Action1Script response without reboot codes' {
-            $script:builderNestedScript.configuration.PSObject.Properties.Remove('reboot_exit_codes')
-            $script:builderNestedScript.PSObject.Properties.Remove('signatures')
-            $result = New-Action1ScriptConfiguration -ExistingScript $script:builderNestedScript `
-                -ScriptText $script:builderNestedScript.configuration.script_text
-            $result.configuration.id | Should Be 'configuration_id'
-            $result.configuration.script_text |
-                Should BeExactly $script:builderNestedScript.configuration.script_text
-            $result.configuration.reboot_exit_codes | Should BeExactly ''
-            ($result.configuration.PSObject.Properties.Name -contains 'builtin') | Should Be $false
-        }
-
         It 'sets builtin <Builtin> for new non-ETP objects' -TestCases @(
             @{ Builtin = 'yes' }; @{ Builtin = 'no' }; @{ Builtin = 'YES' }
         ) {
@@ -286,96 +235,11 @@ InModuleScope PSAction1 {
             $result.builtin | Should BeExactly $Builtin.ToLowerInvariant()
         }
 
-        It 'overrides inherited builtin without changing the existing script' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $script:builderFlatScript.builtin = 'yes'
-            $result = New-Action1ScriptConfiguration -ExistingScript $script:builderFlatScript `
-                -ScriptText 'Write-Output 2' -Builtin no
-            $result.builtin | Should BeExactly 'no'
-            $result.script_text | Should BeExactly 'Write-Output 2'
-            $script:builderFlatScript.builtin | Should BeExactly 'yes'
-            $script:builderFlatScript.script_text | Should BeExactly 'Write-Output $Value'
-        }
-
         It 'omits builtin for ETP even when explicitly supplied' {
             $result = New-Action1ScriptConfiguration -Name Test -ScriptText 'Write-Output 1' `
                 -Builtin yes
             ($result.PSObject.Properties.Name -contains 'builtin') | Should Be $false
             ($result.configuration.PSObject.Properties.Name -contains 'builtin') | Should Be $false
-        }
-
-        It 'rejects invalid builtin values and permits correcting inherited values' {
-            { New-Action1ScriptConfiguration -Name Test -ScriptText 'Write-Output 1' `
-                -Builtin invalid } | Should Throw
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $script:builderFlatScript.builtin = 'invalid'
-            { New-Action1ScriptConfiguration -ExistingScript $script:builderFlatScript `
-                -ScriptText 'Write-Output 1' } | Should Throw
-            (New-Action1ScriptConfiguration -ExistingScript $script:builderFlatScript `
-                -ScriptText 'Write-Output 1' -Builtin no).builtin | Should BeExactly 'no'
-        }
-
-        It 'rejects null and empty ScriptText in both parameter sets' {
-            { New-Action1ScriptConfiguration -Name Test -ScriptText $null } | Should Throw
-            { New-Action1ScriptConfiguration -Name Test -ScriptText '' } | Should Throw
-            { New-Action1ScriptConfiguration -ExistingScript $script:builderNestedScript `
-                -ScriptText $null } | Should Throw
-            { New-Action1ScriptConfiguration -ExistingScript $script:builderNestedScript `
-                -ScriptText '' } | Should Throw
-        }
-
-        It 'rebuilds nested objects without mutating source arrays or keeping signatures' {
-            $before = $script:builderNestedScript | ConvertTo-Json -Depth 20 -Compress
-            $result = New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $script:builderNestedScript
-            $result.configuration.params[0].default = 'changed'
-            $result.configuration.description = 'changed'
-            ($script:builderNestedScript | ConvertTo-Json -Depth 20 -Compress) |
-                Should BeExactly $before
-            ($result.PSObject.Properties.Name -contains 'signatures') | Should Be $false
-            ($result.configuration.PSObject.Properties.Name -contains 'builtin') | Should Be $false
-            $result.configuration.reboot_exit_codes | Should BeExactly '2,3010'
-        }
-
-        It 'accepts dictionaries and preserves explicit organization scope <Scope>' -TestCases @(
-            @{ Scope = 'all' }; @{ Scope = '11111111-1111-1111-1111-111111111111' }
-        ) {
-            param($Scope)
-            $result = New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript @{
-                configuration = @{
-                    id = 'existing'; name = 'Existing'; organization_id = $Scope
-                }
-                signatures = @(@{ value = 'stale' })
-            }
-            $result.configuration.organization_id | Should BeExactly $Scope
-            $result.configuration.id | Should Be 'existing'
-        }
-
-        It 'replaces complete arrays and permits clearing optional fields' {
-            $result = New-Action1ScriptConfiguration -ExistingScript $script:builderNestedScript `
-                -ScriptParams @() -RebootExitCodes @() -Description '' -ScriptText 'echo updated'
-            $result.configuration.params.Count | Should Be 0
-            $result.configuration.reboot_exit_codes | Should BeExactly ''
-            $result.configuration.description | Should BeExactly ''
-            $result.configuration.script_text | Should BeExactly 'echo updated'
-            $result = New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $script:builderNestedScript `
-                -ScriptParams @(New-Action1ScriptParam -Name Replacement -Type Float) `
-                -RebootExitCodes 5
-            $result.configuration.params.Count | Should Be 1
-            $result.configuration.params[0].name | Should Be 'Replacement'
-            $result.configuration.reboot_exit_codes | Should BeExactly '5'
-        }
-
-        It 'accepts a flat script in ETP and preserves its existing ID' {
-            $result = New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $script:builderFlatScript
-            $result.configuration.id | Should Be 'existing_script_123'
-            $result.configuration.type | Should BeExactly 'ScriptConfiguration'
-        }
-
-        It 'requires an explicit ID if the existing ETP configuration lacks one' {
-            $source = @{ name = 'Existing' }
-            { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $source } | Should Throw
-            (New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $source -Id repaired).configuration.id |
-                Should Be 'repaired'
         }
 
         It 'rejects null, empty, whitespace, and invalid explicit values' {
@@ -394,39 +258,6 @@ InModuleScope PSAction1 {
             { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -Name Test -ScriptParams @(
                 [pscustomobject]@{ name = 'Test'; type = 'Boolean' }
             ) } | Should Throw
-        }
-
-        It 'rejects malformed or unrelated existing objects' {
-            { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $null } | Should Throw
-            { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript '{}' } | Should Throw
-            { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript @() } | Should Throw
-            { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript @{} -Id existing } | Should Throw
-            { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript @{ items = @() } } | Should Throw
-            { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript @{ type = 'AutomationInstance' } } |
-                Should Throw
-            { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript @{ configuration = $null } } |
-                Should Throw
-            { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript @{
-                configuration = @{ type = 'AutomationScheduleConfiguration' }
-            } } | Should Throw
-        }
-
-        It 'rejects invalid inherited language and exit codes unless explicitly corrected' {
-            $script:builderNestedScript.configuration.language = 'Command'
-            { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $script:builderNestedScript } |
-                Should Throw
-            $script:builderNestedScript.configuration.reboot_exit_codes = '-1'
-            { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $script:builderNestedScript `
-                -Language Bash } | Should Throw
-            (New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $script:builderNestedScript `
-                -Language Bash -RebootExitCodes 0).configuration.reboot_exit_codes |
-                Should BeExactly '0'
-        }
-
-        It 'rejects a nested existing body in an API 3 session' {
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -ExistingScript $script:builderNestedScript } |
-                Should Throw
         }
 
         It 'rejects an unsupported or unconfigured session' {

@@ -13,18 +13,10 @@ Builds an unsigned Action1 script request body locally.
 
 ## SYNTAX
 
-### Create (Default)
 ```
 New-Action1ScriptConfiguration -Name <String> [-Id <String>] [-Description <String>] [-Platform <String>]
  [-Language <String>] -ScriptText <String> [-Builtin <String>] [-RebootExitCodes <Int32[]>]
  [-ScriptParams <PSObject[]>] [<CommonParameters>]
-```
-
-### FromExistingScript
-```
-New-Action1ScriptConfiguration [-Name <String>] [-Id <String>] [-Description <String>] [-Platform <String>]
- [-Language <String>] -ScriptText <String> [-Builtin <String>] [-RebootExitCodes <Int32[]>]
- [-ScriptParams <PSObject[]>] [-ExistingScript <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -40,44 +32,31 @@ Defaults are loaded from the packaged `ScriptConfiguration.json` templates under
 `Private/Templates/Script/Api3` or `Private/Templates/Script/Api4`, following the
 configured session. Each call loads a fresh template relative to the module directory.
 
-For new scripts, Name and ScriptText are mandatory. ScriptText must also be
-supplied explicitly when rebuilding an existing script. Platform defaults to Windows. Language
-defaults to PowerShell for Windows and Bash for Mac or Linux. Windows accepts
-Powershell or Command; Mac and Linux accept Bash. Output casing is normalized to
-`PowerShell`, `Command`, or `Bash`. Description defaults to an empty string.
-Parameters default to an empty array, and reboot exit codes default to an empty
-string. Supply the actual script text and settings required by the service before submission.
+Name and ScriptText are mandatory. Platform defaults to Windows. Language defaults
+to PowerShell for Windows and Bash for Mac or Linux. Windows accepts Powershell
+or Command; Mac and Linux accept Bash. Output casing is normalized to PowerShell,
+Command, or Bash. Description defaults to an empty string. Parameters default to
+an empty array, and reboot exit codes default to an empty string. Supplied arrays
+are copied; changing a returned parameter does not change the caller's objects.
 
 In an ETP session, a new object receives an ID derived from its lowercase name:
 runs of characters other than letters and digits become underscores, leading and
 trailing underscores are removed, and a UTC Unix timestamp in milliseconds is
-appended. If no letters or digits remain, the prefix is `script`. An explicit Id
-is preserved. The flat request format does not include an ID, even when Id is supplied.
+appended. If no letters or digits remain, the prefix is script. An explicit Id
+is preserved. The flat request format omits ID even when Id is supplied.
 
-Use ExistingScript with the response from **Get-Action1Script**: a flat Script
-response without ETP, or a Script response containing a nested `configuration`
-with ETP. Supply a dictionary or PSCustomObject. This selects the parameter set
-FromExistingScript. ScriptText is always supplied explicitly; other fields are
-inherited unless overridden. ScriptParams and RebootExitCodes replace their entire
-collections; empty arrays clear them. The builder copies the recognized request
-fields and parameters, excluding response metadata, unknown fields, and stale
-signatures. It leaves the source object unchanged.
+The flat format includes builtin, status, and file_name, defaulting to no,
+Published, and an empty string. Builtin accepts yes or no and is normalized to
+lowercase. ETP bodies omit these three fields and organization_id. Submission
+commands perform any required signing and scope validation.
 
-An existing ETP configuration retains its ID, including when Name changes. If its
-ID is absent or unusable, supply Id explicitly. The builder does not infer whether
-the body will be submitted for creation or update. The caller must supply the
-correct identity for an update. A flat script can supply an existing ETP
-configuration's fields and ID; a nested source requires an ETP session.
-
-The flat format includes `builtin`, `status`, and `file_name`, defaulting to `no`,
-`Published`, and an empty string. These fields are inherited from a flat source
-when present. Builtin accepts `yes` or `no` and explicitly overrides the inherited
-value without ETP. This matches the flags used by **Get-Action1Scripts**: Type
-Builtin maps to `yes`, and Type Custom maps to `no`. ETP request bodies omit
-`builtin`, including when the parameter is supplied or the response contains it.
-New ETP configurations omit `organization_id`. Rebuilt ETP
-configurations preserve its presence and value, including shared scope `all` or
-a dedicated organization GUID. Submission commands perform signing validation.
+For an existing script, use **Get-Action1Script**, then
+**Get-Action1ScriptConfiguration**, edit the extracted body manually, and pass it
+to **New-Action1Script** or **Update-Action1Script**. This builder accepts explicit
+arguments only. The extractor retains existing text, parameters, configuration
+identity, and scope while removing response metadata and signatures. For an ETP
+update built from scratch, explicitly supply the existing configuration Id and
+all intended fields; extraction is the easier way to retain scope and identity.
 
 ## EXAMPLES
 
@@ -110,24 +89,27 @@ Language defaults to Bash. The preview skips signing and submission. For actual
 submission in an ETP session, configure **Set-Action1Sign** first; the submission
 command signs the completed configuration.
 
-### Example 3: Rebuild an existing script for update
+### Example 3: Extract and edit an existing configuration for update
 
 ```powershell
-$scriptId = 'existing_script_id'
-$existing = Get-Action1Script -ScriptId $scriptId -ErrorAction Stop
-$scriptText = $existing.script_text
-if ($null -ne $existing.configuration) {
-    $scriptText = $existing.configuration.script_text
+$scriptId = Read-Host 'Script resource ID to update'
+$script = Get-Action1Script -ScriptId $scriptId -ErrorAction Stop
+$body = Get-Action1ScriptConfiguration -Script $script
+$configuration = $body
+if ($body.PSObject.Properties.Name -contains 'configuration') {
+    $configuration = $body.configuration
 }
-$configuration = New-Action1ScriptConfiguration -ExistingScript $existing `
-    -ScriptText $scriptText -Description 'Updated description' `
-    -ScriptParams @() -RebootExitCodes @()
-Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $configuration -WhatIf
+$configuration.description = 'Updated description'
+$configuration.script_text = 'Write-Output "Updated script without parameters"'
+$configuration.params = @()
+$configuration.reboot_exit_codes = ''
+Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $body -WhatIf
 ```
 
-Replace the example resource ID with the ID of a script you manage. This preserves
-the existing configuration ID in ETP, clears both collections, and previews the
-update. The PATCH route's ScriptId is supplied separately from configuration Id.
+Use the extractor for an existing script rather than rebuilding it with this
+command. The example keeps the name and ETP configuration ID, replaces the text,
+clears parameters and reboot codes, and previews the update. The resource ScriptId
+remains separate from the configuration ID.
 
 ### Example 4: Specify the builtin flag without ETP
 
@@ -145,10 +127,9 @@ the service determines whether the operation is permitted.
 
 ### -Builtin
 
-The `builtin` flag for non-ETP request bodies. Accepted values: yes, no. New objects
-default to no. Existing objects inherit the response value unless explicitly
-overridden. Output is normalized to lowercase. ETP bodies omit this field even
-when Builtin is supplied.
+The `builtin` flag for non-ETP request bodies. Accepted values: yes, no. The default
+is no. Output is normalized to lowercase. ETP bodies omit this field even when
+Builtin is supplied.
 
 ```yaml
 Type: String
@@ -158,14 +139,14 @@ Accepted values: yes, no
 
 Required: False
 Position: Named
-Default value: no for new non-ETP objects; existing value for rebuilt non-ETP objects
+Default value: no
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### -Description
 
-The description. An explicit empty string clears an inherited description.
+The description. An empty string is allowed.
 
 ```yaml
 Type: String
@@ -174,28 +155,7 @@ Aliases:
 
 Required: False
 Position: Named
-Default value: Empty string for new objects; existing value for rebuilt objects
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ExistingScript
-
-A single **Get-Action1Script** response as a dictionary or PSCustomObject. Without
-ETP the script fields are at the root; with ETP they are under `configuration`.
-Supply a parsed object rather than JSON text, an array, or a result page.
-Recognized fields are copied, ScriptText is replaced with the required argument,
-and optional overrides are applied. Prepared bodies and configuration objects
-are also accepted when they contain the required source fields.
-
-```yaml
-Type: Object
-Parameter Sets: FromExistingScript
-Aliases:
-
-Required: False
-Position: Named
-Default value: None
+Default value: Empty string
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -203,9 +163,9 @@ Accept wildcard characters: False
 ### -Id
 
 The ETP configuration ID, which can be a non-GUID string. New objects generate it
-from Name and a timestamp when omitted. Existing objects retain their ID unless
-overridden; a missing existing ID must be supplied explicitly. Explicit null,
-empty, and whitespace values are rejected. The flat format omits this field.
+from Name and a timestamp when omitted. For an ETP replacement body, supply the
+existing configuration ID explicitly. Explicit null, empty, and whitespace values
+are rejected. The flat format omits this field.
 
 ```yaml
 Type: String
@@ -214,7 +174,7 @@ Aliases:
 
 Required: False
 Position: Named
-Default value: Generated for new ETP objects; existing ID for rebuilt ETP objects
+Default value: Generated for ETP objects
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -222,9 +182,7 @@ Accept wildcard characters: False
 ### -Language
 
 The script language. Accepted values: Powershell, Command, Bash. Windows accepts
-Powershell or Command; Mac and Linux accept Bash. When rebuilding a script, changing
-platform does not automatically replace its inherited language; override Language
-as needed.
+Powershell or Command; Mac and Linux accept Bash.
 
 ```yaml
 Type: String
@@ -234,34 +192,21 @@ Accepted values: Powershell, Command, Bash
 
 Required: False
 Position: Named
-Default value: Platform-specific for new objects; existing value for rebuilt objects
+Default value: PowerShell for Windows; Bash for Mac or Linux
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### -Name
 
-The script name. Required for Create; inherited with ExistingScript unless explicitly
-overridden. Null, empty, and whitespace names are rejected.
+The script name. Required. Null, empty, and whitespace names are rejected.
 
 ```yaml
 Type: String
-Parameter Sets: Create
+Parameter Sets: (All)
 Aliases:
 
 Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-```yaml
-Type: String
-Parameter Sets: FromExistingScript
-Aliases:
-
-Required: False
 Position: Named
 Default value: None
 Accept pipeline input: False
@@ -281,7 +226,7 @@ Accepted values: Mac, Windows, Linux
 
 Required: False
 Position: Named
-Default value: Windows for new objects; existing value for rebuilt objects
+Default value: Windows
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -298,7 +243,7 @@ Aliases:
 
 Required: False
 Position: Named
-Default value: Empty string for new objects; existing value for rebuilt objects
+Default value: Empty string
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -308,7 +253,7 @@ Accept wildcard characters: False
 The complete array of script parameter objects, typically produced by
 **New-Action1ScriptParam**. Each entry requires name and type fields; default is
 optional and defaults to an empty string. Null, null entries, missing names, and
-unsupported types are rejected. An empty array clears existing parameters.
+unsupported types are rejected. An empty array produces no script parameters.
 
 ```yaml
 Type: PSObject[]
@@ -317,17 +262,15 @@ Aliases:
 
 Required: False
 Position: Named
-Default value: Empty array for new objects; existing parameters for rebuilt objects
+Default value: Empty array
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### -ScriptText
 
-The script source text. Required in both parameter sets; null and empty strings
-are rejected. Pass the text from the Get-Action1Script response explicitly to keep
-it, or supply replacement text. Script text is stored as supplied and is not
-executed by the builder.
+The script source text. Required; null and empty strings are rejected. Script text
+is stored as supplied and is not executed by the builder.
 
 ```yaml
 Type: String
@@ -365,6 +308,7 @@ signature operation occurs here. Service acceptance is checked during submission
 
 ## RELATED LINKS
 
+[Get-Action1ScriptConfiguration](Get-Action1ScriptConfiguration.md)
 [New-Action1ScriptParam](New-Action1ScriptParam.md)
 [New-Action1Script](New-Action1Script.md)
 [Update-Action1Script](Update-Action1Script.md)

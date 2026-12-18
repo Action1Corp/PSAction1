@@ -239,7 +239,7 @@ function Get-Action1 {
                         $deploy | Add-Member -MemberType ScriptMethod -Name "AddPackage" -Value $sbAddPackage
                         return $deploy
                     }
-                    default { Write-Error "Invalild request for template type $For." ; return $null }
+                    default { Write-Error "Invalid request for template type $For." ; return $null }
                 }
             }
         } 

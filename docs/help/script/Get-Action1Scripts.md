@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Gets scripts from Action1.
+Lists Action1 scripts with optional type and platform filters.
 
 ## SYNTAX
 
@@ -45,6 +45,13 @@ to process scripts page by page.
 
 Use **Limit** to control how many scripts are requested per API page. The value
 must be from 1 through 200. The default value is 200.
+
+To reuse a listed script, select its resource ID, retrieve the full response with
+**Get-Action1Script**, then extract a request body with
+**Get-Action1ScriptConfiguration**. Edit that body manually and submit it through
+**New-Action1Script** or **Update-Action1Script**. Retrieve the single resource
+before extraction rather than assuming a list item contains every script field.
+With AsPages, select IDs from each envelope's Items collection.
 
 ## EXAMPLES
 
@@ -96,6 +103,30 @@ Get-Action1Scripts -Type Custom -Platform Linux -AsPages -Limit 50
 
 Gets all matching pages with `builtin=no` and `platform=Linux`, requesting up
 to 50 scripts per page.
+
+### Example 7: Select a custom script and edit its configuration
+
+```powershell
+$candidate = Get-Action1Scripts -Type Custom -Platform Windows |
+    Select-Object -First 1
+if ($null -eq $candidate) {
+    throw 'No custom Windows script was returned.'
+}
+$scriptId = $candidate.id
+$script = Get-Action1Script -ScriptId $scriptId -ErrorAction Stop
+$body = Get-Action1ScriptConfiguration -Script $script
+$configuration = $body
+if ($body.PSObject.Properties.Name -contains 'configuration') {
+    $configuration = $body.configuration
+}
+$configuration.description = 'Reviewed custom Windows script'
+Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $body -WhatIf
+```
+
+Lists candidates, retrieves one full Script response, extracts its unsigned body,
+and previews an update while keeping text, parameters, and identity. Review the
+selected ID before removing WhatIf. API 4.0 edits belong in body.configuration;
+API 3.0 edits belong at the root. Pass the whole body to the submitter.
 
 ## PARAMETERS
 
@@ -206,7 +237,16 @@ the Action1 API. Empty pages produce no individual script objects; **AsPages**
 preserves empty page envelopes. A null API response produces no objects.
 Terminating request errors are propagated to the caller.
 
+Configure Set-Action1Credentials before Set-Action1Region. Use a matching API
+session when extracting a response, and configure Set-Action1Sign before ETP
+submission. See New-Action1Script for a copy workflow with a new configuration ID.
+
 ## RELATED LINKS
 
+[Get-Action1Script](Get-Action1Script.md)
+[Get-Action1ScriptConfiguration](Get-Action1ScriptConfiguration.md)
+[New-Action1Script](New-Action1Script.md)
+[Update-Action1Script](Update-Action1Script.md)
+[Set-Action1Sign](../configuration/Set-Action1Sign.md)
 [Set-Action1Credentials](../configuration/Set-Action1Credentials.md)
 [Set-Action1Region](../configuration/Set-Action1Region.md)

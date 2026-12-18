@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Updates an Action1 script from a supplied definition.
+Updates an Action1 script with an edited or new configuration.
 
 ## SYNTAX
 
@@ -26,27 +26,29 @@ configured module base URI and returns the API response without changing its
 properties. A default organization is not required for this route; script scope
 is supplied by the definition.
 
-Use **New-Action1ScriptConfiguration** to create **ScriptConfiguration** before
-calling this command. To retain current fields, retrieve the script with
-**Get-Action1Script**, pass the response through ExistingScript, and supply
-ScriptText explicitly. The response has root-level fields without ETP and a
-nested configuration with ETP. The builder inherits fields and configuration
-identity unless overridden, removes response metadata and stale signatures, and
-leaves the source object unchanged.
+To retain current fields, retrieve the script with **Get-Action1Script**, extract
+its request body with **Get-Action1ScriptConfiguration**, and edit the returned
+fields manually. API 3.0 fields are at the root; API 4.0 fields are in
+body.configuration. The extractor retains script text, parameters, configuration
+identity, and explicit organization scope and excludes response metadata and stale
+signatures. Editing the extracted body does not change the retrieved response.
+Pass the entire body through ScriptConfiguration, including its API 4.0 wrapper.
 
-To construct a complete replacement body from scratch, supply the builder's
-Name, ScriptText, platform, language, and other intended settings without
-ExistingScript. Create parameter objects with **New-Action1ScriptParam** and pass
-their array through ScriptParams. Arrays replace whole collections; omit
-ScriptParams with ExistingScript to retain parameters, or pass an empty array
-to clear them. For an ETP replacement built from scratch, supply Id explicitly
-with the existing configuration ID; otherwise the builder generates a new ID.
-Use ExistingScript when retaining organization scope and other existing fields.
+Use **New-Action1ScriptParam** to construct replacement params entries. Assigning
+an array replaces the whole collection; @() clears it. The extracted
+reboot_exit_codes field is a comma-separated string; assign an empty string to
+clear it. Preserve configuration.id for an ETP update and supply the resource
+ScriptId separately. The command does not merge omitted fields with the current
+script, so submit the complete intended configuration.
 
-The builder selects the request format from the configured session. Configure
-**Set-Action1Credentials** before **Set-Action1Region**, and configure
-**Set-Action1Sign** before submitting through an ETP session. Building the body
-is local and unsigned; this command performs the PATCH and any required signing.
+To build a complete replacement from scratch, use **New-Action1ScriptConfiguration**
+with Name, ScriptText, and all intended settings. For ETP, provide the existing
+configuration Id explicitly; the builder otherwise creates a new ID. Prefer
+extraction when preserving existing scope and settings.
+
+Configure **Set-Action1Credentials** before **Set-Action1Region**, and configure
+**Set-Action1Sign** before ETP submission. Extraction and construction are unsigned;
+this command performs the PATCH and any required signing.
 
 Supply the body schema expected by the configured session. Without ETP, the
 script fields are at the root and the body passes through unchanged, without
@@ -81,28 +83,27 @@ including when **-Force** is specified.
 
 ## EXAMPLES
 
-### Example 1: Rebuild the configuration from an existing script object
+### Example 1: Retrieve, extract, edit, and update an existing script
 
 ```powershell
 # Configure credentials and region first; configure Set-Action1Sign for ETP.
 $scriptId = Read-Host 'Script resource ID to update'
-$existing = Get-Action1Script -ScriptId $scriptId -ErrorAction Stop
-$sourceConfiguration = $existing
-if ($existing.PSObject.Properties.Name -contains 'configuration') {
-    $sourceConfiguration = $existing.configuration
+$script = Get-Action1Script -ScriptId $scriptId -ErrorAction Stop
+$body = Get-Action1ScriptConfiguration -Script $script
+$configuration = $body
+if ($body.PSObject.Properties.Name -contains 'configuration') {
+    $configuration = $body.configuration
 }
-$scriptConfiguration = New-Action1ScriptConfiguration -ExistingScript $existing `
-    -ScriptText $sourceConfiguration.script_text -Description 'Updated script description'
-Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $scriptConfiguration `
+$configuration.description = 'Updated script description'
+$configuration.reboot_exit_codes = '3010,1641'
+Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $body `
     -Force -ErrorAction Stop
 ```
 
-Works with or without ETP. ScriptText is mandatory even when ExistingScript is
-supplied; here it is copied from the response without modification. Name,
-parameters, platform, language, configuration identity, and organization scope
-are inherited. The builder changes only the requested description and excludes
-response metadata and stale signatures. ScriptId remains the resource ID used
-for the PATCH path; the ETP configuration ID is preserved separately.
+Works with API 3.0 and 4.0 in a matching session. Text, name, parameters, platform,
+language, and ETP configuration identity and scope are retained. ScriptId selects
+the PATCH route; it is separate from configuration.id. The source response remains
+unchanged. The submitter signs the final configuration when ETP is enabled.
 
 ### Example 2: Build a replacement body from scratch without ETP
 
@@ -122,18 +123,33 @@ Builds all request fields from arguments and template defaults, including the
 single-item parameter array, and sends the flat body after confirmation. The
 submission command does not merge this body with existing fields. For ETP, use
 Example 1 to preserve the existing configuration ID and scope, or provide the
-correct Id explicitly when building a complete replacement without ExistingScript.
+correct Id explicitly when building a complete replacement from arguments.
 
-### Example 3: Preview an update
+### Example 3: Replace text and parameters, then preview the update
 
 ```powershell
 $scriptId = Read-Host 'Script resource ID to update'
-$scriptConfiguration = Get-Content -LiteralPath '.\update-script.json' -Raw |
-    ConvertFrom-Json
-Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $scriptConfiguration -Force -WhatIf
+$script = Get-Action1Script -ScriptId $scriptId -ErrorAction Stop
+$body = $script | Get-Action1ScriptConfiguration
+$configuration = $body
+if ($body.PSObject.Properties.Name -contains 'configuration') {
+    $configuration = $body.configuration
+}
+$configuration.platform = 'Windows'
+$configuration.language = 'PowerShell'
+$configuration.script_text = '1..$RepeatCount | ForEach-Object { Write-Output $Message }'
+$configuration.params = @(
+    New-Action1ScriptParam -Name Message -Type String -DefaultValue 'Updated message'
+    New-Action1ScriptParam -Name RepeatCount -Type Int -DefaultValue '2'
+)
+$configuration.reboot_exit_codes = ''
+Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $body -Force -WhatIf
 ```
 
-Previews the update without changing or signing the definition or sending PATCH.
+Keeps configuration identity while replacing the whole parameter array and text.
+The preview skips signing and PATCH. Remove WhatIf after reviewing the body to
+submit it. To retain existing parameters, leave params unchanged; to remove all
+parameters, assign @() and make the script text consistent with that choice.
 
 ## PARAMETERS
 
@@ -172,7 +188,8 @@ Accept wildcard characters: False
 ### -ScriptConfiguration
 
 Specifies the PATCH body as a PowerShell object, such as a hashtable or an object
-returned by **ConvertFrom-Json** or **New-Action1ScriptConfiguration**. A supplied
+returned by **ConvertFrom-Json** or the complete body returned by **New-Action1ScriptConfiguration** or
+**Get-Action1ScriptConfiguration**. A supplied
 value cannot be null or empty. Use **New-Action1ScriptParam** to construct the
 parameter objects passed through the builder's ScriptParams argument.
 Although optional at parameter binding, a definition is required to send an
@@ -256,6 +273,7 @@ After signing, any configuration edits require signing again before submission.
 ## RELATED LINKS
 
 [New-Action1ScriptConfiguration](New-Action1ScriptConfiguration.md)
+[Get-Action1ScriptConfiguration](Get-Action1ScriptConfiguration.md)
 [New-Action1ScriptParam](New-Action1ScriptParam.md)
 [Get-Action1Script](Get-Action1Script.md)
 [Get-Action1Scripts](Get-Action1Scripts.md)

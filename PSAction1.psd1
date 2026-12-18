@@ -136,6 +136,7 @@
         # Script
         'Get-Action1Scripts'
         'Get-Action1Script'
+        'Get-Action1ScriptConfiguration'
         'New-Action1Script'
         'New-Action1ScriptConfiguration'
         'New-Action1ScriptParam'

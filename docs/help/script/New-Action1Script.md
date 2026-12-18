@@ -9,7 +9,7 @@ schema: 2.0.0
 
 ## SYNOPSIS
 
-Creates an Action1 script from a supplied definition.
+Creates an Action1 script from a new or extracted configuration.
 
 ## SYNTAX
 
@@ -30,14 +30,14 @@ parameter objects with **New-Action1ScriptParam** and pass their array through
 ScriptParams. The builder returns the complete request body in the format selected
 by the configured session: flat without ETP, or nested `configuration` with ETP.
 
-To base a new script on an existing one, retrieve it with **Get-Action1Script** and
-pass the response through ExistingScript. ScriptText is mandatory even in this
-mode; pass the existing text explicitly or provide replacement text. Other fields
-are inherited unless overridden. For a new ETP copy, supply a new Id explicitly:
-changing Name alone preserves the source configuration ID. The builder copies
-request fields and removes response metadata and stale signatures without changing
-the source object. ScriptParams replaces the complete parameter collection when
-supplied; omit it to inherit parameters, or use an empty array to clear them.
+To copy an existing script, retrieve it with **Get-Action1Script**, extract a
+request body with **Get-Action1ScriptConfiguration**, and edit the returned fields
+manually. Edit body.configuration in API 4.0, or the root body in API 3.0. Pass the
+whole extracted body through ScriptConfiguration. The extractor removes response
+metadata and stale signatures and copies parameters without changing the source.
+For a new ETP copy, assign a new configuration.id explicitly; changing the name
+alone retains the source identity. For an API 3.0 custom copy, set builtin to no.
+Assign a new params array to replace the complete collection, or @() to clear it.
 
 Configure credentials with **Set-Action1Credentials** before selecting the region
 with **Set-Action1Region**. For ETP, configure **Set-Action1Sign** before submission.
@@ -88,40 +88,60 @@ The builder generates a configuration ID for a new ETP definition. Parameter
 defaults remain strings, including the Int default. Creating a script stores its
 definition; this command does not execute it on endpoints.
 
-### Example 2: Create a new script from an existing script object
+### Example 2: Retrieve, extract, edit, and create a new copy
 
 ```powershell
 $sourceScriptId = Read-Host 'Source script resource ID'
-$existing = Get-Action1Script -ScriptId $sourceScriptId -ErrorAction Stop
-$sourceConfiguration = $existing
-if ($existing.PSObject.Properties.Name -contains 'configuration') {
-    $sourceConfiguration = $existing.configuration
+$script = Get-Action1Script -ScriptId $sourceScriptId -ErrorAction Stop
+$body = Get-Action1ScriptConfiguration -Script $script
+$configuration = $body
+if ($body.PSObject.Properties.Name -contains 'configuration') {
+    $configuration = $body.configuration
+    $configuration.id = [guid]::NewGuid().ToString()
 }
-$scriptConfiguration = New-Action1ScriptConfiguration -ExistingScript $existing `
-    -Name 'Report a message copy' -Id ([guid]::NewGuid().ToString()) `
-    -Description 'A new script based on the source definition.' `
-    -ScriptText $sourceConfiguration.script_text -Builtin no
-New-Action1Script -ScriptConfiguration $scriptConfiguration -Force -ErrorAction Stop
+else {
+    $configuration.builtin = 'no'
+}
+$configuration.name = 'Copy of ' + $configuration.name
+$configuration.description = 'A new script based on the source configuration.'
+New-Action1Script -ScriptConfiguration $body -Force -ErrorAction Stop
 ```
 
-Retrieves the source through the configured session and extracts its script text
-from the root without ETP or from configuration with ETP. The builder inherits
-parameters, platform, language, and any explicit organization scope while applying
-the supplied overrides. The new Id gives an ETP copy its own configuration identity;
-without ETP the request body omits Id. Builtin no makes the non-ETP copy custom;
-ETP request bodies omit that field. To replace parameters, pass an array built
-with **New-Action1ScriptParam** as shown in Example 1.
+Uses the response format for the configured session. Text, parameters, platform,
+language, and any explicit ETP organization scope are retained. The new ETP ID
+identifies the copy; the resource ID from the GET response is excluded from the
+body. Without ETP, builtin no makes the copy custom. Review inherited scope before
+submitting. The complete body already has the required API 4.0 wrapper.
+Creating a script saves its definition; it does not execute it on endpoints.
 
-### Example 3: Preview creation from a JSON definition
+### Example 3: Preview creation after replacing text and parameters
 
 ```powershell
-$scriptConfiguration = Get-Content -LiteralPath '.\script-definition.json' -Raw |
-    ConvertFrom-Json
-New-Action1Script -ScriptConfiguration $scriptConfiguration -Force -WhatIf
+$sourceScriptId = Read-Host 'Source script resource ID'
+$script = Get-Action1Script -ScriptId $sourceScriptId -ErrorAction Stop
+$body = Get-Action1ScriptConfiguration -Script $script
+$configuration = $body
+if ($body.PSObject.Properties.Name -contains 'configuration') {
+    $configuration = $body.configuration
+    $configuration.id = [guid]::NewGuid().ToString()
+}
+else {
+    $configuration.builtin = 'no'
+}
+$configuration.name = 'Report a custom message'
+$configuration.platform = 'Windows'
+$configuration.language = 'PowerShell'
+$configuration.script_text = 'Write-Output $Message'
+$configuration.params = @(
+    New-Action1ScriptParam -Name Message -Type String -DefaultValue 'Hello from the copy'
+)
+$configuration.reboot_exit_codes = ''
+New-Action1Script -ScriptConfiguration $body -Force -WhatIf
 ```
 
-Loads a request body from a file and previews creation without changing the
-definition, signing it, or sending a POST request.
+Replaces the whole parameter collection and script text while preserving other
+extracted settings. The preview skips signing and POST even with Force. Remove
+WhatIf after reviewing the body and configuring signing for an ETP submission.
 
 ## PARAMETERS
 
@@ -160,7 +180,8 @@ Accept wildcard characters: False
 ### -ScriptConfiguration
 
 Specifies the script request body as a PowerShell object, such as a hashtable or
-an object returned by **ConvertFrom-Json** or **New-Action1ScriptConfiguration**.
+an object returned by **ConvertFrom-Json** or the complete body returned by **New-Action1ScriptConfiguration** or
+**Get-Action1ScriptConfiguration**.
 The value cannot be null or empty. Use **New-Action1ScriptParam** to create the
 parameter objects passed through the builder's ScriptParams argument.
 For ETP, provide a nested `configuration` containing the script fields; its
@@ -223,6 +244,7 @@ After signing, any configuration edits require signing again before submission.
 ## RELATED LINKS
 
 [New-Action1ScriptConfiguration](New-Action1ScriptConfiguration.md)
+[Get-Action1ScriptConfiguration](Get-Action1ScriptConfiguration.md)
 [New-Action1ScriptParam](New-Action1ScriptParam.md)
 [Get-Action1Script](Get-Action1Script.md)
 [Get-Action1Scripts](Get-Action1Scripts.md)
