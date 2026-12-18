@@ -25,6 +25,13 @@ The function forwards the supplied **Region** value to `Set-Action1Region`, whic
 
 Use `Set-Action1Region` in new scripts and automation.
 
+Run `Set-Action1Credentials` first. The forwarded call starts with the default
+API version, checks ETP, and switches to the API version supporting ETP if ETP
+is detected and confirmed there.
+This deprecated wrapper does not expose an `-ETP` switch; use
+`Set-Action1Region -ETP` to request the API version supporting ETP explicitly. Selection errors from
+`Set-Action1Region` are propagated.
+
 ## EXAMPLES
 
 ### Example 1
@@ -46,10 +53,10 @@ Sets the Action1 API region to `Europe` for the current PowerShell session.
 ### Example 3
 
 ```powershell
-PS C:\> Set-Action1Locale -Region 'NA-2'
+PS C:\> Set-Action1Locale -Region 'NA2'
 ```
 
-Sets the Action1 API region using the `NA-2` region value. This command is deprecated; use `Set-Action1Region` instead.
+Sets the Action1 API region using the `NA2` region value. This command is deprecated; use `Set-Action1Region` instead.
 
 ## PARAMETERS
 
@@ -59,18 +66,41 @@ Specifies the Action1 API region to use.
 
 The value is passed directly to `Set-Action1Region`.
 
+`NA-2` and `NorthAmerica-2` are temporary names for `NA2` and `NorthAmerica2`.
+They select the same regional API URL, `https://app.na-2.action1.com/api`, and the
+forwarded call emits a warning to use `NA2` or `NorthAmerica2`, respectively.
+
 Region validation uses the module's internal host lookup table.
 Unsupported names produce an error listing the supported names.
-Region names are case-insensitive. `UnitedKingdom` and `UK` both select
-`https://app.uk.action1.com/api/3.0`.
+Region names are case-insensitive. Each region and alias select the same regional
+API URL:
+
+- `UnitedKingdom` and `UK`: `https://app.uk.action1.com/api`.
+- `NorthAmerica` and `NA`: `https://app.action1.com/api`.
+- `NorthAmerica2` and `NA2`: `https://app.na-2.action1.com/api`.
+- `Europe` and `EU`: `https://app.eu.action1.com/api`.
+- `Australia` and `AU`: `https://app.au.action1.com/api`.
+- `NorthAmerica3` and `NA3`: `https://app.na-3.action1.com/api`.
+- `Europe2` and `EU2`: `https://app.eu-2.action1.com/api`.
+
+All regions follow the same ETP detection and API version selection behavior.
 
 Accepted values:
 
 - NorthAmerica
+- NA
+- NorthAmerica2
+- NA2
 - NorthAmerica-2
 - NA-2
+- NorthAmerica3
+- NA3
 - Europe
+- EU
+- Europe2
+- EU2
 - Australia
+- AU
 - UnitedKingdom
 - UK
 

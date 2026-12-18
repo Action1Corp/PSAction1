@@ -23,6 +23,9 @@ function Remove-Action1EndpointGroupMembers {
             Position = 0
         )]
         [ValidateNotNullOrEmpty()]
+        [ValidateScript({
+            Test-Action1ObjectId -ObjectId $_ -ParameterName 'GroupId'
+        })]
         [string]$GroupId,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'ByGroupNameEndpointIds')]
@@ -104,6 +107,7 @@ function Remove-Action1EndpointGroupMembers {
         }
 
         $resolvedGroupId = $endpointGroup.id
+        [void](Test-Action1ObjectId -ObjectId $resolvedGroupId -ParameterName 'GroupId')
 
         $uriPathBuilder = Get-UriMapValue -Key 'D_EndpointGroupMembers'
 

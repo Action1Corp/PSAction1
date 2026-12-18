@@ -18,6 +18,9 @@ function Remove-Action1EndpointGroup {
             Position = 0
         )]
         [ValidateNotNullOrEmpty()]
+        [ValidateScript({
+            Test-Action1ObjectId -ObjectId $_ -ParameterName 'GroupId'
+        })]
         [string]$GroupId,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'ByGroupName')]
@@ -62,6 +65,7 @@ function Remove-Action1EndpointGroup {
     }
 
     $resolvedGroupId = $endpointGroup.id
+    [void](Test-Action1ObjectId -ObjectId $resolvedGroupId -ParameterName 'GroupId')
     $resolvedGroupName = $endpointGroup.name
     $groupLabel = "endpoint group '$resolvedGroupId'"
 

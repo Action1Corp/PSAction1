@@ -19,8 +19,15 @@ function Get-Action1Region {
         return
     }
 
+    $baseUri = $Script:Action1_BaseURI
+    if (
+        $baseUri -match '/(?<version>[^/]+)/?$' -and
+        $Matches.version -in @($Script:Action1_ApiVersionDefault, $Script:Action1_ApiVersionETP)
+    ) {
+        $baseUri = $baseUri -replace '/[^/]+/?$', ''
+    }
     foreach ($region in $Script:Action1_Hosts.GetEnumerator()) {
-        if ($region.Value -eq $Script:Action1_BaseURI) {
+        if ($region.Value -eq $baseUri) {
             return $region.Key
         }
     }
