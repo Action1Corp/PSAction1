@@ -33,17 +33,40 @@ function Start-Action1Automation {
     }
 
     try {
+        if (
+            $AutomationConfiguration -isnot [System.Collections.IDictionary] -and
+            $AutomationConfiguration -isnot [PSCustomObject]
+        ) {
+            throw 'Configuration must be a dictionary or PSCustomObject.'
+        }
+        $config = [pscustomobject]$AutomationConfiguration
+        $runNowProperties = [ordered]@{}
+        foreach ($property in $config.PSObject.Properties) {
+            if ($property.Name -notin @('settings', 'settings_timezone', 'start_time')) {
+                $runNowProperties[$property.Name] = $property.Value
+            }
+        }
+        $startTime = [datetime]::UtcNow.ToString(
+            $Script:Action1_ApiTimestampTemplate, [cultureinfo]::InvariantCulture
+        )
+        $apiVersion = Get-Action1ApiVersion
+        if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
+            $runNowProperties['start_time'] = $startTime
+        }
+        # Validate the default API's retry value using its existing RunNow shape.
+        $runNowConfiguration = [pscustomobject]$runNowProperties
         $null = Test-Action1AutomationConfiguration `
-            -Configuration $AutomationConfiguration -Operation RunNow
+            -Configuration $runNowConfiguration -Operation RunNow
     }
     catch {
         Write-Error "RunNow automation configuration is expected to start automation: $($_.Exception.Message)"
         return
     }
 
+    $runNowConfiguration | Add-Member -NotePropertyName start_time -NotePropertyValue $startTime -Force
+    Write-Action1Debug 'Converted automation configuration to RunNow with the current UTC start time.'
     $requestBody = ConvertTo-Action1AutomationRequestBody `
-        -Configuration $AutomationConfiguration -Endpoints $Endpoints -Operation RunNow
-    $apiVersion = Get-Action1ApiVersion
+        -Configuration $runNowConfiguration -Endpoints $Endpoints -Operation RunNow
     if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
         $requestBody = Add-Action1Signature -InputObject $requestBody -ErrorAction Stop
         if ($null -eq $requestBody -or -not (Test-Action1Signature -InputObject $requestBody)) {

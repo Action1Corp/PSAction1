@@ -41,6 +41,9 @@ Run-now configurations include the timestamp from RunNow timing, or the current
 UTC start time unless StartTime is supplied. Configurations with schedule settings
 exclude start_time. The default API produces flat configuration fields without
 ETP identity fields or start_time and rejects an explicit StartTime parameter.
+**Start-Action1Automation** converts either API's configuration to RunNow timing
+on submission, removing settings and settings_timezone and setting start_time to
+the current UTC time, even when this builder supplied a different timestamp.
 
 This command constructs a new configuration from explicit arguments. Retrieve a
 stored automation's fields with **Get-Action1AutomationConfiguration**, select its
@@ -226,7 +229,9 @@ Accept wildcard characters: False
 
 ### -StartTime
 
-ETP run start time, converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Rejected for the default API and unavailable for configurations with schedule settings.
+ETP configuration start time, converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss.
+Rejected for the default API and unavailable for configurations with schedule settings.
+Start-Action1Automation replaces this value with the current UTC time when submitting.
 
 ```yaml
 Type: DateTimeOffset

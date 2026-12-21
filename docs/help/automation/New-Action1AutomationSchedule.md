@@ -59,7 +59,8 @@ organization, signing, or API request, and does not support WhatIf or Confirm.
 
 Select one schedule kind. RunNow prepares timing for **Start-Action1Automation**
 and excludes settings and settings_timezone. Its timestamp is captured when this
-builder runs, so build it close to submission. Timezone, Date, and At cannot be
+builder runs; **Start-Action1Automation** refreshes it to the current UTC time
+when submitting. Timezone, Date, and At cannot be
 combined with RunNow. Disabled produces `DISABLED`. Once and EveryMinutes
 include both a date and a time. Weekly specifies one or more unique weekdays;
 Monthly specifies a day from 1 through 31. Times are formatted as HH-mm-ss and
@@ -87,8 +88,10 @@ unsupported timezones, and missing or incorrectly typed fields. Past dates are
 allowed for rebuilding existing definitions. A monthly day 31 is allowed without
 inventing a policy for months with fewer days.
 
-This command constructs timing settings only. **Start-Action1Automation** submits
-a RunNow configuration. **New-Action1Automation** and **Update-Action1Automation**
+This command constructs timing settings only. **Start-Action1Automation** converts
+the supplied configuration to RunNow timing before submission, removing settings
+and settings_timezone and setting start_time to the current UTC time.
+**New-Action1Automation** and **Update-Action1Automation**
 accept configurations with schedule settings and reject RunNow timing. The configuration
 builder omits start_time for the default API's existing run-now format.
 
@@ -178,7 +181,8 @@ Start-Action1Automation -AutomationConfiguration $configuration `
 
 RunNow returns retry_minutes and the current UTC start_time without scheduled
 settings or a timezone field. The ETP configuration copies that timestamp.
-The default API keeps its existing run-now format without start_time.
+The configuration builder omits start_time for the default API.
+Start-Action1Automation sets a fresh UTC start_time on submission for either API.
 WhatIf previews execution without signing or sending a request.
 
 ## PARAMETERS

@@ -188,7 +188,7 @@ InModuleScope PSAction1 {
             $configuration.start_time | Should Not Be 'changed'
         }
 
-        It 'rejects malformed RunNow timestamps: <Value>' -TestCases @(
+        It 'rejects malformed RunNow timestamps in validators and builders: <Value>' -TestCases @(
             @{ Value = $null }
             @{ Value = '' }
             @{ Value = ' ' }
@@ -203,37 +203,11 @@ InModuleScope PSAction1 {
             { Test-Action1AutomationSchedule -Schedule $schedule } | Should Throw
             { New-Action1AutomationConfiguration -Name Invalid `
                     -Actions @($operationAction) -Schedule $schedule } | Should Throw
-            $configuration = @{
-                name = 'Invalid'; actions = @($operationAction)
-                retry_minutes = '60'; start_time = $Value
-            }
-            { Start-Action1Automation -AutomationConfiguration $configuration `
-                    -Endpoints $operationTargets -Force -ErrorAction Stop } | Should Throw 'start_time'
             Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
-        It 'requires an ETP start_time and rejects even empty scheduled fields in RunNow' {
-            $configuration = New-Action1AutomationConfiguration -Name Test `
-                -Actions @($operationAction) -RetryMinutes 60
-            $configuration.PSObject.Properties.Remove('start_time')
-            { Start-Action1Automation -AutomationConfiguration $configuration `
-                    -Endpoints $operationTargets -Force -ErrorAction Stop } | Should Throw 'start_time'
-            foreach ($propertyName in @('settings', 'settings_timezone')) {
-                $configuration = New-Action1AutomationConfiguration -Name Test `
-                    -Actions @($operationAction) -RetryMinutes 60
-                foreach ($value in @($null, '', 'DISABLED')) {
-                    $configuration | Add-Member -NotePropertyName $propertyName `
-                        -NotePropertyValue $value -Force
-                    { Start-Action1Automation -AutomationConfiguration $configuration `
-                            -Endpoints $operationTargets -Force -ErrorAction Stop } | Should Throw $propertyName
-                }
-            }
-            Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
-            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
-        }
-
-        It '<CommandName> writes one error and stops for the wrong configuration in API <Version>' `
+        It '<CommandName> writes one error and stops for invalid configuration in API <Version>' `
             -TestCases @(
                 foreach ($version in @('3.0', '4.0')) {
                     foreach ($commandName in @(
@@ -246,12 +220,11 @@ InModuleScope PSAction1 {
             param($CommandName, $Version)
             $script:Action1_BaseURI = "https://example.invalid/api/$Version"
             $schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
-            if ($CommandName -eq 'Start-Action1Automation') {
-                $schedule = New-Action1AutomationSchedule -Monthly -DayOfMonth 4 `
-                    -At '11:17:00' -RetryMinutes 60
-            }
             $configuration = New-Action1AutomationConfiguration -Name 'Wrong operation' `
                 -Actions @($operationAction) -Schedule $schedule
+            if ($CommandName -eq 'Start-Action1Automation') {
+                $configuration.actions = @()
+            }
             $before = $configuration | ConvertTo-Json -Depth 20 -Compress
             $parameters = @{
                 AutomationConfiguration = $configuration; Endpoints = $operationTargets
@@ -263,12 +236,12 @@ InModuleScope PSAction1 {
             $output = @(& $CommandName @parameters 2>&1)
             $output.Count | Should Be 1
             ($output[0] -is [Management.Automation.ErrorRecord]) | Should Be $true
-            $output[0].Exception.Message | Should Match 'Invalid .*configuration'
+            $output[0].Exception.Message | Should Match 'configuration'
             $configuration | ConvertTo-Json -Depth 20 -Compress | Should Be $before
             $parameters.ErrorAction = 'SilentlyContinue'
             @(& $CommandName @parameters).Count | Should Be 0
             $parameters.ErrorAction = 'Stop'
-            { & $CommandName @parameters } | Should Throw 'Invalid'
+            { & $CommandName @parameters } | Should Throw 'configuration'
             Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }

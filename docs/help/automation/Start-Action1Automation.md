@@ -31,18 +31,18 @@ Build an action filter with **New-Action1AutomationActionFilter**, an action wit
 **New-Action1AutomationSchedule -RunNow**, and configuration with
 **New-Action1AutomationConfiguration**. Build target references separately with
 **New-Action1AutomationEndpoint**. To reuse a saved automation, retrieve it with
-**Get-Action1Automation**, extract its actions with
+**Get-Action1Automation**, extract its configuration with
 **Get-Action1AutomationConfiguration** and targets with
-**Get-Action1AutomationEndpoints**, and build a new configuration with RunNow
-timing. Its saved schedule settings are not suitable for a run-now submission.
+**Get-Action1AutomationEndpoints**, and pass them directly to this command.
 
-Only RunNow configurations are accepted. For ETP, start_time must be a valid UTC
-timestamp in yyyy-MM-dd_HH-mm-ss format. Build RunNow timing close to submission
-because its timestamp is captured during construction and is not refreshed here.
-Alternatively, use **New-Action1AutomationConfiguration -RetryMinutes** with an
-optional ETP-only StartTime. The default API omits start_time. Both APIs reject
-settings and settings_timezone, including null or empty fields. RunNow requires
-at least one endpoint or endpoint-group reference.
+Every submission is converted to RunNow timing. After confirmation, the command
+copies the configuration, removes settings and settings_timezone if present, and
+sets start_time to the current UTC time in yyyy-MM-dd_HH-mm-ss format. An existing
+start_time is always replaced, including past, future, null, or malformed values.
+This applies to both the default API and ETP. Retry settings, actions, configuration
+identity, and other configuration fields are retained. The converted configuration
+is validated before signing or submission. At least one endpoint or endpoint-group
+reference is required.
 
 The configured base URI selects the API format. Without ETP, configuration fields
 and endpoints are combined at the root. With ETP, the request has configuration
@@ -94,7 +94,7 @@ $beforeIds = @(
         Select-Object -ExpandProperty id -Unique
 )
 
-# Build RunNow timing immediately before constructing and submitting configuration.
+# Start-Action1Automation refreshes start_time when execution is confirmed.
 $schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
 $configuration = New-Action1AutomationConfiguration -Name $runName `
     -Actions @($action) -Schedule $schedule
@@ -115,17 +115,14 @@ $automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Sto
 $stored = Get-Action1AutomationConfiguration -Automation $automation
 $targets = @(Get-Action1AutomationEndpoints -Automation $automation)
 if ($targets.Count -eq 0) { throw 'RunNow requires at least one target.' }
-$schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
-$configuration = New-Action1AutomationConfiguration `
-    -Name ($stored.name + ' Run now') -Actions $stored.actions -Schedule $schedule
-Start-Action1Automation -AutomationConfiguration $configuration `
+Start-Action1Automation -AutomationConfiguration $stored `
     -Endpoints $targets -WhatIf
 ```
 
-Extracts configuration and endpoint references from one saved automation response,
-then creates a new configuration with RunNow timing and a fresh ETP configuration
-identity. The saved automation retains its existing schedule. Remove WhatIf to
-execute the selected actions on its targets.
+Extracts configuration and endpoint references from one saved automation response.
+Remove WhatIf to submit its configuration with fresh RunNow timing. The request
+retains the stored configuration identity, actions, retry_minutes, and extension
+fields; the local stored object keeps its original schedule fields.
 
 ### Example 3: Find the execution started in Example 1 and inspect its results
 
@@ -160,34 +157,33 @@ do not assume its id is an execution ID. Results can change while a run proceeds
 Use **Stop-Action1AutomationInstance** with this instance ID to request that an
 active run stop. Completed actions are not undone.
 
-### Example 4: Rebuild a saved configuration file and preview execution
+### Example 4: Load a saved configuration file and preview immediate execution
 
 ```powershell
 $saved = Get-Content -LiteralPath '.\AutomationConfiguration.json' -Raw | ConvertFrom-Json
 $endpointId = Read-Host 'Target endpoint GUID'
 $targets = @(New-Action1AutomationEndpoint -Id $endpointId -Type Endpoint)
-$schedule = New-Action1AutomationSchedule -RunNow `
-    -RetryMinutes ([int]$saved.retry_minutes)
-$configuration = New-Action1AutomationConfiguration -Name ($saved.name + ' Run now') `
-    -Actions $saved.actions -Schedule $schedule
-Start-Action1Automation -AutomationConfiguration $configuration `
+Start-Action1Automation -AutomationConfiguration $saved `
     -Endpoints $targets -Force -WhatIf
 ```
 
 The file contains configuration fields, such as output saved from
-Get-Action1AutomationConfiguration with ConvertTo-Json -Depth 20. The builder
-selects actions and creates fresh RunNow timing for the configured API version.
-WhatIf skips signing and execution even with Force.
+Get-Action1AutomationConfiguration with ConvertTo-Json -Depth 20. On submission,
+Start-Action1Automation replaces any stored timing with the current UTC start_time
+and removes schedule settings. WhatIf skips conversion, signing, and execution
+even with Force.
 
 ## PARAMETERS
 
 ### -AutomationConfiguration
 
 Specifies configuration fields directly as a dictionary or PSCustomObject, normally
-returned by **New-Action1AutomationConfiguration**. Excludes endpoints, signatures,
-and the configuration wrapper used in ETP request bodies. The configuration
-must use RunNow timing, with a valid start_time for ETP and no settings or settings_timezone.
-Invalid timing reports an error before signing or submission. The API version
+returned by **New-Action1AutomationConfiguration** or
+**Get-Action1AutomationConfiguration**. Excludes endpoints, signatures,
+and the configuration wrapper used in ETP request bodies. Accepts saved schedule
+settings or RunNow timing. The command removes settings and settings_timezone and
+sets or replaces start_time with the current UTC time before validation and signing.
+The remaining configuration fields must be valid for RunNow. The API version
 and organization must match the request URI. Configure signing credentials with
 **Set-Action1Sign** for ETP. Signing changes the newly assembled request and leaves
 the supplied configuration unchanged.
