@@ -97,11 +97,14 @@ Typical usage flow:
 Sets API credentials for the current session.
 
 ```powershell
-Set-Action1Credentials -APIKey <String> -Secret <Object>
+Set-Action1Credentials -APIKey <String> [-Secret <Object>]
 ```
 
 Stores a nonempty string API key and a nonempty SecureString secret used by all
 module commands. `Secret` is expected to be a `System.Security.SecureString`.
+When `Secret` is omitted, the command prompts for it with masked input using
+`Read-Host -AsSecureString`. Calling the command without parameters first prompts
+for the API key, then for the secret. Supply both parameters for unattended use.
 Plaintext strings are accepted only temporarily for backward compatibility, and
 support for them will be removed soon. A plaintext secret produces a warning and
 is converted to a SecureString before storage. Other secret types are rejected.

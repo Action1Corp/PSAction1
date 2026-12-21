@@ -14,7 +14,7 @@ Stores Action1 API credentials for the current PowerShell session.
 ## SYNTAX
 
 ```
-Set-Action1Credentials [-APIKey] <String> [-Secret] <Object> [<CommonParameters>]
+Set-Action1Credentials [-APIKey] <String> [[-Secret] <Object>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,6 +26,12 @@ or make an API request. Subsequent successful calls replace both stored credenti
 
 Call this command before `Set-Action1Region`, which uses these credentials to
 check the enterprise's ETP setting and select the appropriate API version.
+
+When `Secret` is omitted, the command prompts for it using
+`Read-Host -AsSecureString`, masking the characters as you type. Calling
+`Set-Action1Credentials` without parameters first prompts for the mandatory API
+key, then prompts for the secret with masked input. For unattended use, supply
+both parameters explicitly.
 
 The API key must be a nonempty string. `Secret` is expected to be a nonempty
 `System.Security.SecureString`. Plaintext strings are accepted only temporarily
@@ -49,13 +55,13 @@ failure messages remain available.
 ### Example 1: Enter credentials interactively
 
 ```powershell
-$apiKey = Read-Host 'Action1 API key (Client ID)'
-$secret = Read-Host 'Action1 API secret (Client Secret)' -AsSecureString
-Set-Action1Credentials -APIKey $apiKey -Secret $secret
+Set-Action1Credentials
 ```
 
-Prompts for the API key as a string and the secret as a SecureString for use by
-other PSAction1 module commands. The command produces no output.
+Prompts for the API key as a string, then prompts for the secret with masked
+input and stores it as a SecureString for use by other PSAction1 module commands.
+The command produces no output. To supply the API key and prompt only for the
+secret, use `Set-Action1Credentials -APIKey $apiKeyText`.
 
 ### Example 2: Convert an existing string secret
 
@@ -103,7 +109,9 @@ Accept wildcard characters: False
 ### -Secret
 
 Action1 API secret (Client Secret) associated with the API key, expected to be a
-nonempty `System.Security.SecureString`. Plaintext strings are accepted only
+nonempty `System.Security.SecureString`. When omitted, the command prompts using
+`Read-Host -AsSecureString` with masked input. Supply this parameter explicitly
+for unattended use. Plaintext strings are accepted only
 temporarily for backward compatibility, and support for them will be removed soon.
 They produce an insecurity and upcoming-deprecation warning and are converted to
 a SecureString before storage. Null values, empty strings, empty SecureStrings,
@@ -115,7 +123,7 @@ Type: Object
 Parameter Sets: (All)
 Aliases:
 
-Required: True
+Required: False
 Position: 1
 Default value: None
 Accept pipeline input: False

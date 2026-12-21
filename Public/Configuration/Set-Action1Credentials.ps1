@@ -16,10 +16,14 @@ function Set-Action1Credentials {
         [ValidateNotNullOrEmpty()]
         [ValidateScript({ $_.Length -gt 0 })]
         [string]$APIKey,
-        [Parameter(Mandatory)]
+        [Parameter()]
         [ValidateNotNullOrEmpty()]
         [object]$Secret
     )
+
+    if (-not $PSBoundParameters.ContainsKey('Secret')) {
+        $Secret = Read-Host -Prompt 'Action1 API secret' -AsSecureString
+    }
 
     if ($Secret -isnot [System.Security.SecureString] -and $Secret -isnot [string]) {
         Write-Error 'Secret must be a System.Security.SecureString or a string.' -Category InvalidArgument

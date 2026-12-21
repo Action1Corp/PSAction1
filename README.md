@@ -336,7 +336,11 @@ PS C:\> Set-Action1Region -Region NorthAmerica
 ```
 
 `Set-Action1Credentials` requires a nonempty string API key. `Secret` is expected
-to be a nonempty `System.Security.SecureString`. Plaintext strings are accepted
+to be a nonempty `System.Security.SecureString`. When `Secret` is omitted, the
+command prompts for it with masked input using `Read-Host -AsSecureString`.
+Calling `Set-Action1Credentials` without parameters first prompts for the API key,
+then for the secret. Supply both parameters for unattended use.
+Plaintext strings are accepted
 only temporarily for backward compatibility, and support for them will be removed
 soon. Passing a plaintext secret produces a warning. Convert existing string
 secrets before calling the command:
