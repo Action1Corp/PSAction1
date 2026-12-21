@@ -14,12 +14,14 @@ Enables or disables debug mode for PSAction1 module.
 ## SYNTAX
 
 ```
-Set-Action1Debug [-Enabled] <Boolean> [<CommonParameters>]
+Set-Action1Debug [[-Enabled] <Boolean>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
 Sets the internal debug flag for the PSAction1 module in script scope.
+
+Calling `Set-Action1Debug` without parameters enables debug mode. To disable it, specify `-Enabled $false`.
 
 When debug mode is enabled, additional diagnostic messages will be displayed by module functions that support debugging output.
 
@@ -28,10 +30,10 @@ When debug mode is enabled, additional diagnostic messages will be displayed by 
 ### Example 1
 
 ```powershell
-PS C:\> Set-Action1Debug -Enabled $true
+PS C:\> Set-Action1Debug
 ```
 
-Enables the debug mode for PSAction1 module.
+Enables debug mode using the default value of `$true` for `Enabled`.
 
 ### Example 2
 
@@ -45,16 +47,16 @@ Disables the debug mode for PSAction1 module.
 
 ### -Enabled
 
-Specifies whether the debug mode should be enabled or disabled.
+Specifies whether the debug mode should be enabled or disabled. Defaults to `$true` when omitted.
 
 ```yaml
 Type: Boolean
 Parameter Sets: (All)
 Aliases:
 
-Required: True
+Required: False
 Position: 0
-Default value: None
+Default value: True
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -64,11 +66,15 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-### None. You cannot pipe objects to this command.
+### None
+
+You cannot pipe objects to this command.
 
 ## OUTPUTS
 
-### None. This command does not return objects. It only updates an internal module variable controlling debug behavior.
+### None
+
+This command does not return objects. It only updates an internal module variable controlling debug behavior.
 
 ## NOTES
 
