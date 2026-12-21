@@ -6,37 +6,37 @@
 # (c) Action1 Corporation
 
 function Set-Action1DefaultOrg {
-    [CmdletBinding(DefaultParameterSetName = 'ById')]
+    [CmdletBinding(DefaultParameterSetName = 'ByName')]
     param (
         [Parameter(
             Mandatory = $true,
-            Position = 0,
             ParameterSetName = 'ById'
         )]
         [ValidateNotNullOrEmpty()]
-        [Alias('OrgId')]
-        [string]$Org_ID,
+        [Alias('Org_ID')]
+        [string]$OrgId,
 
         [Parameter(
             Mandatory = $true,
+            Position = 0,
             ParameterSetName = 'ByName'
         )]
         [ValidateNotNullOrEmpty()]
-        [Alias('OrgName')]
-        [string]$Org_Name
+        [Alias('Org_Name')]
+        [string]$OrgName
     )
 
     switch ($PSCmdlet.ParameterSetName) {
         'ById' {
-            Write-Action1Debug "Resolving default organization by ID '$Org_ID'."
-            $organization = Resolve-Action1OrganizationById -Org_ID $Org_ID
+            Write-Action1Debug "Resolving default organization by ID '$OrgId'."
+            $organization = Resolve-Action1OrganizationById -Org_ID $OrgId
             $Script:Action1_Default_Org_Id = $organization.Org_ID
             $Script:Action1_Default_Org_Name = $organization.Org_Name
         }
 
         'ByName' {
-            Write-Action1Debug "Resolving default organization by name '$Org_Name'."
-            $organization = Resolve-Action1OrganizationByName -Org_Name $Org_Name
+            Write-Action1Debug "Resolving default organization by name '$OrgName'."
+            $organization = Resolve-Action1OrganizationByName -Org_Name $OrgName
             $Script:Action1_Default_Org_Id = $organization.Org_ID
             $Script:Action1_Default_Org_Name = $organization.Org_Name
         }
