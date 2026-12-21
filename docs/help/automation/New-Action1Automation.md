@@ -171,7 +171,7 @@ if ($configuration.name -cne $automationName) {
     throw 'The selected automation does not match Example 1.'
 }
 $configuration.name = $automationName + ' Updated'
-Update-Action1Automation -AutomationInstanceId $automationId `
+Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $configuration -Endpoints $targets -ErrorAction Stop
 
 $updated = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop

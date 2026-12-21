@@ -14,7 +14,7 @@ Updates a saved automation in the current Action1 organization.
 ## SYNTAX
 
 ```
-Update-Action1Automation [-AutomationInstanceId] <String> [[-AutomationConfiguration] <Object>]
+Update-Action1Automation [-AutomationId] <String> [[-AutomationConfiguration] <Object>]
  [-Endpoints] <Object[]> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -22,7 +22,7 @@ Update-Action1Automation [-AutomationInstanceId] <String> [[-AutomationConfigura
 
 Updates an automation by sending PATCH to
 `/automations/schedules/{orgId}/{automationId}` using the default organization
-configured by **Set-Action1DefaultOrg**. **AutomationInstanceId** supplies the
+configured by **Set-Action1DefaultOrg**. **AutomationId** supplies the
 saved automation resource ID in this command. Retrieve it with
 **Get-Action1Automations** or **Get-Action1Automation**. A running or completed
 execution has a separate instance ID.
@@ -78,13 +78,13 @@ $configuration.name = $configuration.name + ' Updated'
 $configuration.retry_minutes = $schedule.retry_minutes
 $configuration.settings = $schedule.settings
 $configuration.settings_timezone = $schedule.settings_timezone
-Update-Action1Automation -AutomationInstanceId $automationId `
+Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $configuration -Endpoints $targets -WhatIf
 ```
 
 Retains configuration identity, actions, and stored targets. Assign all three
 timing properties to replace the schedule settings. Remove WhatIf to update the
-automation. The parameter AutomationInstanceId receives its saved automation ID.
+automation. The parameter AutomationId receives its saved automation ID.
 
 ### Example 2: Build a complete replacement configuration
 
@@ -105,7 +105,7 @@ $replacement = New-Action1AutomationConfiguration -Name ($stored.name + ' Rebuil
 if ($replacement.PSObject.Properties.Name -contains 'id') {
     $replacement.id = $stored.id
 }
-Update-Action1Automation -AutomationInstanceId $automationId `
+Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $replacement -Endpoints $targets -WhatIf
 ```
 
@@ -118,7 +118,7 @@ fields from the source are not inherited.
 
 ```powershell
 # Continue with the configuration and targets from Example 1.
-$response = Update-Action1Automation -AutomationInstanceId $automationId `
+$response = Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $configuration -Endpoints $targets -Confirm `
     -ErrorAction Stop
 $updated = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
@@ -155,11 +155,10 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -AutomationInstanceId
+### -AutomationId
 
-Specifies the ID of the automation to update. Despite the parameter
-name, this value identifies the automation and supplies the `{automationId}` path
-segment. The value cannot be null or empty.
+Specifies the ID of the saved automation to update. This value supplies the
+`{automationId}` path segment. The value cannot be null or empty.
 
 ```yaml
 Type: String

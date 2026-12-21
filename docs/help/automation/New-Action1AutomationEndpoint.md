@@ -127,7 +127,7 @@ $timing = New-Action1AutomationSchedule -Disabled -RetryMinutes 10
 $configuration.retry_minutes = $timing.retry_minutes
 $configuration.settings = $timing.settings
 $configuration.settings_timezone = $timing.settings_timezone
-Update-Action1Automation -AutomationInstanceId $source.id `
+Update-Action1Automation -AutomationId $source.id `
     -AutomationConfiguration $configuration -Endpoints $automationEndpoints -WhatIf
 ```
 

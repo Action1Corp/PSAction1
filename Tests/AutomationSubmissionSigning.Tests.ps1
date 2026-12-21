@@ -106,7 +106,7 @@ InModuleScope PSAction1 {
                     $submissionParams.AutomationConfiguration = [pscustomobject]$configuration
                 }
                 if ($commandName -eq 'Update-Action1Automation') {
-                    $submissionParams.AutomationInstanceId = 'synthetic_schedule'
+                    $submissionParams.AutomationId = 'synthetic_schedule'
                 }
                 foreach ($key in $options.Keys) {
                     $submissionParams[$key] = $options[$key]
@@ -144,6 +144,15 @@ InModuleScope PSAction1 {
         AfterEach {
             $script:Action1_BaseURI = $savedSubmissionBaseUri
             $script:Action1_Default_Org_Id = $savedSubmissionOrgId
+        }
+
+        It 'rejects the previous update ID parameter before signing or submission' {
+            { Update-Action1Automation -AutomationInstanceId synthetic_schedule `
+                    -AutomationConfiguration $submissionBody.configuration `
+                    -Endpoints $submissionBody.endpoints -Force -ErrorAction Stop } |
+                Should Throw 'A parameter cannot be found that matches parameter name'
+            Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
         It '<CommandName> requires separate endpoints with the requested array type' `
@@ -263,7 +272,7 @@ InModuleScope PSAction1 {
                         ErrorAction = 'Stop'
                     }
                     if ($CommandName -eq 'Update-Action1Automation') {
-                        $parameters.AutomationInstanceId = 'synthetic_schedule'
+                        $parameters.AutomationId = 'synthetic_schedule'
                     }
                     { & $CommandName @parameters } | Should Throw
                 }
@@ -325,7 +334,7 @@ InModuleScope PSAction1 {
             $parameters = @{ Force = $true }
             $parameters[$LegacyParameter] = $submissionBody
             if ($CommandName -eq 'Update-Action1Automation') {
-                $parameters.AutomationInstanceId = 'synthetic_schedule'
+                $parameters.AutomationId = 'synthetic_schedule'
             }
             { & $CommandName @parameters } |
                 Should Throw 'A parameter cannot be found that matches parameter name'

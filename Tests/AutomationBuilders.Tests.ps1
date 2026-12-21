@@ -439,7 +439,7 @@ InModuleScope PSAction1 {
                     -AutomationConfiguration $scheduleBody -Endpoints @($target) -Force
                 $capturedAutomationRequest.Method | Should Be 'POST'
                 $capturedAutomationRequest.Uri | Should Match '/automations/schedules/'
-                $null = Update-Action1Automation -AutomationInstanceId synthetic_schedule `
+                $null = Update-Action1Automation -AutomationId synthetic_schedule `
                     -AutomationConfiguration $scheduleBody -Endpoints @($target) -Force
                 $capturedAutomationRequest.Method | Should Be 'PATCH'
                 $capturedAutomationRequest.Uri | Should Match '/synthetic_schedule$'
@@ -461,7 +461,7 @@ InModuleScope PSAction1 {
             $null = Start-Action1Automation -AutomationConfiguration $body -Endpoints @() -Force -WhatIf
             $null = New-Action1Automation -AutomationConfiguration $body -Endpoints @() `
                 -Force -WhatIf
-            $null = Update-Action1Automation -AutomationInstanceId synthetic_schedule `
+            $null = Update-Action1Automation -AutomationId synthetic_schedule `
                 -AutomationConfiguration $body -Endpoints @() -Force -WhatIf
             Assert-MockCalled Invoke-WebRequest -Times 0 -Exactly -Scope It
             Assert-MockCalled New-Action1Signature -Times 0 -Exactly -Scope It

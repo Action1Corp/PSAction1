@@ -122,7 +122,7 @@ $timing = New-Action1AutomationSchedule -Disabled -RetryMinutes 120
 $configuration.retry_minutes = $timing.retry_minutes
 $configuration.settings = $timing.settings
 $configuration.settings_timezone = $timing.settings_timezone
-Update-Action1Automation -AutomationInstanceId $automationId `
+Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $configuration -Endpoints $endpoints -WhatIf
 ```
 
@@ -141,7 +141,7 @@ $replacement = New-Action1AutomationConfiguration -Name 'Replacement automation'
 if ($replacement.PSObject.Properties.Name -contains 'id') {
     $replacement.id = $configuration.id
 }
-Update-Action1Automation -AutomationInstanceId $automationId `
+Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $replacement -Endpoints $endpoints -WhatIf
 ```
 

@@ -11,7 +11,7 @@ function Update-Action1Automation {
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
-        [string]$AutomationInstanceId,
+        [string]$AutomationId,
 
         [ValidateNotNullOrEmpty()]
         [object]$AutomationConfiguration,
@@ -28,7 +28,7 @@ function Update-Action1Automation {
         $ConfirmPreference = 'None'
     }
 
-    $scheduleLabel = "automation schedule '$AutomationInstanceId'"
+    $scheduleLabel = "automation schedule '$AutomationId'"
 
     if (-not $PSCmdlet.ShouldProcess($scheduleLabel, 'Update automation schedule')) {
         Write-Action1Debug "Skipped updating $scheduleLabel."
@@ -66,7 +66,7 @@ function Update-Action1Automation {
 
     $uriPathBuilder = Get-UriMapValue -Key 'U_AutomationSchedule'
 
-    $uri = & $uriPathBuilder $orgId $AutomationInstanceId
+    $uri = & $uriPathBuilder $orgId $AutomationId
     $path = "$Script:Action1_BaseURI{0}" -f $uri
 
     Write-Action1Debug "Updating $scheduleLabel."

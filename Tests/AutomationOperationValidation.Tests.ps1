@@ -258,7 +258,7 @@ InModuleScope PSAction1 {
                 Force = $true; ErrorAction = 'Continue'
             }
             if ($CommandName -eq 'Update-Action1Automation') {
-                $parameters.AutomationInstanceId = 'synthetic_schedule'
+                $parameters.AutomationId = 'synthetic_schedule'
             }
             $output = @(& $CommandName @parameters 2>&1)
             $output.Count | Should Be 1
@@ -284,7 +284,7 @@ InModuleScope PSAction1 {
             $configuration | Add-Member -NotePropertyName start_time -NotePropertyValue $null
             { New-Action1Automation -AutomationConfiguration $configuration `
                     -Endpoints @() -Force -ErrorAction Stop } | Should Throw 'start_time'
-            { Update-Action1Automation -AutomationInstanceId synthetic_schedule `
+            { Update-Action1Automation -AutomationId synthetic_schedule `
                     -AutomationConfiguration $configuration -Endpoints @() `
                     -Force -ErrorAction Stop } | Should Throw 'start_time'
             Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It

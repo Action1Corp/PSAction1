@@ -10,6 +10,14 @@ $repoRoot = Split-Path $PSScriptRoot -Parent
 Import-Module (Join-Path $repoRoot 'PSAction1.psd1') -Force -ErrorAction Stop
 
 Describe 'Automation parameter aliases' {
+    It 'Update-Action1Automation exposes AutomationId without the previous parameter name' {
+        $command = Get-Command Update-Action1Automation -Module PSAction1
+        $command.Parameters['AutomationId'].ParameterType | Should Be ([string])
+        $command.Parameters['AutomationId'].Aliases.Count | Should Be 0
+        $command.Parameters['AutomationId'].ParameterSets.Values.IsMandatory | Should Be $true
+        $command.Parameters.ContainsKey('AutomationInstanceId') | Should Be $false
+    }
+
     It '<CommandName> exposes its declared parameters without aliases' -TestCases @(
         Get-ChildItem -LiteralPath (Join-Path $repoRoot 'Public\Automation') -Filter '*.ps1' |
             ForEach-Object { @{ CommandName = $_.BaseName } }

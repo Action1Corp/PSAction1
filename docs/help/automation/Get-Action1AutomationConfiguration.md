@@ -147,7 +147,7 @@ $automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Sto
 $configuration = Get-Action1AutomationConfiguration -Automation $automation
 $targets = @(Get-Action1AutomationEndpoints -Automation $automation)
 $configuration.name = $configuration.name + ' Updated'
-Update-Action1Automation -AutomationInstanceId $automationId `
+Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $configuration -Endpoints $targets -WhatIf
 ```
 
