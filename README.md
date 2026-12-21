@@ -363,6 +363,11 @@ audit policies in place. See the command help for the logging limitations.
 Supported regions and aliases are listed below. Names are case-insensitive.
 Each region and its alias select the same regional API URL.
 
+Run `Get-Action1Regions` to list all supported names. Legacy entries include
+inline notes: `NA-2 (legacy - use NA2)` and
+`NorthAmerica-2 (legacy - use NorthAmerica2)`. This local command requires no
+credentials or configured region.
+
 | Region | Alias | Regional API URL |
 | --- | --- | --- |
 | NorthAmerica | NA | `https://app.action1.com/api` |
@@ -372,6 +377,12 @@ Each region and its alias select the same regional API URL.
 | Europe2 | EU2 | `https://app.eu-2.action1.com/api` |
 | Australia | AU | `https://app.au.action1.com/api` |
 | UnitedKingdom | UK | `https://app.uk.action1.com/api` |
+
+After setting credentials, run `Set-Action1Region` without parameters to display
+a list of supported regions, then enter a region name or alias such as `EU2`.
+This also works with `-ETP` and does not require `Set-Action1Interactive`. The list excludes
+the temporary aliases `NA-2` and `NorthAmerica-2`. Supply `-Region` explicitly for
+unattended use.
 
 Without `-ETP`, region selection starts with the default API version. If
 `Test-Action1ETP` returns true, it switches to the API version supporting ETP

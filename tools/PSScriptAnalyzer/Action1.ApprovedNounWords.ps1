@@ -146,6 +146,7 @@ $Script:PSAction1ApprovedNounWords = @{}
     'Record'
     'Records'
     'Region'
+    'Regions'
     'Release'
     'Remediation'
     'Remediations'

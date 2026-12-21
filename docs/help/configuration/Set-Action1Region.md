@@ -14,7 +14,7 @@ Sets the Action1 API region endpoint used by the PSAction1 module.
 ## SYNTAX
 
 ```
-Set-Action1Region [-Region] <String> [-ETP] [<CommonParameters>]
+Set-Action1Region [[-Region] <String>] [-ETP] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -23,8 +23,17 @@ Set-Action1Region [-Region] <String> [-ETP] [<CommonParameters>]
 
 The command updates the module's internal region setting by selecting one of the supported regional API endpoints from the module's internal host lookup table.
 
-Run `Set-Action1Credentials` first. This command makes an authenticated enterprise
-request through `Test-Action1ETP` after setting the API base URI.
+Run `Set-Action1Credentials` first. Credentials are required both when supplying
+`-Region` and when entering a region at the prompt. This command makes an authenticated
+enterprise request through `Test-Action1ETP` after setting the API base URI.
+
+When `-Region` is omitted, the command displays a list of supported
+regions and aliases, excluding the temporary names `NA-2` and `NorthAmerica-2`.
+Enter a region name or alias, such as `Europe2` or `EU2`. Names are case-insensitive.
+Invalid input raises an error listing the supported names without changing the
+previous configuration. The list and prompt appear even if a region is already
+configured and do not require `Set-Action1Interactive`. You can also use the prompt with `-ETP`.
+Supply `-Region` explicitly for unattended use.
 
 Without `-ETP` (including `-ETP:$false`), selection starts with the default API
 version for every region. If `Test-Action1ETP` returns false, that version remains
@@ -42,6 +51,8 @@ default API version selected; a false check after selecting the API version
 supporting ETP stops selection.
 
 Region validation uses the module's internal host lookup table.
+Use `Get-Action1Regions` to list all supported names with inline legacy notes and
+replacement recommendations without selecting a region.
 Region names are case-insensitive. Unsupported names are rejected before the
 configured region changes, with an error listing the supported names.
 
@@ -135,6 +146,18 @@ PS C:\> Set-Action1Region -Region Europe -ETP
 Selects the API version supporting ETP for Europe before checking ETP.
 Throws and restores the previous configuration if ETP cannot be confirmed.
 
+### Example 10: Choose a region interactively
+
+```powershell
+PS C:\> Set-Action1Region
+Supported regions: NorthAmerica, NA, NorthAmerica2, NA2, NorthAmerica3, NA3, Europe, EU, Europe2, EU2, Australia, AU, UnitedKingdom, UK
+Enter your Action1 region: EU2
+```
+
+Displays the supported regions and aliases, excluding `NA-2` and
+`NorthAmerica-2`, then prompts for a region name. This example enters `EU2`.
+Use `Set-Action1Region -ETP` to enter a region at the same prompt and require ETP.
+
 ## PARAMETERS
 
 ### -ETP
@@ -161,6 +184,11 @@ Accept wildcard characters: False
 
 Specifies the Action1 API region to use.
 
+If omitted, displays the supported regions and prompts for a region name or alias.
+Explicit null, empty, and unsupported values are rejected without prompting.
+The temporary names `NA-2` and `NorthAmerica-2` remain accepted when supplied
+explicitly or entered at the prompt, but are excluded from the displayed list.
+
 Accepted values are:
 
 - NorthAmerica
@@ -185,7 +213,7 @@ Type: String
 Parameter Sets: (All)
 Aliases:
 
-Required: True
+Required: False
 Position: 0
 Default value: None
 Accept pipeline input: False
@@ -215,6 +243,8 @@ Set credentials before calling this command. Region selection itself makes API
 requests and produces no success-stream output.
 
 ## RELATED LINKS
+
+[Get-Action1Regions](Get-Action1Regions.md)
 
 [about_PSAction1](../about_PSAction1.md)
 

@@ -84,6 +84,7 @@
         'Get-Action1DefaultOrgName'
         'Set-Action1Region'
         'Get-Action1Region'
+        'Get-Action1Regions'
         'Set-Action1Debug'
         'Get-Action1Debug'
         'Test-Action1ETP'

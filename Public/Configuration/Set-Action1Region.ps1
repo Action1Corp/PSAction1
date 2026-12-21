@@ -8,24 +8,22 @@
 function Set-Action1Region {
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory)]
+        [Parameter(Position = 0)]
+        [ValidateNotNullOrEmpty()]
         [ValidateScript({ Test-Action1Region -Region $_ })]
         [String]$Region,
         [switch]$ETP
     )
 
-    switch ($Region) {
-        'NA-2' {
-            Write-Warning "'NA-2' is a temporary region name. Please use 'NA2' instead."
-        }
-        'NorthAmerica-2' {
-            Write-Warning "'NorthAmerica-2' is a temporary region name. Please use 'NorthAmerica2' instead."
-        }
-    }
-
     if (-not (Test-Action1Credentials)) {
         throw 'Call Set-Action1Credentials before running Set-Action1Region.'
     }
+
+    $regionParameters = @{ PassThru = $true }
+    if ($PSBoundParameters.ContainsKey('Region')) {
+        $regionParameters.Region = $Region
+    }
+    $Region = Test-Action1Region @regionParameters
 
     $previousBaseUri = $Script:Action1_BaseURI
     $previousRegion = $Script:Action1_Region

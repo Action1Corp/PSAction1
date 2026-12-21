@@ -15,20 +15,22 @@ function Get-Action1Region {
         return $Script:Action1_Region
     }
 
-    if ([string]::IsNullOrWhiteSpace($Script:Action1_BaseURI)) {
-        return
-    }
-
     $baseUri = $Script:Action1_BaseURI
-    if (
-        $baseUri -match '/(?<version>[^/]+)/?$' -and
-        $Matches.version -in @($Script:Action1_ApiVersionDefault, $Script:Action1_ApiVersionETP)
-    ) {
-        $baseUri = $baseUri -replace '/[^/]+/?$', ''
-    }
-    foreach ($region in $Script:Action1_Hosts.GetEnumerator()) {
-        if ($region.Value -eq $baseUri) {
-            return $region.Key
+    if (-not [string]::IsNullOrWhiteSpace($baseUri)) {
+        if (
+            $baseUri -match '/(?<version>[^/]+)/?$' -and
+            $Matches.version -in @($Script:Action1_ApiVersionDefault, $Script:Action1_ApiVersionETP)
+        ) {
+            $baseUri = $baseUri -replace '/[^/]+/?$', ''
+        }
+        foreach ($region in $Script:Action1_Hosts.GetEnumerator()) {
+            if ($region.Value -eq $baseUri) {
+                return $region.Key
+            }
         }
     }
+
+    $message = 'Action1 region is not yet configured. Call Set-Action1Region to set it. ' +
+        'Call Get-Action1Regions to see the list of supported regions.'
+    Write-Information -MessageData $message -InformationAction Continue
 }

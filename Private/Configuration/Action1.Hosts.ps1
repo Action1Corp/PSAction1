@@ -5,6 +5,11 @@
 # Review and test before production deployment
 # (c) Action1 Corporation
 
+$script:Action1_LegacyRegions = @{
+    'NA-2' = 'NA2'
+    'NorthAmerica-2' = 'NorthAmerica2'
+}
+
 $script:Action1_Hosts = [ordered]@{
     'NorthAmerica' = 'https://app.action1.com/api';
     'NA' = 'https://app.action1.com/api';
