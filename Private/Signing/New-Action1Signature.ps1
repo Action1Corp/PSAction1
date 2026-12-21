@@ -64,7 +64,8 @@ function New-Action1Signature {
     $temporaryConfigFile = $null
     $plainPassphrase = $null
     $inputEncoding = $global:OutputEncoding
-    $consoleEncoding = [Console]::OutputEncoding
+    $consoleEncoding = $null
+    $consoleEncodingChanged = $false
     try {
         $temporaryPath = Join-Path $env:TEMP ('PSAction1-Signing-' + (New-Guid).Guid + '.json')
         # New-Item writes UTF-8 without a BOM or added newline in PowerShell 5.1.
@@ -73,7 +74,15 @@ function New-Action1Signature {
         Write-Action1Debug 'Signing Action1 configuration with the validated signing tool.'
         # Windows PowerShell 5.1 uses the global encoding for native pipeline input.
         $global:OutputEncoding = New-Object Text.UTF8Encoding($false)
-        [Console]::OutputEncoding = $global:OutputEncoding
+        try {
+            $consoleEncoding = [Console]::OutputEncoding
+            [Console]::OutputEncoding = $global:OutputEncoding
+            $consoleEncodingChanged = $true
+        }
+        catch [System.IO.IOException] {
+            # ISE has no console handle; native stdin still uses OutputEncoding.
+            Write-Action1Debug 'Console encoding is unavailable; using UTF-8 pipeline input.'
+        }
         # PowerShell 5.1 has no ConvertFrom-SecureString -AsPlainText. New-Object
         # wraps the SecureString; Password exposes plaintext for the native tool.
         $plainPassphrase = (New-Object System.Net.NetworkCredential `
@@ -117,7 +126,15 @@ function New-Action1Signature {
     finally {
         $plainPassphrase = $null
         $global:OutputEncoding = $inputEncoding
-        [Console]::OutputEncoding = $consoleEncoding
+        try {
+            if ($consoleEncodingChanged) {
+                [Console]::OutputEncoding = $consoleEncoding
+            }
+        }
+        catch {
+            # A lost console must not replace the signing result or failure.
+            Write-Action1Debug 'Could not restore console output encoding after signing.'
+        }
         if ($temporaryConfigFile -and (Test-Path -LiteralPath $temporaryConfigFile)) {
             Remove-Item -LiteralPath $temporaryConfigFile -Force -ErrorAction Stop
         }

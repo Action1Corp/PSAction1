@@ -46,6 +46,13 @@ through `--config=<temporary path>` because only one input can use stdin.
 The passphrase value is not included in process arguments or written to a file.
 Windows PowerShell sends the stdin value as a UTF-8 line with a terminating newline.
 
+Signing also supports Windows PowerShell ISE. The signer temporarily uses UTF-8
+for native pipeline input. When the host has a usable console, it also changes
+the console output encoding and restores it afterward. ISE has no console handle,
+so signing continues with UTF-8 pipeline input when console encoding is unavailable.
+An unavailable console during restoration does not replace the signing result
+or error, or prevent removal of the temporary configuration file.
+
 Windows PowerShell 5.1 has no `ConvertFrom-SecureString -AsPlainText` parameter.
 The signer uses `New-Object System.Net.NetworkCredential` with the SecureString
 and reads its `Password` property to obtain plaintext for stdin. No network
