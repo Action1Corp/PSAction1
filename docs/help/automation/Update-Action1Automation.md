@@ -14,8 +14,8 @@ Updates a saved automation in the current Action1 organization.
 ## SYNTAX
 
 ```
-Update-Action1Automation [-AutomationId] <String> [[-AutomationConfiguration] <Object>]
- [-Endpoints] <Object[]> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-Action1Automation [-AutomationId] <String> [[-AutomationConfiguration] <Object>] [-Endpoints] <Object[]>
+ [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

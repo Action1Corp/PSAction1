@@ -3378,7 +3378,7 @@ $automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Sto
 $configuration = Get-Action1AutomationConfiguration -Automation $automation
 $targets = @(Get-Action1AutomationEndpoints -Automation $automation)
 $configuration.name = $configuration.name + ' Updated'
-Update-Action1Automation -AutomationInstanceId $automationId `
+Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $configuration -Endpoints $targets -WhatIf</dev:code>
         <dev:remarks>
           <maml:para>Retains stored configuration fields and identity. The configuration and target collection must match the configured API version and organization. WhatIf skips signing and PATCH. Configure Set-Action1Sign before real ETP submission.</maml:para>
@@ -3857,7 +3857,10 @@ Start-Action1Automation -AutomationConfiguration $configuration `
       <command:example>
         <maml:title>Example 3: Inspect a completed execution and its endpoint results</maml:title>
         <dev:code>$instances = @(Get-Action1AutomationInstances -ErrorAction Stop)
-if ($instances.Count -eq 0) { throw 'No completed instance was returned.' }
+if ($instances.Count -eq 0) {
+    Write-Error 'No completed instance was returned.'
+    return
+}
 $instanceId = [string]$instances[0].id
 Get-Action1AutomationInstance -AutomationInstanceId $instanceId
 Get-Action1AutomationInstanceEndpointsResults -AutomationInstanceId $instanceId</dev:code>
@@ -6422,9 +6425,11 @@ True</dev:code>
     </command:details>
     <maml:description>
       <maml:para>`Get-Action1Region` returns the Action1 API region configured by `Set-Action1Region`.</maml:para>
+      <maml:para>Use `Get-Action1Regions` to list all supported region names with inline notes for legacy names and their recommended replacements.</maml:para>
       <maml:para>The value is stored only for the duration of the current PowerShell session.</maml:para>
       <maml:para>If the region name is not available but the module has a configured API base URI, the command tries to resolve the region name from the module's internal host lookup table.</maml:para>
       <maml:para>The URI fallback ignores version suffixes supported by the module for the standard and ETP APIs, including an optional trailing slash. Unrecognized version suffixes do not resolve a region. The result remains a region name regardless of the selected API version.</maml:para>
+      <maml:para>If no region name or recognized regional base URI is configured, the command displays an informational message directing you to `Set-Action1Region` to set a region or `Get-Action1Regions` to list supported names. The message is written to the information stream; the command returns no success-stream output in this case.</maml:para>
       <maml:para>Examples that set a region assume `Set-Action1Credentials` has already been called.</maml:para>
     </maml:description>
     <command:syntax>
@@ -6449,7 +6454,7 @@ True</dev:code>
           <maml:name>System.String</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>The configured Action1 API region, or no output when a region is not configured.</maml:para>
+          <maml:para>The configured Action1 API region, or no output when a region is not configured. When no region can be determined, guidance is displayed on the information stream.</maml:para>
         </maml:description>
       </command:returnValue>
     </command:returnValues>
@@ -6494,8 +6499,108 @@ EU2</dev:code>
           <maml:para>Returns the supplied alias. Setting `Europe2` instead returns `Europe2`; both names select the regional URL `https://app.eu-2.action1.com/api` with the API version determined by `Set-Action1Region` and its ETP checks.</maml:para>
         </dev:remarks>
       </command:example>
+      <command:example>
+        <maml:title>--- Example 5: Get guidance when a region is not configured ---</maml:title>
+        <dev:code>PS C:\&gt; Get-Action1Region
+Action1 region is not yet configured. Call Set-Action1Region to set it, or Get-Action1Regions to see the list of supported regions.</dev:code>
+        <dev:remarks>
+          <maml:para>Shows the informational message when the module cannot determine a configured region. The command returns no success-stream output.</maml:para>
+        </dev:remarks>
+      </command:example>
     </command:examples>
     <command:relatedLinks>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1Regions</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Set-Action1Region</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>about_PSAction1</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+    </command:relatedLinks>
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp">
+    <command:details>
+      <command:name>Get-Action1Regions</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>Action1Regions</command:noun>
+      <maml:description>
+        <maml:para>Lists the supported Action1 region names and identifies legacy names and replacements.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>`Get-Action1Regions` returns one string for every supported region name and alias, in the order used by the module's region configuration. It includes legacy names.</maml:para>
+      <maml:para>Current names are returned as plain text. Legacy names include a note in parentheses: `NA-2 (legacy - use NA2)` and `NorthAmerica-2 (legacy - use NorthAmerica2)`. These legacy names remain accepted by `Set-Action1Region`, which warns when they are used.</maml:para>
+      <maml:para>This command reads the module's local region configuration. It requires no credentials or configured region, makes no API requests, and does not prompt or change the current region. Listing legacy names does not issue warnings.</maml:para>
+      <maml:para>Use `Get-Action1Region` to retrieve the currently configured region.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Get-Action1Regions</maml:name>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters />
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>This command does not accept pipeline input.</maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.String</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>One string per supported region name or alias. Legacy strings include a note in parentheses identifying the name as legacy and recommending its replacement.</maml:para>
+        </maml:description>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para>Supported in Windows PowerShell 5.1. The results describe names supported by the installed module, rather than regions available to a particular enterprise.</maml:para>
+        <maml:para>When setting a region, supply its name without the parenthesized note, or use the recommended replacement.</maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>-------------- Example 1: List supported regions --------------</maml:title>
+        <dev:code>Get-Action1Regions
+
+NorthAmerica
+NA
+NorthAmerica2
+NA2
+NorthAmerica-2 (legacy - use NorthAmerica2)
+NA-2 (legacy - use NA2)
+NorthAmerica3
+NA3
+Europe
+EU
+Europe2
+EU2
+Australia
+AU
+UnitedKingdom
+UK</dev:code>
+        <dev:remarks>
+          <maml:para>Returns each supported name on its own line, with inline recommendations for legacy names.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1Region</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
       <maml:navigationLink>
         <maml:linkText>Set-Action1Region</maml:linkText>
         <maml:uri></maml:uri>
@@ -8399,6 +8504,8 @@ PS C:\&gt; New-Action1 -Item RawURI -URI '/v1/custom/resource' -Data $Payload</d
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
+        <maml:para>Invalid configurations produce an error and stop submission. Enable detailed validation diagnostics with `Set-Action1Debug -Enabled $true`; use `-ErrorAction Stop` to make the reported error terminating.</maml:para>
+        <maml:para>Known configuration and nested action fields are checked for their JSON types before signing or submission. Timing fields, package versions, and script argument values must be strings; installation delays and reboot timeouts must be integers. Invalid types stop submission with an error.</maml:para>
         <maml:para>Requires the default Action1 organization to be configured with Set-Action1DefaultOrg . The request URL uses that default organization.</maml:para>
         <maml:para>The command reports an error if the request helper returns a null response.</maml:para>
       </maml:alert>
@@ -8418,7 +8525,10 @@ $schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
 
 # Endpoint: obtain a real endpoint and build its target reference.
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
-if ($endpoints.Count -eq 0) { throw 'No connected endpoint was returned.' }
+if ($endpoints.Count -eq 0) {
+    Write-Error 'No connected endpoint was returned.'
+    return
+}
 $targets = @(New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint)
 
 # Configuration: combine the name, actions, and timing; keep targets separate.
@@ -8439,11 +8549,17 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
         $item = Get-Action1AutomationConfiguration -Automation $_
         $_.id -notin $beforeIds -and $item.name -ceq $automationName
     })
-    if ($matches.Count -gt 1) { throw 'More than one new automation matches.' }
+    if ($matches.Count -gt 1) {
+        Write-Error 'More than one new automation matches.'
+        return
+    }
     if ($matches.Count -eq 1) { $created = $matches[0]; break }
     if ($attempt -lt 6) { Start-Sleep -Seconds 2 }
 }
-if ($null -eq $created) { throw 'The new automation was not listed in time.' }
+if ($null -eq $created) {
+    Write-Error 'The new automation was not listed in time.'
+    return
+}
 $automationId = [string]$created.id
 $automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
 $stored = Get-Action1AutomationConfiguration -Automation $automation
@@ -8486,10 +8602,11 @@ $automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Sto
 $configuration = Get-Action1AutomationConfiguration -Automation $automation
 $targets = @(Get-Action1AutomationEndpoints -Automation $automation)
 if ($configuration.name -cne $automationName) {
-    throw 'The selected automation does not match Example 1.'
+    Write-Error 'The selected automation does not match Example 1.'
+    return
 }
 $configuration.name = $automationName + ' Updated'
-Update-Action1Automation -AutomationInstanceId $automationId `
+Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $configuration -Endpoints $targets -ErrorAction Stop
 
 $updated = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
@@ -8585,7 +8702,7 @@ Remove-Action1Automation -AutomationId $automationId -ErrorAction Stop</dev:code
       <maml:para>| ActionType | template_id | Typed requirements and additional parameters | |---|---|---| | DeploySoftware | deploy_package | Packages is required. | | DeployUpdate | deploy_update | Scope is required. Supports Filters, ExcludedUpdates, RequireUpdateApproval, AutomaticApproveUpdates, and AutomaticInstallDelayDays. | | RunScript | run_script | Exactly one of ScriptId or ScriptText is required. Supports script arguments, condition scripts, and reboot exit codes. Inline ScriptText also requires ScriptLanguage and Platform. | | Reboot | reboot | RebootOptions is required. | | UninstallSoftware | uninstall_program | Packages is required. | | UpdateRing | update_ring | Scope is required. Supports the same update parameters as DeployUpdate. |</maml:para>
       <maml:para>DisplaySummary and RebootOptions are supported by all six types. Parameters for another type are rejected, including explicitly supplied false or empty values. PowerShell parameter sets distinguish Raw and Typed construction; the ActionType value does not select a parameter set. Type-specific requirements are checked after parameter binding. ScriptLanguage and ConditionScriptLanguage accept PowerShell, Command, or Bash; Platform accepts Windows, Mac, or Linux.</maml:para>
       <maml:para>The run_script template supplies a fresh empty run_script_params array unless overridden. No reboot, approval policy, installation delay, or scope is selected automatically. Explicit Boolean approval values become yes/no strings; installation delay remains an integer. Omitted optional fields remain absent. Scope MatchingFilters requires a nonempty Filters collection. Other nonempty scope values are passed through; server support depends on the action and API version.</maml:para>
-      <maml:para>The Raw set preserves the existing TemplateId/Parameters interface. Unknown nonempty template IDs and extra parameter fields are accepted. Action and filter structure is validated in Raw mode, including local fixed-choice rules for known filter names. Unknown filter names retain structural validation. Server-specific required parameters remain the caller's responsibility. Use Raw mode for unsupported fields or future API extensions. Local templates cover all six supported types.</maml:para>
+      <maml:para>The Raw set preserves the existing TemplateId/Parameters interface. Unknown nonempty template IDs and extra parameter fields are accepted. Action and filter structure is validated in Raw mode, including local fixed-choice rules for known filter names. Known fields also use the JSON types recorded in `Private/Templates/Automation/FieldTypes.json`: text and yes/no fields require strings, installation delay and reboot timeout require integers, and collections require arrays with correctly typed entries. Numeric or Boolean values in string fields write an error and return no action by default. Unknown filter names retain structural validation. Server-specific required parameters remain the caller's responsibility. Use Raw mode for unsupported fields or future API extensions. Local templates cover all six supported types.</maml:para>
       <maml:para>Nested selections, arguments, and filters retain their supplied references and types. Typed RebootOptions is copied before normalizing its yes/no fields. Construction does not modify caller-owned objects; later edits to shared nested objects can affect the originals.</maml:para>
       <maml:para>Build actions before the enclosing Automation Configuration. The usual flow is New-Action1AutomationActionFilter -&gt; this command -&gt; New-Action1AutomationConfiguration -&gt; the appropriate submission command. Build target references separately with New-Action1AutomationEndpoint and pass them as Endpoints to submission. Targets and action filters serve different purposes: targets select endpoints; filters are parameters of an action.</maml:para>
       <maml:para>There is no existing-object parameter on this command. To reconstruct an action from a retrieved Automation, pass its name, template_id, params, and optional id explicitly. Alternatively, retrieve configuration with Get-Action1AutomationConfiguration and pass its actions explicitly to the builder. A configuration can contain different action types in order; no configuration-level template_id is added.</maml:para>
@@ -8861,7 +8978,7 @@ Remove-Action1Automation -AutomationId $automationId -ErrorAction Stop</dev:code
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ScriptParameters</maml:name>
           <maml:description>
-            <maml:para>RunScript invocation arguments mapped to run_script_params. Entries must be dictionaries or PSCustomObjects with nonempty name and type strings and a present, non-null scalar value; empty string values are allowed. These are name/type/value arguments, not name/type/default script definitions. Empty arrays are allowed; omission uses the template's empty array.</maml:para>
+            <maml:para>RunScript invocation arguments mapped to run_script_params. Entries must be dictionaries or PSCustomObjects with nonempty name and type strings and a present string value; empty string values are allowed. Supply numeric and Boolean argument text as strings, such as value = '0' or value = 'false', even when type is Int. These are name/type/value arguments, not name/type/default script definitions. Empty arrays are allowed; omission uses the template's empty array.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Object[]</command:parameterValue>
           <dev:type>
@@ -8912,7 +9029,7 @@ Remove-Action1Automation -AutomationId $automationId -ErrorAction Stop</dev:code
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Parameters</maml:name>
           <maml:description>
-            <maml:para>A dictionary or PSCustomObject mapped to params. JSON strings, scalars, and null are rejected. Nested filters must be arrays of valid filter objects.</maml:para>
+            <maml:para>A dictionary or PSCustomObject mapped to params. JSON strings, scalars, and null are rejected. Known nested fields must have their schema types, including string package versions and script argument values, integer delays and timeouts, and arrays of valid filter, package-selection, or script-argument objects. Unknown extension fields are preserved.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
           <dev:type>
@@ -9084,7 +9201,7 @@ Remove-Action1Automation -AutomationId $automationId -ErrorAction Stop</dev:code
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Parameters</maml:name>
         <maml:description>
-          <maml:para>A dictionary or PSCustomObject mapped to params. JSON strings, scalars, and null are rejected. Nested filters must be arrays of valid filter objects.</maml:para>
+          <maml:para>A dictionary or PSCustomObject mapped to params. JSON strings, scalars, and null are rejected. Known nested fields must have their schema types, including string package versions and script argument values, integer delays and timeouts, and arrays of valid filter, package-selection, or script-argument objects. Unknown extension fields are preserved.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
         <dev:type>
@@ -9192,7 +9309,7 @@ Remove-Action1Automation -AutomationId $automationId -ErrorAction Stop</dev:code
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ScriptParameters</maml:name>
         <maml:description>
-          <maml:para>RunScript invocation arguments mapped to run_script_params. Entries must be dictionaries or PSCustomObjects with nonempty name and type strings and a present, non-null scalar value; empty string values are allowed. These are name/type/value arguments, not name/type/default script definitions. Empty arrays are allowed; omission uses the template's empty array.</maml:para>
+          <maml:para>RunScript invocation arguments mapped to run_script_params. Entries must be dictionaries or PSCustomObjects with nonempty name and type strings and a present string value; empty string values are allowed. Supply numeric and Boolean argument text as strings, such as value = '0' or value = 'false', even when type is Int. These are name/type/value arguments, not name/type/default script definitions. Empty arrays are allowed; omission uses the template's empty array.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Object[]</command:parameterValue>
         <dev:type>
@@ -9248,6 +9365,7 @@ Remove-Action1Automation -AutomationId $automationId -ErrorAction Stop</dev:code
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
+        <maml:para>Invalid action objects write an error and return no object by default. Use `-ErrorAction Stop` for a terminating error. Enable detailed validation diagnostics with `Set-Action1Debug -Enabled $true`.</maml:para>
         <maml:para>Construction does not sign the action or create a remote resource. For ETP, signing applies to the completed automation configuration. The local templates are examples of supported structure, not exhaustive API schemas.</maml:para>
       </maml:alert>
     </maml:alertSet>
@@ -9262,7 +9380,10 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
     -AutomaticInstallDelayDays 1 -RebootOptions @{ auto_reboot = 'no' }
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
-if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
+if ($endpoints.Count -eq 0) {
+    Write-Error 'No connected test endpoint was returned.'
+    return
+}
 $target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
@@ -9276,12 +9397,18 @@ $configuration = New-Action1AutomationConfiguration -Name $runName `
       <command:example>
         <maml:title>- Example 2: Reconstruct an action from an existing automation -</maml:title>
         <dev:code>$automations = @(Get-Action1Automations -ErrorAction Stop)
-if ($automations.Count -eq 0) { throw 'No source automation was returned.' }
+if ($automations.Count -eq 0) {
+    Write-Error 'No source automation was returned.'
+    return
+}
 $source = Get-Action1Automation `
     -AutomationId $automations[0].id -ErrorAction Stop
 $stored = Get-Action1AutomationConfiguration -Automation $source
 $sourceActions = @($stored.actions | Where-Object { $null -ne $_ })
-if ($sourceActions.Count -eq 0) { throw 'The source automation has no actions.' }
+if ($sourceActions.Count -eq 0) {
+    Write-Error 'The source automation has no actions.'
+    return
+}
 $sourceAction = $sourceActions[0]
 $actionParameters = @{
     Name = $sourceAction.name
@@ -9335,7 +9462,8 @@ $rebootAction = New-Action1AutomationAction -Name 'Maintenance reboot' `
     $_.template_id -eq 'deploy_package'
 } | Select-Object -First 1)
 if ($softwareAction.Count -eq 0) {
-    throw 'Select a source automation containing a Deploy software action.'
+    Write-Error 'Select a source automation containing a Deploy software action.'
+    return
 }
 $deployAction = New-Action1AutomationAction -Name 'Deploy selected versions' `
     -ActionType DeploySoftware -Packages @($softwareAction[0].params.packages) `
@@ -9424,7 +9552,8 @@ $ringConfiguration = New-Action1AutomationConfiguration -Name 'Maintenance ring'
       <maml:para>Separate update filters combine with AND; included values within one filter combine with OR. The include/exclude operator controls whether matching values are selected or excluded. Known filter values are checked against local definitions shared by DeployUpdate and UpdateRing:</maml:para>
       <maml:para>| Filter name | Accepted values | |---|---| | update_names | Any nonempty, non-whitespace string, including asterisks and other symbols. | | update_security_severities | Critical, Important, Low, Moderate, Unspecified. | | update_sources | OS - Mandatory, OS - Optional, Applications. | | update_types | Security Updates, Definition Updates, Regular Updates, Drivers, Other Updates, Update Rollups, Critical - Non-Security. | | update_vendors | Any nonempty, non-whitespace string, including asterisks and other symbols. |</maml:para>
       <maml:para>Choice matching and known-name lookup are case-insensitive exact comparisons. The supplied name, value text, ordering, and duplicate entries are preserved. Wildcards and partial matches are rejected for fixed-choice filters. Free-text values are passed through without trimming, interpreting, or expanding symbols. Unknown nonblank filter names remain supported with structural validation for future API extensions; API support depends on the action and API version.</maml:para>
-      <maml:para>The same validation applies to filters supplied directly in raw action objects and filters supplied to New-Action1AutomationConfiguration . An unsupported choice produces a terminating error identifying the filter, rejected value, and supported choices.</maml:para>
+      <maml:para>The same validation applies to filters supplied directly in raw action objects and filters supplied to New-Action1AutomationConfiguration . An unsupported choice writes an error identifying the filter and returns no object by default. With module debug logging enabled, the diagnostic message includes the rejected value and supported choices.</maml:para>
+      <maml:para>Raw filter objects require string name and operator fields and an array of strings for values. Numbers, Booleans, null entries, and a scalar values field are rejected when validating actions or configurations.</maml:para>
       <maml:para>Use the returned object with the typed Filters parameter or inside the raw Parameters dictionary of New-Action1AutomationAction , then place the action in a configuration for a saved automation or a run-now execution. Filters select action content; endpoint references select targets. Submit the configuration with Start-Action1Automation or New-Action1Automation . Use Update-Action1Automation to update a saved automation.</maml:para>
       <maml:para>There is no existing-object parameter. Reconstruct a stored filter by explicitly passing its name, values, and operator. Retrieve stored actions with Get-Action1AutomationConfiguration and pass the selected actions explicitly to the configuration builder.</maml:para>
       <maml:para>The local action, filter, schedule, and endpoint builders prepare objects without API calls. Configure credentials, a region, and a default organization before using getters and building the enclosing configuration. Its format follows the configured base URI. Configure Set-Action1Sign before real ETP submission. See New-Action1Automation and Start-Action1Automation for complete creation and run-now workflows.</maml:para>
@@ -9534,6 +9663,7 @@ $ringConfiguration = New-Action1AutomationConfiguration -Name 'Maintenance ring'
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
+        <maml:para>Invalid filter objects write an error and return no object by default. Use `-ErrorAction Stop` for a terminating error. Enable detailed validation diagnostics with `Set-Action1Debug -Enabled $true`.</maml:para>
         <maml:para>This command validates filter structure and locally defined fixed choices. Unsupported choices for known fixed-choice filters are rejected, including in raw actions and inherited configurations. Unknown filter names retain structural validation. No server catalogue is queried; select keys and values supported by the chosen action and API version.</maml:para>
       </maml:alert>
     </maml:alertSet>
@@ -9547,7 +9677,10 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
     -RebootOptions @{ auto_reboot = 'no' }
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
-if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
+if ($endpoints.Count -eq 0) {
+    Write-Error 'No connected test endpoint was returned.'
+    return
+}
 $target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
@@ -9561,15 +9694,24 @@ $configuration = New-Action1AutomationConfiguration -Name $runName `
       <command:example>
         <maml:title>--- Example 2: Reconstruct a filter from an existing action ---</maml:title>
         <dev:code>$automations = @(Get-Action1Automations -ErrorAction Stop)
-if ($automations.Count -eq 0) { throw 'No source automation was returned.' }
+if ($automations.Count -eq 0) {
+    Write-Error 'No source automation was returned.'
+    return
+}
 $source = Get-Action1Automation `
     -AutomationId $automations[0].id -ErrorAction Stop
 $stored = Get-Action1AutomationConfiguration -Automation $source
 $sourceActions = @($stored.actions | Where-Object { $null -ne $_ })
-if ($sourceActions.Count -eq 0) { throw 'The source automation has no actions.' }
+if ($sourceActions.Count -eq 0) {
+    Write-Error 'The source automation has no actions.'
+    return
+}
 $sourceAction = $sourceActions[0]
 $sourceFilters = @($sourceAction.params.filters | Where-Object { $null -ne $_ })
-if ($sourceFilters.Count -eq 0) { throw 'The source action has no filters.' }
+if ($sourceFilters.Count -eq 0) {
+    Write-Error 'The source action has no filters.'
+    return
+}
 $sourceFilter = $sourceFilters[0]
 $filter = New-Action1AutomationActionFilter -Name $sourceFilter.name `
     -Values @($sourceFilter.values) -Operator $sourceFilter.operator
@@ -9657,11 +9799,12 @@ $action = New-Action1AutomationAction -Name 'Filtered updates' `
     </command:details>
     <maml:description>
       <maml:para>Creates one configuration object for Start-Action1Automation , New-Action1Automation , or Update-Action1Automation . Build actions first with New-Action1AutomationAction . For explicit run-now timing, use New-Action1AutomationSchedule -RunNow -RetryMinutes and pass its result as Schedule. A positive RetryMinutes value directly on this command also builds a run configuration. Other schedule kinds build configurations for saved automations. RetryMinutes and StartTime cannot be combined with Schedule.</maml:para>
-      <maml:para>The configured session base URI selects the API format. For ETP, every call generates a fresh configuration GUID and reads organization_id from Get-Action1DefaultOrgId . Configure the default organization before building. Run-now configurations include the timestamp from RunNow timing, or the current UTC start time unless StartTime is supplied. Configurations with schedule settings exclude start_time. The default API produces flat configuration fields without ETP identity fields or start_time and rejects an explicit StartTime parameter.</maml:para>
+      <maml:para>The configured session base URI selects the API format. For ETP, every call generates a fresh configuration GUID and reads organization_id from Get-Action1DefaultOrgId . Configure the default organization before building. Run-now configurations include the timestamp from RunNow timing, or the current UTC start time unless StartTime is supplied. Configurations with schedule settings exclude start_time. The default API produces flat configuration fields without ETP identity fields or start_time and rejects an explicit StartTime parameter. Start-Action1Automation converts either API's configuration to RunNow timing on submission, removing settings and settings_timezone and setting start_time to the current UTC time, even when this builder supplied a different timestamp.</maml:para>
       <maml:para>This command constructs a new configuration from explicit arguments. Retrieve a stored automation's fields with Get-Action1AutomationConfiguration , select its actions, and supply a name and timing explicitly to build a new configuration. Extract targets separately with Get-Action1AutomationEndpoints .</maml:para>
       <maml:para>For updates, retrieve configuration with Get-Action1AutomationConfiguration and edit its properties manually to retain configuration identity and extension fields. If constructing a complete replacement with this builder, explicitly assign the stored ETP configuration id to the result before updating. The route ID passed to Update-Action1Automation identifies the automation resource and can differ from configuration.id. Fields omitted from a fresh build are not inherited.</maml:para>
       <maml:para>Targets remain separate. Use Get-Action1AutomationEndpoints to extract stored references, or New-Action1AutomationEndpoint to build them, then pass the collection as Endpoints to submission. Configuration excludes endpoints, request wrappers, signatures, and response metadata.</maml:para>
-      <maml:para>Construction makes no API requests and performs no signing. Validation checks local structure and supported action/filter rules, not service acceptance or whether referenced scripts and targets exist. Nested action objects retain their references; later edits can affect caller-owned actions. For ETP, missing action IDs are generated on new action objects without modifying the supplied actions. Submission signs the final ETP configuration after confirmation.</maml:para>
+      <maml:para>Construction makes no API requests and performs no signing. Validation checks local structure, known JSON field types, and supported action/filter rules, not service acceptance or whether referenced scripts and targets exist. Nested action objects retain their references; later edits can affect caller-owned actions. For ETP, missing action IDs are generated on new action objects without modifying the supplied actions. Submission signs the final ETP configuration after confirmation.</maml:para>
+      <maml:para>Manually supplied timing fields must be strings, including retry_minutes for both API formats. Known action fields retain their schema types: script argument values and package versions are strings; installation delays and reboot timeouts are integers. Invalid types write an error and return no configuration by default.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -9705,7 +9848,7 @@ $action = New-Action1AutomationAction -Name 'Filtered updates' `
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>StartTime</maml:name>
           <maml:description>
-            <maml:para>ETP run start time, converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Rejected for the default API and unavailable for configurations with schedule settings.</maml:para>
+            <maml:para>ETP configuration start time, converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Rejected for the default API and unavailable for configurations with schedule settings. Start-Action1Automation replaces this value with the current UTC time when submitting.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">DateTimeOffset</command:parameterValue>
           <dev:type>
@@ -9807,7 +9950,7 @@ $action = New-Action1AutomationAction -Name 'Filtered updates' `
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>StartTime</maml:name>
         <maml:description>
-          <maml:para>ETP run start time, converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Rejected for the default API and unavailable for configurations with schedule settings.</maml:para>
+          <maml:para>ETP configuration start time, converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss. Rejected for the default API and unavailable for configurations with schedule settings. Start-Action1Automation replaces this value with the current UTC time when submitting.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">DateTimeOffset</command:parameterValue>
         <dev:type>
@@ -9839,6 +9982,7 @@ $action = New-Action1AutomationAction -Name 'Filtered updates' `
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
+        <maml:para>Invalid configurations or timing objects write an error and return no object by default. Use `-ErrorAction Stop` for a terminating error. Enable detailed validation diagnostics with `Set-Action1Debug -Enabled $true`.</maml:para>
         <maml:para>The configured base URI must identify a supported API version. ETP construction requires a valid default organization GUID but does not initialize the organization through an API request. This local builder has no WhatIf or Confirm parameters.</maml:para>
       </maml:alert>
     </maml:alertSet>
@@ -9887,7 +10031,7 @@ $timing = New-Action1AutomationSchedule -Disabled -RetryMinutes 120
 $configuration.retry_minutes = $timing.retry_minutes
 $configuration.settings = $timing.settings
 $configuration.settings_timezone = $timing.settings_timezone
-Update-Action1Automation -AutomationInstanceId $automationId `
+Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $configuration -Endpoints $endpoints -WhatIf</dev:code>
         <dev:remarks>
           <maml:para>Retains the stored ETP configuration identity and additional configuration fields. The getter returns a new top-level object; these scalar edits leave the retrieved Automation unchanged. Nested objects remain shared. All three schedule fields are assigned explicitly. Submission sends the complete configuration and target collection.</maml:para>
@@ -9902,7 +10046,7 @@ $replacement = New-Action1AutomationConfiguration -Name 'Replacement automation'
 if ($replacement.PSObject.Properties.Name -contains 'id') {
     $replacement.id = $configuration.id
 }
-Update-Action1Automation -AutomationInstanceId $automationId `
+Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $replacement -Endpoints $endpoints -WhatIf</dev:code>
         <dev:remarks>
           <maml:para>The builder generates a new ETP ID; the caller explicitly restores the stored ID for this update. The replacement uses the configured default organization and does not inherit extension fields. Use the same organization and API version as the retrieved automation.</maml:para>
@@ -10057,6 +10201,7 @@ Update-Action1Automation -AutomationInstanceId $automationId `
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
+        <maml:para>Invalid endpoint IDs write an error and return no object by default. Use `-ErrorAction Stop` to make the error terminating. Suppressing an error with `SilentlyContinue` or `Ignore` still stops object construction.</maml:para>
         <maml:para>This command constructs references; it does not verify that the targets exist. It does not require credentials, a region, or a default organization.</maml:para>
       </maml:alert>
     </maml:alertSet>
@@ -10065,7 +10210,10 @@ Update-Action1Automation -AutomationInstanceId $automationId `
         <maml:title>Example 1: Select connected endpoints and build a configuration</maml:title>
         <dev:code>$endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop |
     Select-Object -First 2)
-if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
+if ($endpoints.Count -eq 0) {
+    Write-Error 'No connected test endpoint was returned.'
+    return
+}
 $automationEndpoints = @(foreach ($endpoint in $endpoints) {
     New-Action1AutomationEndpoint -Id $endpoint.id -Type Endpoint
 })
@@ -10092,7 +10240,10 @@ Start-Action1Automation -AutomationConfiguration $configuration `
       <command:example>
         <maml:title>-- Example 2: Select endpoint groups returned by the service --</maml:title>
         <dev:code>$groups = @(Get-Action1EndpointGroups -ErrorAction Stop | Select-Object -First 2)
-if ($groups.Count -eq 0) { throw 'No endpoint group was returned.' }
+if ($groups.Count -eq 0) {
+    Write-Error 'No endpoint group was returned.'
+    return
+}
 $groupTargets = @(foreach ($group in $groups) {
     New-Action1AutomationEndpoint -Id $group.id -Type EndpointGroup
 })
@@ -10123,7 +10274,10 @@ ConvertTo-Json -InputObject $mixedTargets -Depth 5</dev:code>
       <command:example>
         <maml:title>Example 4: Reconstruct stored endpoint references from an existing automation</maml:title>
         <dev:code>$automations = @(Get-Action1Automations -ErrorAction Stop)
-if ($automations.Count -eq 0) { throw 'No source automation was returned.' }
+if ($automations.Count -eq 0) {
+    Write-Error 'No source automation was returned.'
+    return
+}
 $source = Get-Action1Automation `
     -AutomationId $automations[0].id -ErrorAction Stop
 $automationEndpoints = @(Get-Action1AutomationEndpoints -Automation $source)
@@ -10132,7 +10286,7 @@ $timing = New-Action1AutomationSchedule -Disabled -RetryMinutes 10
 $configuration.retry_minutes = $timing.retry_minutes
 $configuration.settings = $timing.settings
 $configuration.settings_timezone = $timing.settings_timezone
-Update-Action1Automation -AutomationInstanceId $source.id `
+Update-Action1Automation -AutomationId $source.id `
     -AutomationConfiguration $configuration -Endpoints $automationEndpoints -WhatIf</dev:code>
         <dev:remarks>
           <maml:para>Extracts the entire stored collection, including mixed endpoints and groups, and previews an automation update. Use the endpoint or endpoint-group getter when current target existence must be verified. Empty targets can be reused for a disabled automation.</maml:para>
@@ -10189,11 +10343,12 @@ Update-Action1Automation -AutomationInstanceId $source.id `
     </command:details>
     <maml:description>
       <maml:para>Returns one PSCustomObject. RunNow returns the string properties `retry_minutes` and `start_time`, using the current UTC time in yyyy-MM-dd_HH-mm-ss format. Timing for a saved automation returns three string properties: `retry_minutes`, `settings`, and `settings_timezone`. Pass the result to the Schedule parameter of New-Action1AutomationConfiguration . All supported schedule kinds can be used with any automation action type. Construction requires no region, credentials, organization, signing, or API request, and does not support WhatIf or Confirm.</maml:para>
-      <maml:para>Select one schedule kind. RunNow prepares timing for Start-Action1Automation and excludes settings and settings_timezone. Its timestamp is captured when this builder runs, so build it close to submission. Timezone, Date, and At cannot be combined with RunNow. Disabled produces `DISABLED`. Once and EveryMinutes include both a date and a time. Weekly specifies one or more unique weekdays; Monthly specifies a day from 1 through 31. Times are formatted as HH-mm-ss and dates as yyyy-MM-dd using invariant culture. Weekday spelling and timezone are normalized to the API's casing. Weekday order follows the supplied array.</maml:para>
+      <maml:para>When editing timing objects manually, retain these string types. A numeric retry_minutes value is rejected by configuration validation for both API formats, including default API RunNow configurations.</maml:para>
+      <maml:para>Select one schedule kind. RunNow prepares timing for Start-Action1Automation and excludes settings and settings_timezone. Its timestamp is captured when this builder runs; Start-Action1Automation refreshes it to the current UTC time when submitting. Timezone, Date, and At cannot be combined with RunNow. Disabled produces `DISABLED`. Once and EveryMinutes include both a date and a time. Weekly specifies one or more unique weekdays; Monthly specifies a day from 1 through 31. Times are formatted as HH-mm-ss and dates as yyyy-MM-dd using invariant culture. Weekday spelling and timezone are normalized to the API's casing. Weekday order follows the supplied array.</maml:para>
       <maml:para>Timezone defaults to UTC. UTC interprets Date and At as UTC calendar and clock components. LOCALTIME interprets them in each endpoint's local timezone. The builder does not convert through the timezone of the computer running PowerShell. Date contributes only its calendar date; At contributes the clock time. At must be a whole-second TimeSpan from 00:00:00 through 23:59:59.</maml:para>
       <maml:para>RetryMinutes is the missed-schedule catch-up and maintenance window measured from the scheduled start. Offline endpoints can start when they reconnect within that window, and execution must finish by its deadline. For a 02:00 schedule with RetryMinutes 480, the deadline is 10:00. An endpoint reconnecting at 08:00 has two hours remaining; one reconnecting at 12:00 does not start. RetryMinutes is independent of EveryMinutes, which controls recurrence. Both are positive Int32 values; neither is derived from the other.</maml:para>
       <maml:para>The same private validator checks builder output, manually supplied Schedule objects, and the final inherited schedule in the configuration builder. It rejects malformed expressions, impossible dates, invalid times, duplicate weekdays, unsupported timezones, and missing or incorrectly typed fields. Past dates are allowed for rebuilding existing definitions. A monthly day 31 is allowed without inventing a policy for months with fewer days.</maml:para>
-      <maml:para>This command constructs timing settings only. Start-Action1Automation submits a RunNow configuration. New-Action1Automation and Update-Action1Automation accept configurations with schedule settings and reject RunNow timing. The configuration builder omits start_time for the default API's existing run-now format.</maml:para>
+      <maml:para>This command constructs timing settings only. Start-Action1Automation converts the supplied configuration to RunNow timing before submission, removing settings and settings_timezone and setting start_time to the current UTC time. New-Action1Automation and Update-Action1Automation accept configurations with schedule settings and reject RunNow timing. The configuration builder omits start_time for the default API's existing run-now format.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -10707,6 +10862,7 @@ Update-Action1Automation -AutomationInstanceId $source.id `
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
+        <maml:para>Invalid timing objects write an error and return no object by default. Use `-ErrorAction Stop` for a terminating error. Enable detailed validation diagnostics with `Set-Action1Debug -Enabled $true`.</maml:para>
         <maml:para>This is a local builder. It does not create a remote automation or calculate next execution times. Local validation does not prove server acceptance or execution behavior around daylight-saving changes or missing monthly days.</maml:para>
       </maml:alert>
     </maml:alertSet>
@@ -10778,7 +10934,7 @@ $configuration = New-Action1AutomationConfiguration -Name 'Immediate reboot' `
 Start-Action1Automation -AutomationConfiguration $configuration `
     -Endpoints $targets -WhatIf</dev:code>
         <dev:remarks>
-          <maml:para>RunNow returns retry_minutes and the current UTC start_time without scheduled settings or a timezone field. The ETP configuration copies that timestamp. The default API keeps its existing run-now format without start_time. WhatIf previews execution without signing or sending a request.</maml:para>
+          <maml:para>RunNow returns retry_minutes and the current UTC start_time without scheduled settings or a timezone field. The ETP configuration copies that timestamp. The configuration builder omits start_time for the default API. Start-Action1Automation sets a fresh UTC start_time on submission for either API. WhatIf previews execution without signing or sending a request.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -15687,6 +15843,7 @@ Remove-Action1Script -ScriptId $scriptId -WhatIf</dev:code>
     <maml:description>
       <maml:para>Stores the API key as a string in `$Script:Action1_APIKey` and the secret as a SecureString in `$Script:Action1_Secret` inside the module. Both values last only for the current module session. This command does not write credentials to disk or make an API request. Subsequent successful calls replace both stored credentials.</maml:para>
       <maml:para>Call this command before `Set-Action1Region`, which uses these credentials to check the enterprise's ETP setting and select the appropriate API version.</maml:para>
+      <maml:para>When `Secret` is omitted, the command prompts for it using `Read-Host -AsSecureString`, masking the characters as you type. Calling `Set-Action1Credentials` without parameters first prompts for the mandatory API key, then prompts for the secret with masked input. For unattended use, supply both parameters explicitly.</maml:para>
       <maml:para>The API key must be a nonempty string. `Secret` is expected to be a nonempty `System.Security.SecureString`. Plaintext strings are accepted only temporarily for backward compatibility, and support for them will be removed soon. A plaintext secret produces an insecurity and upcoming-deprecation warning, then is converted to a SecureString before storage. Other secret types are rejected with an error without changing either stored credential. Use `Read-Host -AsSecureString` to enter the secret, or convert an existing string variable with `ConvertTo-SecureString -AsPlainText -Force`.</maml:para>
       <maml:para>When an OAuth token is needed, the module uses the API key string and temporarily obtains plaintext from the stored secret to build the authentication request. The stored secret remains a SecureString. Authentication requests use sensitive-data handling: request bodies, response bodies, server error messages, and exception text are omitted from module diagnostics. HTTP verbose, debug, warning, information, and progress output are suppressed for these requests. HTTP status codes and fixed failure messages remain available.</maml:para>
     </maml:description>
@@ -15705,10 +15862,10 @@ Remove-Action1Script -ScriptId $scriptId -WhatIf</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Secret</maml:name>
           <maml:description>
-            <maml:para>Action1 API secret (Client Secret) associated with the API key, expected to be a nonempty `System.Security.SecureString`. Plaintext strings are accepted only temporarily for backward compatibility, and support for them will be removed soon. They produce an insecurity and upcoming-deprecation warning and are converted to a SecureString before storage. Null values, empty strings, empty SecureStrings, and all other types are rejected. Rejected values leave both stored credentials unchanged.</maml:para>
+            <maml:para>Action1 API secret (Client Secret) associated with the API key, expected to be a nonempty `System.Security.SecureString`. When omitted, the command prompts using `Read-Host -AsSecureString` with masked input. Supply this parameter explicitly for unattended use. Plaintext strings are accepted only temporarily for backward compatibility, and support for them will be removed soon. They produce an insecurity and upcoming-deprecation warning and are converted to a SecureString before storage. Null values, empty strings, empty SecureStrings, and all other types are rejected. Rejected values leave both stored credentials unchanged.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
           <dev:type>
@@ -15732,10 +15889,10 @@ Remove-Action1Script -ScriptId $scriptId -WhatIf</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="1" aliases="none">
         <maml:name>Secret</maml:name>
         <maml:description>
-          <maml:para>Action1 API secret (Client Secret) associated with the API key, expected to be a nonempty `System.Security.SecureString`. Plaintext strings are accepted only temporarily for backward compatibility, and support for them will be removed soon. They produce an insecurity and upcoming-deprecation warning and are converted to a SecureString before storage. Null values, empty strings, empty SecureStrings, and all other types are rejected. Rejected values leave both stored credentials unchanged.</maml:para>
+          <maml:para>Action1 API secret (Client Secret) associated with the API key, expected to be a nonempty `System.Security.SecureString`. When omitted, the command prompts using `Read-Host -AsSecureString` with masked input. Supply this parameter explicitly for unattended use. Plaintext strings are accepted only temporarily for backward compatibility, and support for them will be removed soon. They produce an insecurity and upcoming-deprecation warning and are converted to a SecureString before storage. Null values, empty strings, empty SecureStrings, and all other types are rejected. Rejected values leave both stored credentials unchanged.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
         <dev:type>
@@ -15777,11 +15934,9 @@ Remove-Action1Script -ScriptId $scriptId -WhatIf</dev:code>
     <command:examples>
       <command:example>
         <maml:title>---------- Example 1: Enter credentials interactively ----------</maml:title>
-        <dev:code>$apiKey = Read-Host 'Action1 API key (Client ID)'
-$secret = Read-Host 'Action1 API secret (Client Secret)' -AsSecureString
-Set-Action1Credentials -APIKey $apiKey -Secret $secret</dev:code>
+        <dev:code>Set-Action1Credentials</dev:code>
         <dev:remarks>
-          <maml:para>Prompts for the API key as a string and the secret as a SecureString for use by other PSAction1 module commands. The command produces no output.</maml:para>
+          <maml:para>Prompts for the API key as a string, then prompts for the secret with masked input and stores it as a SecureString for use by other PSAction1 module commands. The command produces no output. To supply the API key and prompt only for the secret, use `Set-Action1Credentials -APIKey $apiKeyText`.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
@@ -15822,56 +15977,57 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
     </command:details>
     <maml:description>
       <maml:para>Sets the internal debug flag for the PSAction1 module in script scope.</maml:para>
+      <maml:para>Calling `Set-Action1Debug` without parameters enables debug mode. To disable it, specify `-Enabled $false`.</maml:para>
       <maml:para>When debug mode is enabled, additional diagnostic messages will be displayed by module functions that support debugging output.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
         <maml:name>Set-Action1Debug</maml:name>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Enabled</maml:name>
           <maml:description>
-            <maml:para>Specifies whether the debug mode should be enabled or disabled.</maml:para>
+            <maml:para>Specifies whether the debug mode should be enabled or disabled. Defaults to `$true` when omitted.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Boolean</command:parameterValue>
           <dev:type>
             <maml:name>Boolean</maml:name>
             <maml:uri />
           </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
+          <dev:defaultValue>True</dev:defaultValue>
         </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>Enabled</maml:name>
         <maml:description>
-          <maml:para>Specifies whether the debug mode should be enabled or disabled.</maml:para>
+          <maml:para>Specifies whether the debug mode should be enabled or disabled. Defaults to `$true` when omitted.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Boolean</command:parameterValue>
         <dev:type>
           <maml:name>Boolean</maml:name>
           <maml:uri />
         </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
+        <dev:defaultValue>True</dev:defaultValue>
       </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>None. You cannot pipe objects to this command.</maml:name>
+          <maml:name>None</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para></maml:para>
+          <maml:para>You cannot pipe objects to this command.</maml:para>
         </maml:description>
       </command:inputType>
     </command:inputTypes>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>None. This command does not return objects. It only updates an internal module variable controlling debug behavior.</maml:name>
+          <maml:name>None</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para></maml:para>
+          <maml:para>This command does not return objects. It only updates an internal module variable controlling debug behavior.</maml:para>
         </maml:description>
       </command:returnValue>
     </command:returnValues>
@@ -15883,9 +16039,9 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
     <command:examples>
       <command:example>
         <maml:title>-------------------------- Example 1 --------------------------</maml:title>
-        <dev:code>PS C:\&gt; Set-Action1Debug -Enabled $true</dev:code>
+        <dev:code>PS C:\&gt; Set-Action1Debug</dev:code>
         <dev:remarks>
-          <maml:para>Enables the debug mode for PSAction1 module.</maml:para>
+          <maml:para>Enables debug mode using the default value of `$true` for `Enabled`.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
@@ -15910,18 +16066,20 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
     <maml:description>
       <maml:para>`Set-Action1DefaultOrg` configures the default Action1 organization context used by other commands in the module.</maml:para>
       <maml:para>The command supports two ways to set the default organization:</maml:para>
-      <maml:para>* By organization ID using `-Org_ID`.</maml:para>
-      <maml:para>* By unique organization name using `-Org_Name`.</maml:para>
+      <maml:para>* By organization ID using `-OrgId`.</maml:para>
+      <maml:para>* By unique organization name using `-OrgName`.</maml:para>
       <maml:para></maml:para>
-      <maml:para>When `-Org_ID` is used, the command resolves the organization by ID and stores both the organization ID and organization name as the default organization context.</maml:para>
-      <maml:para>When `-Org_Name` is used, the command retrieves the available organizations, searches for an organization with the specified name, and stores both the matching organization's ID and name as the default organization context.</maml:para>
+      <maml:para>When called without parameters in an interactive session, PowerShell prompts for `OrgName` (alias `Org_Name`).</maml:para>
+      <maml:para>The first unnamed argument binds to `OrgName`. To select an organization by ID, specify `-OrgId` or its alias `-Org_ID`.</maml:para>
+      <maml:para>When `-OrgId` is used, the command resolves the organization by ID and stores both the organization ID and organization name as the default organization context.</maml:para>
+      <maml:para>When `-OrgName` is used, the command retrieves the available organizations, searches for an organization with the specified name, and stores both the matching organization's ID and name as the default organization context.</maml:para>
       <maml:para>The default organization value is stored only for the duration of the current PowerShell session.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
         <maml:name>Set-Action1DefaultOrg</maml:name>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="OrgId">
-          <maml:name>Org_ID</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Org_ID">
+          <maml:name>OrgId</maml:name>
           <maml:description>
             <maml:para>Specifies the Action1 organization ID to use as the default organization for subsequent module commands.</maml:para>
             <maml:para>The command resolves the ID through the API and stores the matching organization ID and name.</maml:para>
@@ -15936,13 +16094,13 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
       </command:syntaxItem>
       <command:syntaxItem>
         <maml:name>Set-Action1DefaultOrg</maml:name>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="OrgName">
-          <maml:name>Org_Name</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="Org_Name">
+          <maml:name>OrgName</maml:name>
           <maml:description>
             <maml:para>Specifies the Action1 organization name to resolve and use as the default organization.</maml:para>
             <maml:para>The command searches the available organizations for an exact name match. The name must match exactly and must identify a single organization.</maml:para>
             <maml:para>If no organization is found, the command returns a terminating error.</maml:para>
-            <maml:para>If multiple organizations have the same name, the command returns a terminating error and instructs the user to specify the organization ID with `-Org_ID`.</maml:para>
+            <maml:para>If multiple organizations have the same name, the command returns a terminating error and instructs the user to specify the organization ID with `-OrgId`.</maml:para>
             <maml:para>Using this parameter requires valid Action1 authentication and access to list organizations.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
@@ -15955,8 +16113,8 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="OrgId">
-        <maml:name>Org_ID</maml:name>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Org_ID">
+        <maml:name>OrgId</maml:name>
         <maml:description>
           <maml:para>Specifies the Action1 organization ID to use as the default organization for subsequent module commands.</maml:para>
           <maml:para>The command resolves the ID through the API and stores the matching organization ID and name.</maml:para>
@@ -15968,13 +16126,13 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="OrgName">
-        <maml:name>Org_Name</maml:name>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="Org_Name">
+        <maml:name>OrgName</maml:name>
         <maml:description>
           <maml:para>Specifies the Action1 organization name to resolve and use as the default organization.</maml:para>
           <maml:para>The command searches the available organizations for an exact name match. The name must match exactly and must identify a single organization.</maml:para>
           <maml:para>If no organization is found, the command returns a terminating error.</maml:para>
-          <maml:para>If multiple organizations have the same name, the command returns a terminating error and instructs the user to specify the organization ID with `-Org_ID`.</maml:para>
+          <maml:para>If multiple organizations have the same name, the command returns a terminating error and instructs the user to specify the organization ID with `-OrgId`.</maml:para>
           <maml:para>Using this parameter requires valid Action1 authentication and access to list organizations.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
@@ -16008,14 +16166,14 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
     <maml:alertSet>
       <maml:alert>
         <maml:para>The default organization value is stored in a script scope variable and is available only for the lifetime of the current PowerShell session.</maml:para>
-        <maml:para>`-Org_ID` is the most deterministic option and should be preferred in automation scripts.</maml:para>
-        <maml:para>`-Org_Name` is provided for convenience in interactive scenarios and scripts where organization names are known to be unique.</maml:para>
+        <maml:para>`-OrgId` is the most deterministic option and should be preferred in automation scripts.</maml:para>
+        <maml:para>`-OrgName` is provided for convenience in interactive scenarios and scripts where organization names are known to be unique.</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
       <command:example>
         <maml:title>-------- Example 1: Set the default organization by ID --------</maml:title>
-        <dev:code>PS C:\&gt; Set-Action1DefaultOrg -Org_ID "88c8b425-871e-4ff6-9afc-00df8592c6db"</dev:code>
+        <dev:code>PS C:\&gt; Set-Action1DefaultOrg -OrgId "88c8b425-871e-4ff6-9afc-00df8592c6db"</dev:code>
         <dev:remarks>
           <maml:para>Resolves the organization by ID and sets it as the default organization.</maml:para>
           <maml:para>This is the recommended option for automation scripts because organization IDs are unique and unambiguous.</maml:para>
@@ -16023,24 +16181,31 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
       </command:example>
       <command:example>
         <maml:title>------- Example 2: Set the default organization by name -------</maml:title>
-        <dev:code>PS C:\&gt; Set-Action1DefaultOrg -Org_Name "MyOrgName"</dev:code>
+        <dev:code>PS C:\&gt; Set-Action1DefaultOrg -OrgName "MyOrgName"</dev:code>
         <dev:remarks>
           <maml:para>Finds an organization named `MyOrgName` and stores its organization ID and name as the default organization context.</maml:para>
           <maml:para>The organization name must be unique. If more than one organization has the specified name, the command returns a terminating error and the organization ID must be used instead.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>---------------- Example 3: Use the OrgId alias ----------------</maml:title>
-        <dev:code>PS C:\&gt; Set-Action1DefaultOrg -OrgId "88c8b425-871e-4ff6-9afc-00df8592c6db"</dev:code>
+        <maml:title>--------------- Example 3: Use the Org_ID alias ---------------</maml:title>
+        <dev:code>PS C:\&gt; Set-Action1DefaultOrg -Org_ID "88c8b425-871e-4ff6-9afc-00df8592c6db"</dev:code>
         <dev:remarks>
-          <maml:para>Uses the `OrgId` alias for `-Org_ID`.</maml:para>
+          <maml:para>Uses the `Org_ID` alias for `-OrgId`.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>--------------- Example 4: Use the OrgName alias ---------------</maml:title>
-        <dev:code>PS C:\&gt; Set-Action1DefaultOrg -OrgName "MyOrgName"</dev:code>
+        <maml:title>-------------- Example 4: Use the Org_Name alias --------------</maml:title>
+        <dev:code>PS C:\&gt; Set-Action1DefaultOrg -Org_Name "MyOrgName"</dev:code>
         <dev:remarks>
-          <maml:para>Uses the `OrgName` alias for `-Org_Name`.</maml:para>
+          <maml:para>Uses the `Org_Name` alias for `-OrgName`.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>- Example 5: Set the default organization by a positional name -</maml:title>
+        <dev:code>PS C:\&gt; Set-Action1DefaultOrg "MyOrgName"</dev:code>
+        <dev:remarks>
+          <maml:para>Binds the first unnamed argument to `OrgName` and sets the default organization by name.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -16332,21 +16497,23 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
     <maml:description>
       <maml:para>`Set-Action1Region` configures the base Action1 API endpoint used by the PSAction1 module for subsequent requests in the current PowerShell session.</maml:para>
       <maml:para>The command updates the module's internal region setting by selecting one of the supported regional API endpoints from the module's internal host lookup table.</maml:para>
-      <maml:para>Run `Set-Action1Credentials` first. This command makes an authenticated enterprise request through `Test-Action1ETP` after setting the API base URI.</maml:para>
+      <maml:para>Run `Set-Action1Credentials` first. Credentials are required both when supplying `-Region` and when entering a region at the prompt. This command makes an authenticated enterprise request through `Test-Action1ETP` after setting the API base URI.</maml:para>
+      <maml:para>When `-Region` is omitted, the command displays a list of supported regions and aliases, excluding the temporary names `NA-2` and `NorthAmerica-2`. Enter a region name or alias, such as `Europe2` or `EU2`. Names are case-insensitive. Invalid input raises an error listing the supported names without changing the previous configuration. The list and prompt appear even if a region is already configured and do not require `Set-Action1Interactive`. You can also use the prompt with `-ETP`. Supply `-Region` explicitly for unattended use.</maml:para>
       <maml:para>Without `-ETP` (including `-ETP:$false`), selection starts with the default API version for every region. If `Test-Action1ETP` returns false, that version remains selected. If it returns true, the command switches to the API version supporting ETP and checks ETP again.</maml:para>
       <maml:para>With `-ETP`, selection starts with the API version supporting ETP and checks ETP there. A false check throws a terminating error. If selection throws, the previous base URI, region, and authentication token are restored. Changing the base URI clears the cached token so validation authenticates against the selected URI.</maml:para>
       <maml:para>`Test-Action1ETP` returns false both when ETP is disabled and when the enterprise lookup fails. Consequently, a failed initial check without `-ETP` leaves the default API version selected; a false check after selecting the API version supporting ETP stops selection.</maml:para>
-      <maml:para>Region validation uses the module's internal host lookup table. Region names are case-insensitive. Unsupported names are rejected before the configured region changes, with an error listing the supported names.</maml:para>
+      <maml:para>Region validation uses the module's internal host lookup table. Use `Get-Action1Regions` to list all supported names with inline legacy notes and replacement recommendations without selecting a region. Region names are case-insensitive. Unsupported names are rejected before the configured region changes, with an error listing the supported names.</maml:para>
       <maml:para>`NA-2` and `NorthAmerica-2` are temporary names for `NA2` and `NorthAmerica2`. They select the same regional URL, `https://app.na-2.action1.com/api`, and emit a warning to use `NA2` or `NorthAmerica2`, respectively.</maml:para>
       <maml:para>All examples assume `Set-Action1Credentials` has already been called. Examples without `-ETP` retain the default API version when the initial ETP check returns false and switch to the API version supporting ETP when ETP is detected and confirmed.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
         <maml:name>Set-Action1Region</maml:name>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Region</maml:name>
           <maml:description>
             <maml:para>Specifies the Action1 API region to use.</maml:para>
+            <maml:para>If omitted, displays the supported regions and prompts for a region name or alias. Explicit null, empty, and unsupported values are rejected without prompting. The temporary names `NA-2` and `NorthAmerica-2` remain accepted when supplied explicitly or entered at the prompt, but are excluded from the displayed list.</maml:para>
             <maml:para>Accepted values are:</maml:para>
             <maml:para>- NorthAmerica</maml:para>
             <maml:para>- NA</maml:para>
@@ -16398,10 +16565,11 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
         </dev:type>
         <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>Region</maml:name>
         <maml:description>
           <maml:para>Specifies the Action1 API region to use.</maml:para>
+          <maml:para>If omitted, displays the supported regions and prompts for a region name or alias. Explicit null, empty, and unsupported values are rejected without prompting. The temporary names `NA-2` and `NorthAmerica-2` remain accepted when supplied explicitly or entered at the prompt, but are excluded from the displayed list.</maml:para>
           <maml:para>Accepted values are:</maml:para>
           <maml:para>- NorthAmerica</maml:para>
           <maml:para>- NA</maml:para>
@@ -16518,8 +16686,21 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
           <maml:para>Selects the API version supporting ETP for Europe before checking ETP. Throws and restores the previous configuration if ETP cannot be confirmed.</maml:para>
         </dev:remarks>
       </command:example>
+      <command:example>
+        <maml:title>---------- Example 10: Choose a region interactively ----------</maml:title>
+        <dev:code>PS C:\&gt; Set-Action1Region
+Supported regions: NorthAmerica, NA, NorthAmerica2, NA2, NorthAmerica3, NA3, Europe, EU, Europe2, EU2, Australia, AU, UnitedKingdom, UK
+Enter your Action1 region: EU2</dev:code>
+        <dev:remarks>
+          <maml:para>Displays the supported regions and aliases, excluding `NA-2` and `NorthAmerica-2`, then prompts for a region name. This example enters `EU2`. Use `Set-Action1Region -ETP` to enter a region at the same prompt and require ETP.</maml:para>
+        </dev:remarks>
+      </command:example>
     </command:examples>
     <command:relatedLinks>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1Regions</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
       <maml:navigationLink>
         <maml:linkText>about_PSAction1</maml:linkText>
         <maml:uri></maml:uri>
@@ -16556,6 +16737,7 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
       <maml:para>The passphrase parameter accepts only a nonempty SecureString. If you already have the passphrase as a plaintext string, convert it with `ConvertTo-SecureString -AsPlainText -Force` before calling this command, as shown in Example 1. Plaintext strings are no longer accepted directly. Subsequent successful calls replace the configured credentials.</maml:para>
       <maml:para>The private signer calls `Test-Action1SignTool` before accessing the passphrase contents. Signing requires the bundled `tools/Action1Sign/action1sign.exe` to match the module's expected SHA256 hash. A missing tool or hash mismatch reports an error and stops signing. The module does not download a replacement; reinstall PSAction1 to restore the bundled tool.</maml:para>
       <maml:para>The signer writes configuration JSON to a temporary UTF-8 file without a BOM, then obtains the plaintext passphrase only for the native invocation and pipes it to Action1Sign using `--passphrase-file=-`. The configuration is supplied through `--config=&lt;temporary path&gt;` because only one input can use stdin. The passphrase value is not included in process arguments or written to a file. Windows PowerShell sends the stdin value as a UTF-8 line with a terminating newline.</maml:para>
+      <maml:para>Signing also supports Windows PowerShell ISE. The signer temporarily uses UTF-8 for native pipeline input. When the host has a usable console, it also changes the console output encoding and restores it afterward. ISE has no console handle, so signing continues with UTF-8 pipeline input when console encoding is unavailable. An unavailable console during restoration does not replace the signing result or error, or prevent removal of the temporary configuration file.</maml:para>
       <maml:para>Windows PowerShell 5.1 has no `ConvertFrom-SecureString -AsPlainText` parameter. The signer uses `New-Object System.Net.NetworkCredential` with the SecureString and reads its `Password` property to obtain plaintext for stdin. No network connection or authentication occurs during this conversion.</maml:para>
       <maml:para>The signer captures the signature JSON from stdout and removes the temporary configuration file in `finally`, including after tool failures. Invocation is synchronous, without an explicit timeout. A forced host termination can interrupt cleanup and leave the temporary configuration file behind.</maml:para>
       <maml:para>`-WhatIf` skips module-state changes. `-Force` bypasses confirmation prompts while still honoring `-WhatIf`.</maml:para>
@@ -16756,8 +16938,8 @@ Set-Action1Sign -Action1KeyPath 'C:\Keys\Action1.key' -Passphrase $passphrase</d
     </command:details>
     <maml:description>
       <maml:para>Submits an automation configuration for a one-time run-now execution by sending POST to `/automations/instances/{orgId}` using the default organization configured by Set-Action1DefaultOrg . The resulting automation instance represents the running or completed execution. Supply configuration and targets; this command has no automation ID parameter and does not look up a saved automation.</maml:para>
-      <maml:para>Build an action filter with New-Action1AutomationActionFilter , an action with New-Action1AutomationAction , RunNow timing with New-Action1AutomationSchedule -RunNow , and configuration with New-Action1AutomationConfiguration . Build target references separately with New-Action1AutomationEndpoint . To reuse a saved automation, retrieve it with Get-Action1Automation , extract its actions with Get-Action1AutomationConfiguration and targets with Get-Action1AutomationEndpoints , and build a new configuration with RunNow timing. Its saved schedule settings are not suitable for a run-now submission.</maml:para>
-      <maml:para>Only RunNow configurations are accepted. For ETP, start_time must be a valid UTC timestamp in yyyy-MM-dd_HH-mm-ss format. Build RunNow timing close to submission because its timestamp is captured during construction and is not refreshed here. Alternatively, use New-Action1AutomationConfiguration -RetryMinutes with an optional ETP-only StartTime. The default API omits start_time. Both APIs reject settings and settings_timezone, including null or empty fields. RunNow requires at least one endpoint or endpoint-group reference.</maml:para>
+      <maml:para>Build an action filter with New-Action1AutomationActionFilter , an action with New-Action1AutomationAction , RunNow timing with New-Action1AutomationSchedule -RunNow , and configuration with New-Action1AutomationConfiguration . Build target references separately with New-Action1AutomationEndpoint . To reuse a saved automation, retrieve it with Get-Action1Automation , extract its configuration with Get-Action1AutomationConfiguration and targets with Get-Action1AutomationEndpoints , and pass them directly to this command.</maml:para>
+      <maml:para>Every submission is converted to RunNow timing. After confirmation, the command copies the configuration, removes settings and settings_timezone if present, and sets start_time to the current UTC time in yyyy-MM-dd_HH-mm-ss format. An existing start_time is always replaced, including past, future, null, or malformed values. This applies to both the default API and ETP. Retry settings, actions, configuration identity, and other configuration fields are retained. The converted configuration is validated before signing or submission. At least one endpoint or endpoint-group reference is required.</maml:para>
       <maml:para>The configured base URI selects the API format. Without ETP, configuration fields and endpoints are combined at the root. With ETP, the request has configuration and endpoints at the root; configuration is signed using credentials configured through Set-Action1Sign , and root-level signatures are attached. A missing ETP configuration GUID is generated in the request. The supplied configuration and targets are not modified; nested values remain shared. Invalid configuration, targets, or signatures prevent submission. Signature validation checks structure, not cryptographic validity. Use -ErrorAction Stop for terminating errors.</maml:para>
       <maml:para>The command prompts for confirmation by default. -WhatIf skips signing and the POST request. -Force suppresses confirmation while honoring -WhatIf . Earlier getters and builders still run. Once submitted, actions can execute on the targets; auto_reboot = 'no' in the update example disables automatic reboot.</maml:para>
       <maml:para>Use Get-Action1AutomationInstances for completed instances and its -NotCompleted switch for active or pending instances. An instance resource ID, a saved automation ID, and an ETP configuration GUID have separate roles. Use instance IDs with Get-Action1AutomationInstance , Get-Action1AutomationInstanceEndpointsResults , Get-Action1AutomationInstanceEndpointDetails , and Stop-Action1AutomationInstance .</maml:para>
@@ -16769,7 +16951,7 @@ Set-Action1Sign -Action1KeyPath 'C:\Keys\Action1.key' -Passphrase $passphrase</d
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>AutomationConfiguration</maml:name>
           <maml:description>
-            <maml:para>Specifies configuration fields directly as a dictionary or PSCustomObject, normally returned by New-Action1AutomationConfiguration . Excludes endpoints, signatures, and the configuration wrapper used in ETP request bodies. The configuration must use RunNow timing, with a valid start_time for ETP and no settings or settings_timezone. Invalid timing reports an error before signing or submission. The API version and organization must match the request URI. Configure signing credentials with Set-Action1Sign for ETP. Signing changes the newly assembled request and leaves the supplied configuration unchanged.</maml:para>
+            <maml:para>Specifies configuration fields directly as a dictionary or PSCustomObject, normally returned by New-Action1AutomationConfiguration or Get-Action1AutomationConfiguration . Excludes endpoints, signatures, and the configuration wrapper used in ETP request bodies. Accepts saved schedule settings or RunNow timing. The command removes settings and settings_timezone and sets or replaces start_time with the current UTC time before validation and signing. The remaining configuration fields must be valid for RunNow. The API version and organization must match the request URI. Configure signing credentials with Set-Action1Sign for ETP. Signing changes the newly assembled request and leaves the supplied configuration unchanged.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
           <dev:type>
@@ -16829,7 +17011,7 @@ Set-Action1Sign -Action1KeyPath 'C:\Keys\Action1.key' -Passphrase $passphrase</d
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>AutomationConfiguration</maml:name>
         <maml:description>
-          <maml:para>Specifies configuration fields directly as a dictionary or PSCustomObject, normally returned by New-Action1AutomationConfiguration . Excludes endpoints, signatures, and the configuration wrapper used in ETP request bodies. The configuration must use RunNow timing, with a valid start_time for ETP and no settings or settings_timezone. Invalid timing reports an error before signing or submission. The API version and organization must match the request URI. Configure signing credentials with Set-Action1Sign for ETP. Signing changes the newly assembled request and leaves the supplied configuration unchanged.</maml:para>
+          <maml:para>Specifies configuration fields directly as a dictionary or PSCustomObject, normally returned by New-Action1AutomationConfiguration or Get-Action1AutomationConfiguration . Excludes endpoints, signatures, and the configuration wrapper used in ETP request bodies. Accepts saved schedule settings or RunNow timing. The command removes settings and settings_timezone and sets or replaces start_time with the current UTC time before validation and signing. The remaining configuration fields must be valid for RunNow. The API version and organization must match the request URI. Configure signing credentials with Set-Action1Sign for ETP. Signing changes the newly assembled request and leaves the supplied configuration unchanged.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
         <dev:type>
@@ -16909,6 +17091,8 @@ Set-Action1Sign -Action1KeyPath 'C:\Keys\Action1.key' -Passphrase $passphrase</d
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
+        <maml:para>Invalid configurations produce an error and stop submission. Enable detailed validation diagnostics with `Set-Action1Debug -Enabled $true`; use `-ErrorAction Stop` to make the reported error terminating.</maml:para>
+        <maml:para>Known configuration and nested action fields are checked for their JSON types before signing or submission. retry_minutes, package versions, and script argument values must be strings; installation delays and reboot timeouts must be integers. Invalid types stop submission with an error.</maml:para>
         <maml:para>Requires the default Action1 organization to be configured with Set-Action1DefaultOrg . The request URL uses that default organization.</maml:para>
         <maml:para>The command reports an error if the request helper returns a null response.</maml:para>
       </maml:alert>
@@ -16923,7 +17107,10 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
     -RebootOptions @{ auto_reboot = 'no' }
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
-if ($endpoints.Count -eq 0) { throw 'No connected endpoint was returned.' }
+if ($endpoints.Count -eq 0) {
+    Write-Error 'No connected endpoint was returned.'
+    return
+}
 $targets = @(New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint)
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 
@@ -16934,7 +17121,7 @@ $beforeIds = @(
         Select-Object -ExpandProperty id -Unique
 )
 
-# Build RunNow timing immediately before constructing and submitting configuration.
+# Start-Action1Automation refreshes start_time when execution is confirmed.
 $schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
 $configuration = New-Action1AutomationConfiguration -Name $runName `
     -Actions @($action) -Schedule $schedule
@@ -16950,14 +17137,14 @@ $startResponse = Start-Action1Automation -AutomationConfiguration $configuration
 $automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
 $stored = Get-Action1AutomationConfiguration -Automation $automation
 $targets = @(Get-Action1AutomationEndpoints -Automation $automation)
-if ($targets.Count -eq 0) { throw 'RunNow requires at least one target.' }
-$schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
-$configuration = New-Action1AutomationConfiguration `
-    -Name ($stored.name + ' Run now') -Actions $stored.actions -Schedule $schedule
-Start-Action1Automation -AutomationConfiguration $configuration `
+if ($targets.Count -eq 0) {
+    Write-Error 'RunNow requires at least one target.'
+    return
+}
+Start-Action1Automation -AutomationConfiguration $stored `
     -Endpoints $targets -WhatIf</dev:code>
         <dev:remarks>
-          <maml:para>Extracts configuration and endpoint references from one saved automation response, then creates a new configuration with RunNow timing and a fresh ETP configuration identity. The saved automation retains its existing schedule. Remove WhatIf to execute the selected actions on its targets.</maml:para>
+          <maml:para>Extracts configuration and endpoint references from one saved automation response. Remove WhatIf to submit its configuration with fresh RunNow timing. The request retains the stored configuration identity, actions, retry_minutes, and extension fields; the local stored object keeps its original schedule fields.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
@@ -16974,11 +17161,17 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
         $itemName = if ($_.configuration.name) { $_.configuration.name } else { $_.name }
         $_.id -notin $beforeIds -and $itemName -ceq $runName
     })
-    if ($matches.Count -gt 1) { throw 'More than one new instance matches.' }
+    if ($matches.Count -gt 1) {
+        Write-Error 'More than one new instance matches.'
+        return
+    }
     if ($matches.Count -eq 1) { $created = $matches[0]; break }
     if ($attempt -lt 6) { Start-Sleep -Seconds 2 }
 }
-if ($null -eq $created) { throw 'The new instance was not listed in time.' }
+if ($null -eq $created) {
+    Write-Error 'The new instance was not listed in time.'
+    return
+}
 $instanceId = [string]$created.id
 $instance = Get-Action1AutomationInstance -AutomationInstanceId $instanceId `
     -ErrorAction Stop
@@ -16989,18 +17182,14 @@ $results = @(Get-Action1AutomationInstanceEndpointsResults `
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Example 4: Rebuild a saved configuration file and preview execution</maml:title>
+        <maml:title>Example 4: Load a saved configuration file and preview immediate execution</maml:title>
         <dev:code>$saved = Get-Content -LiteralPath '.\AutomationConfiguration.json' -Raw | ConvertFrom-Json
 $endpointId = Read-Host 'Target endpoint GUID'
 $targets = @(New-Action1AutomationEndpoint -Id $endpointId -Type Endpoint)
-$schedule = New-Action1AutomationSchedule -RunNow `
-    -RetryMinutes ([int]$saved.retry_minutes)
-$configuration = New-Action1AutomationConfiguration -Name ($saved.name + ' Run now') `
-    -Actions $saved.actions -Schedule $schedule
-Start-Action1Automation -AutomationConfiguration $configuration `
+Start-Action1Automation -AutomationConfiguration $saved `
     -Endpoints $targets -Force -WhatIf</dev:code>
         <dev:remarks>
-          <maml:para>The file contains configuration fields, such as output saved from Get-Action1AutomationConfiguration with ConvertTo-Json -Depth 20. The builder selects actions and creates fresh RunNow timing for the configured API version. WhatIf skips signing and execution even with Force.</maml:para>
+          <maml:para>The file contains configuration fields, such as output saved from Get-Action1AutomationConfiguration with ConvertTo-Json -Depth 20. On submission, Start-Action1Automation replaces any stored timing with the current UTC start_time and removes schedule settings. WhatIf skips conversion, signing, and execution even with Force.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -17603,11 +17792,15 @@ PS C:\&gt; Start-Action1PackageUpload -Package_ID $packageId -Version_ID $versio
 $instances | Select-Object id, name, status
 $instanceId = Read-Host 'Automation instance ID to stop'
 $selected = @($instances | Where-Object { $_.id -eq $instanceId })
-if ($selected.Count -ne 1) { throw 'Select exactly one returned instance ID.' }
+if ($selected.Count -ne 1) {
+    Write-Error 'Select exactly one returned instance ID.'
+    return
+}
 $instance = Get-Action1AutomationInstance -AutomationInstanceId $instanceId `
     -ErrorAction Stop
 if ($null -eq $instance -or $instance.id -ne $instanceId) {
-    throw 'Instance read-back failed.'
+    Write-Error 'Instance read-back failed.'
+    return
 }
 $response = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId `
     -ErrorAction Stop</dev:code>
@@ -18131,7 +18324,7 @@ Update-Action1 -Action Modify -Type RawURI -URI '/v1/custom/path' -Data $data</d
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Updates an automation by sending PATCH to `/automations/schedules/{orgId}/{automationId}` using the default organization configured by Set-Action1DefaultOrg . AutomationInstanceId supplies the saved automation resource ID in this command. Retrieve it with Get-Action1Automations or Get-Action1Automation . A running or completed execution has a separate instance ID.</maml:para>
+      <maml:para>Updates an automation by sending PATCH to `/automations/schedules/{orgId}/{automationId}` using the default organization configured by Set-Action1DefaultOrg . AutomationId supplies the saved automation resource ID in this command. Retrieve it with Get-Action1Automations or Get-Action1Automation . A running or completed execution has a separate instance ID.</maml:para>
       <maml:para>Supply the complete AutomationConfiguration and Endpoints collection. The command does not fetch or merge stored fields. Extract existing values with Get-Action1AutomationConfiguration and Get-Action1AutomationEndpoints . The configuration holds the name, actions, and schedule settings; targets remain separate. Editing an extracted configuration retains its identity and extension fields. Nested objects remain shared with the source, so scalar edits are the simplest way to preserve unrelated stored content.</maml:para>
       <maml:para>To replace the configuration, build filters, actions, and timing with New-Action1AutomationActionFilter , New-Action1AutomationAction , and New-Action1AutomationSchedule , then call New-Action1AutomationConfiguration . For ETP updates, explicitly restore the stored configuration.id to the newly built configuration. That ID belongs to the signed configuration; the automation ID belongs in the request path. A fresh build does not inherit omitted fields.</maml:para>
       <maml:para>Timing must contain retry_minutes, settings, and settings_timezone. Disabled, Once, Weekly, Monthly, and EveryMinutes timing are supported. RunNow timing and any start_time field are rejected. An empty Endpoints array is allowed only with DISABLED settings. Changing an automation's schedule controls future executions. Use Stop-Action1AutomationInstance to request that a running execution stop.</maml:para>
@@ -18141,9 +18334,9 @@ Update-Action1 -Action Modify -Type RawURI -URI '/v1/custom/path' -Data $data</d
       <command:syntaxItem>
         <maml:name>Update-Action1Automation</maml:name>
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
-          <maml:name>AutomationInstanceId</maml:name>
+          <maml:name>AutomationId</maml:name>
           <maml:description>
-            <maml:para>Specifies the ID of the automation to update. Despite the parameter name, this value identifies the automation and supplies the `{automationId}` path segment. The value cannot be null or empty.</maml:para>
+            <maml:para>Specifies the ID of the saved automation to update. This value supplies the `{automationId}` path segment. The value cannot be null or empty.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -18225,9 +18418,9 @@ Update-Action1 -Action Modify -Type RawURI -URI '/v1/custom/path' -Data $data</d
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
-        <maml:name>AutomationInstanceId</maml:name>
+        <maml:name>AutomationId</maml:name>
         <maml:description>
-          <maml:para>Specifies the ID of the automation to update. Despite the parameter name, this value identifies the automation and supplies the `{automationId}` path segment. The value cannot be null or empty.</maml:para>
+          <maml:para>Specifies the ID of the saved automation to update. This value supplies the `{automationId}` path segment. The value cannot be null or empty.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -18307,6 +18500,8 @@ Update-Action1 -Action Modify -Type RawURI -URI '/v1/custom/path' -Data $data</d
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
+        <maml:para>Invalid configurations produce an error and stop submission. Enable detailed validation diagnostics with `Set-Action1Debug -Enabled $true`; use `-ErrorAction Stop` to make the reported error terminating.</maml:para>
+        <maml:para>Known configuration and nested action fields are checked for their JSON types before signing or submission. Timing fields, package versions, and script argument values must be strings; installation delays and reboot timeouts must be integers. Invalid types stop submission with an error.</maml:para>
         <maml:para>Requires the default Action1 organization to be configured with Set-Action1DefaultOrg . The request URL uses that default organization.</maml:para>
         <maml:para>The command reports an error if the request helper returns a null response.</maml:para>
       </maml:alert>
@@ -18324,10 +18519,10 @@ $configuration.name = $configuration.name + ' Updated'
 $configuration.retry_minutes = $schedule.retry_minutes
 $configuration.settings = $schedule.settings
 $configuration.settings_timezone = $schedule.settings_timezone
-Update-Action1Automation -AutomationInstanceId $automationId `
+Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $configuration -Endpoints $targets -WhatIf</dev:code>
         <dev:remarks>
-          <maml:para>Retains configuration identity, actions, and stored targets. Assign all three timing properties to replace the schedule settings. Remove WhatIf to update the automation. The parameter AutomationInstanceId receives its saved automation ID.</maml:para>
+          <maml:para>Retains configuration identity, actions, and stored targets. Assign all three timing properties to replace the schedule settings. Remove WhatIf to update the automation. The parameter AutomationId receives its saved automation ID.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
@@ -18348,7 +18543,7 @@ $replacement = New-Action1AutomationConfiguration -Name ($stored.name + ' Rebuil
 if ($replacement.PSObject.Properties.Name -contains 'id') {
     $replacement.id = $stored.id
 }
-Update-Action1Automation -AutomationInstanceId $automationId `
+Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $replacement -Endpoints $targets -WhatIf</dev:code>
         <dev:remarks>
           <maml:para>Builds new actions and schedule settings, reuses the full target collection, and restores the stored ETP configuration identity. The default API builder has no configuration id property to replace. This is a complete replacement; extension fields from the source are not inherited.</maml:para>
@@ -18357,7 +18552,7 @@ Update-Action1Automation -AutomationInstanceId $automationId `
       <command:example>
         <maml:title>-- Example 3: Submit an update and read the automation again --</maml:title>
         <dev:code># Continue with the configuration and targets from Example 1.
-$response = Update-Action1Automation -AutomationInstanceId $automationId `
+$response = Update-Action1Automation -AutomationId $automationId `
     -AutomationConfiguration $configuration -Endpoints $targets -Confirm `
     -ErrorAction Stop
 $updated = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
