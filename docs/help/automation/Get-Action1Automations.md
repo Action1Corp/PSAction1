@@ -81,6 +81,33 @@ Extracts configuration from each automation, handling flat and nested response
 layouts. The displayed id belongs to the extracted configuration; retain the
 original automation resource id when preparing an update or removal.
 
+### Example 5: Read a field from the first automation through the pipeline
+
+```powershell
+(Get-Action1Automations -ErrorAction Stop |
+    Select-Object -Index 0 |
+    Get-Action1AutomationConfiguration -ErrorAction Stop).name
+```
+
+Selects one automation and reads its configuration name with either API response
+layout. Index 0 selects the first returned item; use Where-Object to select a
+specific automation instead. An empty list produces no name. Use the default
+item output for these pipelines; AsPages returns envelopes instead of automations.
+
+### Example 6: Filter configurations by name in the pipeline
+
+```powershell
+Get-Action1Automations -ErrorAction Stop |
+    Get-Action1AutomationConfiguration -ErrorAction Stop |
+    Where-Object { $_.name -like 'Lab -*' } |
+    Select-Object name, retry_minutes, settings, settings_timezone
+```
+
+Inspects configurations whose names start with 'Lab -'. Configuration extraction
+and filtering run locally after listing. For an edit-and-submit pipeline that
+also retains each automation's resource ID and targets, see
+[Update-Action1Automation](Update-Action1Automation.md#example-4-rename-the-first-automation-through-the-pipeline).
+
 ## PARAMETERS
 
 ### -AsPages

@@ -183,6 +183,26 @@ for collecting actions in a [PSCustomObject[]] array and passing it to Actions i
 the desired order. Each builder page also includes Example 3 for rebuilding a
 selected stored action and choosing whether to retain its ActionId for an update.
 
+### Example 6: Build and submit configuration through the pipeline
+
+```powershell
+# Reuse $action and $targets from Example 1.
+New-Action1AutomationSchedule -Disabled -RetryMinutes 60 -ErrorAction Stop |
+    ForEach-Object {
+        New-Action1AutomationConfiguration -Name 'Pipeline maintenance' `
+            -Actions @($action) -Schedule $_ -ErrorAction Stop
+    } |
+    ForEach-Object {
+        New-Action1Automation -AutomationConfiguration $_ -Endpoints $targets -WhatIf
+    }
+```
+
+Passes each stage's output to ForEach-Object, which supplies it as the named
+Schedule or AutomationConfiguration argument. The configuration builder and
+New-Action1Automation do not accept pipeline input directly. The final WhatIf
+previews creation; remove it to save the disabled automation. Keep the complete
+target array separate from the configuration throughout the flow.
+
 ## PARAMETERS
 
 ### -Actions

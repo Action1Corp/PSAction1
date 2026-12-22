@@ -190,10 +190,33 @@ Remove-Action1Automation -AutomationId $automationId -ErrorAction Stop
 ```
 
 Updates and removes the saved automation, with confirmation before removal.
-Update-Action1Automation uses the parameter name AutomationInstanceId for the
+Update-Action1Automation uses the parameter name AutomationId for the
 saved automation ID. The extracted configuration retains its own identity.
 For service read-after-write delays, repeat the GET before relying on changed
 fields. Use **Stop-Action1AutomationInstance** to stop a running execution.
+
+### Example 5: Create a disabled copy through the pipeline
+
+```powershell
+Get-Action1Automations -ErrorAction Stop |
+    Select-Object -Index 0 -PipelineVariable automation |
+    Get-Action1AutomationConfiguration -ErrorAction Stop |
+    ForEach-Object {
+        $schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60 `
+            -ErrorAction Stop
+        $copy = New-Action1AutomationConfiguration -Name ($_.name + ' Copy') `
+            -Actions $_.actions -Schedule $schedule -ErrorAction Stop
+        $targets = @($automation | Get-Action1AutomationEndpoints -ErrorAction Stop)
+        New-Action1Automation -AutomationConfiguration $copy -Endpoints $targets -WhatIf
+    }
+```
+
+PipelineVariable retains the selected automation for target extraction while
+its configuration moves through the pipeline. ForEach-Object calls the builder
+and submission command with named arguments; neither accepts pipeline input.
+The builder generates a fresh ETP configuration identity, while source action
+IDs are retained. The new automation uses DISABLED timing and the source targets.
+Remove WhatIf to save it. An empty automation list creates no copy.
 
 ## PARAMETERS
 

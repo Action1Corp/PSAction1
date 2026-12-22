@@ -63,6 +63,11 @@ builders still run. The configuration must match the configured API version and
 default organization. Configure signing credentials before real ETP submission.
 See **New-Action1Automation** for the complete construction and creation workflow.
 
+This command takes explicit configuration and target arguments and does not
+accept pipeline input. Use ForEach-Object to edit a piped configuration and call
+this command for each selected automation. Retain the source automation's id
+for AutomationId; an ETP configuration.id identifies a different object.
+
 ## EXAMPLES
 
 ### Example 1: Rename an automation and replace its schedule settings
@@ -130,6 +135,51 @@ Requests confirmation, submits the configuration and target collection, and
 reads the automation. Allow for service read-after-write delays when checking
 changed fields. Reading configuration and targets separately works with both
 flat and nested API responses.
+
+### Example 4: Rename the first automation through the pipeline
+
+```powershell
+Get-Action1Automations -ErrorAction Stop |
+    Select-Object -Index 0 -PipelineVariable automation |
+    Get-Action1AutomationConfiguration -ErrorAction Stop |
+    ForEach-Object {
+        $_.name = $_.name + ' Updated'
+        $targets = @($automation | Get-Action1AutomationEndpoints -ErrorAction Stop)
+        Update-Action1Automation -AutomationId $automation.id `
+            -AutomationConfiguration $_ -Endpoints $targets -WhatIf
+    }
+```
+
+PipelineVariable on Select-Object keeps the selected source automation in
+`$automation` while `$_` holds its extracted configuration. The update uses the
+source resource ID, the edited configuration, and the complete stored target
+collection. Both extraction helpers work locally with flat and nested responses.
+WhatIf previews the PATCH; remove it to submit the rename. Select a specific
+automation with Where-Object instead of Index 0 when needed. If the list is
+empty, the ForEach-Object block does not run.
+
+### Example 5: Change the retry window for matching automations through the pipeline
+
+```powershell
+Get-Action1Automations -ErrorAction Stop |
+    Where-Object {
+        ($_ | Get-Action1AutomationConfiguration -ErrorAction Stop).name -like 'Lab -*'
+    } |
+    ForEach-Object {
+        $configuration = $_ | Get-Action1AutomationConfiguration -ErrorAction Stop
+        $configuration.retry_minutes = '120'
+        $targets = @($_ | Get-Action1AutomationEndpoints -ErrorAction Stop)
+        Update-Action1Automation -AutomationId $_.id `
+            -AutomationConfiguration $configuration -Endpoints $targets -WhatIf
+    }
+```
+
+Previews a separate update for each automation whose configuration name starts
+with 'Lab -'. retry_minutes must remain a string. Each update retains its own
+configuration identity, actions, schedule settings, and target collection.
+Extraction in Where-Object and ForEach-Object makes no additional GET requests.
+Remove WhatIf to submit the updates; multiple submissions are separate requests
+and earlier successful updates remain if a later request fails.
 
 ## PARAMETERS
 

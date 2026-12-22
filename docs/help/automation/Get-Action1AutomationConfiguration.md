@@ -136,8 +136,9 @@ Start-Action1Automation -AutomationConfiguration $configuration `
 
 Replaces the saved schedule settings with RunNow timing by building a new
 configuration. Remove WhatIf to create a separate execution instance. The saved
-automation keeps its existing schedule. Do not pass an extracted configuration
-with settings and settings_timezone directly to Start-Action1Automation.
+automation keeps its existing schedule. You can also pass the extracted
+configuration directly to Start-Action1Automation; it converts saved schedule
+settings to RunNow timing on submission.
 
 ### Example 5: Prepare an update while retaining configuration identity
 
@@ -154,6 +155,32 @@ Update-Action1Automation -AutomationId $automationId `
 Retains stored configuration fields and identity. The configuration and target
 collection must match the configured API version and organization. WhatIf skips
 signing and PATCH. Configure **Set-Action1Sign** before real ETP submission.
+
+### Example 6: Select, edit, and emit a configuration through the pipeline
+
+```powershell
+$configuration = Get-Action1Automations -ErrorAction Stop |
+    Select-Object -Index 0 |
+    Get-Action1AutomationConfiguration -ErrorAction Stop |
+    ForEach-Object {
+        $_.name = $_.name + ' Updated'
+        $_.retry_minutes = '120'
+        $_
+    }
+$configuration | Select-Object name, retry_minutes, id
+```
+
+Edits the first automation's extracted configuration locally. retry_minutes is a
+string in both API formats. The final `$_` emits the whole configuration after
+the assignments. A parenthesized assignment such as
+`($configuration.name = 'Updated')` emits the assigned string; it does not emit
+the configuration object.
+
+To submit the result, retain the source automation's resource ID and extract its
+targets separately. Update-Action1Automation takes explicit arguments and does
+not accept configuration objects directly from the pipeline. See
+[Rename the first automation through the pipeline](Update-Action1Automation.md#example-4-rename-the-first-automation-through-the-pipeline)
+for a complete example using PipelineVariable to retain the source object.
 
 ## PARAMETERS
 

@@ -185,6 +185,26 @@ Start-Action1Automation replaces any stored timing with the current UTC start_ti
 and removes schedule settings. WhatIf skips conversion, signing, and execution
 even with Force.
 
+### Example 5: Preview running the first saved automation through the pipeline
+
+```powershell
+Get-Action1Automations -ErrorAction Stop |
+    Select-Object -Index 0 -PipelineVariable automation |
+    Get-Action1AutomationConfiguration -ErrorAction Stop |
+    ForEach-Object {
+        $targets = @($automation | Get-Action1AutomationEndpoints -ErrorAction Stop)
+        if ($targets.Count -eq 0) { throw 'RunNow requires at least one target.' }
+        Start-Action1Automation -AutomationConfiguration $_ -Endpoints $targets -WhatIf
+    }
+```
+
+PipelineVariable retains the source automation while its configuration passes
+to ForEach-Object. Start-Action1Automation takes explicit configuration and
+target arguments and does not accept pipeline input. Remove WhatIf to run its
+actions on the stored targets in a separate execution instance. Submission
+converts the stored schedule settings to RunNow with the current UTC start time;
+the saved automation keeps its schedule. An empty list starts no execution.
+
 ## PARAMETERS
 
 ### -AutomationConfiguration

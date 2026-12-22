@@ -117,6 +117,23 @@ WhatIf to execute the stored actions on the extracted targets. The source automa
 and its schedule remain available. Configure **Set-Action1Sign** before real ETP
 submission, and use **Get-Action1AutomationInstances** to inspect executions.
 
+### Example 5: Collect the first automation's targets through the pipeline
+
+```powershell
+$targets = @(
+    Get-Action1Automations -ErrorAction Stop |
+        Select-Object -Index 0 |
+        Get-Action1AutomationEndpoints -ErrorAction Stop
+)
+$targets | Select-Object id, type
+```
+
+Emits the selected automation's endpoint and endpoint-group references and
+collects them as one array. The array is empty when no automation or no targets
+are returned. Pass it as the named Endpoints argument when saving, updating, or
+starting an automation; those commands do not accept targets as pipeline input.
+Keep display commands such as Format-Table at the end of an inspection pipeline.
+
 ## PARAMETERS
 
 ### -Automation
