@@ -89,7 +89,7 @@ $rebuiltAction = New-Action1AutomationRebootAction -Name $sourceAction.name `
     -RebootOptions $sourceAction.params.reboot_options
 ```
 
-The getters require an authenticated session. This example copies the selected required fields and filters or script arguments where shown, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.
+The getters require an authenticated session. This example copies the selected reboot options, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.
 
 ## PARAMETERS
 

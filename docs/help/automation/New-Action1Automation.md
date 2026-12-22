@@ -47,6 +47,8 @@ with **Get-Action1AutomationEndpoints**. To create a copy, extract configuration
 with **Get-Action1AutomationConfiguration**, then pass selected actions, a name,
 and timing to the configuration builder. A new ETP configuration gets a fresh GUID
 and the current default organization; source extension fields are not inherited.
+Use **Get-Action1AutomationActions** and **Get-Action1AutomationSchedule** to extract
+the source actions and timing separately when rebuilding configuration.
 
 The configured base URI selects the API format. Without ETP, the request combines
 configuration fields and endpoints at the root. With ETP, the request contains
@@ -218,6 +220,34 @@ The builder generates a fresh ETP configuration identity, while source action
 IDs are retained. The new automation uses DISABLED timing and the source targets.
 Remove WhatIf to save it. An empty automation list creates no copy.
 
+### Example 6: Extract actions, timing, and targets to preview a disabled copy
+
+```powershell
+Get-Action1Automations -ErrorAction Stop |
+    Select-Object -Index 0 |
+    ForEach-Object {
+        $source = $_
+        $actions = @($source | Get-Action1AutomationActions -ErrorAction Stop)
+        $targets = @($source | Get-Action1AutomationEndpoints -ErrorAction Stop)
+        $source | Get-Action1AutomationSchedule -ErrorAction Stop |
+            ForEach-Object {
+                $_.settings = 'DISABLED'
+                $copy = New-Action1AutomationConfiguration -Name 'Maintenance copy' `
+                    -Actions $actions -Schedule $_ -ErrorAction Stop
+                New-Action1Automation -AutomationConfiguration $copy `
+                    -Endpoints $targets -WhatIf
+            }
+    }
+```
+
+All three extractors reuse the selected automation without additional GETs. The
+new timing object retains the source retry window and timezone, and its settings
+are changed locally to DISABLED. The source remains unchanged. ForEach-Object
+supplies explicit arguments to the builder and submission command, which do not
+accept pipeline input directly. ETP receives a fresh configuration identity;
+existing action IDs are retained. Remove WhatIf to save the disabled copy. An
+empty automation list creates no copy.
+
 ## PARAMETERS
 
 ### -AutomationConfiguration
@@ -365,5 +395,7 @@ The command reports an error if the request helper returns a null response.
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)
 [Get-Action1EndpointGroups](../endpointgroup/Get-Action1EndpointGroups.md)
 [Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)
+[Get-Action1AutomationActions](Get-Action1AutomationActions.md)
+[Get-Action1AutomationSchedule](Get-Action1AutomationSchedule.md)
 [Start-Action1Automation](Start-Action1Automation.md)
 [Get-Action1AutomationInstances](Get-Action1AutomationInstances.md)

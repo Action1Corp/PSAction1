@@ -100,7 +100,7 @@ $rebuiltAction = New-Action1AutomationRunScriptAction -Name $sourceAction.name `
     -ScriptId $sourceAction.params.run_script_id -ScriptParameters @($sourceAction.params.run_script_params | Where-Object { $null -ne $_ })
 ```
 
-The getters require an authenticated session. This example copies the selected required fields and filters or script arguments where shown, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.
+The getters require an authenticated session. This example copies the selected script and its arguments, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.
 
 Example 3 selects a stored library-script action. For stored inline scripts, explicitly pass run_script_text, run_script_language, and platform through ScriptText, ScriptLanguage, and Platform instead of ScriptId.
 

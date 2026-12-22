@@ -417,6 +417,7 @@ InModuleScope PSAction1 {
                 New-Action1AutomationUninstallSoftwareAction -Name Uninstall -Packages @(@{ synthetic_package = '*' })
                 New-Action1AutomationUpdateRingAction -Name Ring -Scope All
             )
+            Mock Read-Host { 'synthetic_schedule' }
             Mock Get-Action1Automations { [pscustomobject]@{ id = 'synthetic_schedule' } }
             Mock Get-Action1Automation {
                 [pscustomobject]@{

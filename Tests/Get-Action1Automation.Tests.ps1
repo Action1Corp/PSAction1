@@ -15,10 +15,8 @@ Describe 'Get-Action1Automation public contract' {
         $command.Parameters['AutomationId'].ParameterType | Should Be ([string])
         $command.Parameters['AutomationId'].Aliases.Count | Should Be 0
         $command.Parameters.ContainsKey('AutomationInstanceId') | Should Be $false
+        $command.Parameters.ContainsKey('Automation') | Should Be $false
         $command.OutputType[0].Type | Should Be ([PSCustomObject])
-        (Get-Module PSAction1).ExportedFunctions.ContainsKey(
-            'Get-Action1AutomationSchedule'
-        ) | Should Be $false
     }
 }
 

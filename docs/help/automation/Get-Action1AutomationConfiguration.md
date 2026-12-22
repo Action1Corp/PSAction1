@@ -243,6 +243,8 @@ extraction. The result is unsigned; submission commands sign the final ETP reque
 ## RELATED LINKS
 
 [Get-Action1Automation](Get-Action1Automation.md)
+[Get-Action1AutomationActions](Get-Action1AutomationActions.md)
+[Get-Action1AutomationSchedule](Get-Action1AutomationSchedule.md)
 [Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
 [New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)

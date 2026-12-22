@@ -86,7 +86,7 @@ $rebuiltAction = New-Action1AutomationDeploySoftwareAction -Name $sourceAction.n
     -Packages @($sourceAction.params.packages)
 ```
 
-The getters require an authenticated session. This example copies the selected required fields and filters or script arguments where shown, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.
+The getters require an authenticated session. This example copies the selected package mappings, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.
 
 ## PARAMETERS
 

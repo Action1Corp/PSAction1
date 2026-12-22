@@ -32,8 +32,10 @@ with any of these commands; each returns one [PSCustomObject]:
 - **New-Action1AutomationUpdateRingAction**
 
 Collect mixed actions in a [PSCustomObject[]] array and pass it to
-Actions. Their order is preserved. Supply timing through Schedule as one
-PSCustomObject returned by **New-Action1AutomationSchedule**.
+Actions. Their order is preserved. Reuse stored actions with
+**Get-Action1AutomationActions**. Supply timing through Schedule as one
+PSCustomObject returned by **New-Action1AutomationSchedule** or extracted by
+**Get-Action1AutomationSchedule**.
 For run-now timing, use
 **New-Action1AutomationSchedule -RunNow -RetryMinutes** and pass its result as
 Schedule. Other schedule kinds build configurations for saved automations.
@@ -203,11 +205,33 @@ New-Action1Automation do not accept pipeline input directly. The final WhatIf
 previews creation; remove it to save the disabled automation. Keep the complete
 target array separate from the configuration throughout the flow.
 
+### Example 7: Extract stored actions and schedule settings for a new configuration
+
+```powershell
+$automationId = Read-Host 'Source automation resource ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$actions = @($automation | Get-Action1AutomationActions -ErrorAction Stop)
+$configuration = $automation |
+    Get-Action1AutomationSchedule -ErrorAction Stop |
+    ForEach-Object {
+        New-Action1AutomationConfiguration -Name 'Maintenance copy' `
+            -Actions $actions -Schedule $_ -ErrorAction Stop
+    }
+$configuration | Select-Object name, retry_minutes, settings, settings_timezone
+```
+
+Reuses actions and timing from the same GET response in either API layout. Array
+capture keeps Actions a collection. The schedule getter emits one timing object;
+ForEach-Object passes it to the builder's named Schedule parameter. The builder
+generates a fresh ETP configuration GUID and uses the current default organization,
+while source action IDs are retained. This example only builds configuration;
+extract targets separately before submitting with New-Action1Automation.
+
 ## PARAMETERS
 
 ### -Actions
 
-Nonempty PSCustomObject array of automation actions, built with the dedicated DeploySoftware, DeployUpdate, RunScript, Reboot, UninstallSoftware, or UpdateRing action builder. Null entries and malformed actions are rejected. Order and existing action IDs are preserved.
+Nonempty PSCustomObject array of automation actions, built with the dedicated DeploySoftware, DeployUpdate, RunScript, Reboot, UninstallSoftware, or UpdateRing action builder, or extracted with Get-Action1AutomationActions. Capture extracted actions with `@(...)` to preserve their collection shape. Null entries and malformed actions are rejected. Order and existing action IDs are preserved.
 
 ```yaml
 Type: PSObject[]
@@ -240,7 +264,8 @@ Accept wildcard characters: False
 ### -Schedule
 
 One PSCustomObject containing timing returned by New-Action1AutomationSchedule,
-or constructed manually with `[pscustomobject]@{ ... }`. Existing dictionary inputs
+extracted with Get-Action1AutomationSchedule, or constructed manually with
+`[pscustomobject]@{ ... }`. Existing dictionary inputs
 are normalized to PSCustomObject before their timing fields are read.
 RunNow requires retry_minutes and a valid UTC start_time in yyyy-MM-dd_HH-mm-ss
 format, with no settings or settings_timezone fields. The ETP configuration copies
@@ -290,6 +315,8 @@ through an API request. This local builder has no WhatIf or Confirm parameters.
 ## RELATED LINKS
 
 [Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)
+[Get-Action1AutomationActions](Get-Action1AutomationActions.md)
+[Get-Action1AutomationSchedule](Get-Action1AutomationSchedule.md)
 [Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
 [New-Action1AutomationDeploySoftwareAction](New-Action1AutomationDeploySoftwareAction.md)
 [New-Action1AutomationDeployUpdateAction](New-Action1AutomationDeployUpdateAction.md)

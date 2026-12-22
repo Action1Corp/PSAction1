@@ -83,6 +83,7 @@ $Script:PSAction1ApprovedNounWords = @{}
     'Extension'
     'File'
     'Filter'
+    'Filters'
     'First'
     'From'
     'Get'

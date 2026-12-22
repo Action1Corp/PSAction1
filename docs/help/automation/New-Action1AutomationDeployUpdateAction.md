@@ -49,6 +49,11 @@ parameters or incompatible parameter sets, follow normal PowerShell behavior.
 
 Scope MatchingFilters requires at least one valid filter. Use **New-Action1AutomationActionFilter** to build Filters. Filters combine with AND; included values within a filter combine with OR. ExcludedUpdates uses the same package ID-to-version object shape as software selections. No preparatory script is inserted automatically.
 
+Reuse stored filters with **Get-Action1AutomationActionFilters**, edit the returned
+objects or collection, and pass the complete array to **-Filters**. The extractor
+copies each filter and its values array. The builder validates the edited filters
+and preserves their order; omitting Filters leaves the field absent.
+
 ## EXAMPLES
 
 ### Example 1: Build this action locally
@@ -94,6 +99,37 @@ $rebuiltAction = New-Action1AutomationDeployUpdateAction -Name $sourceAction.nam
 ```
 
 The getters require an authenticated session. This example copies the selected required fields and filters or script arguments where shown, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.
+
+### Example 4: Edit extracted filters through the pipeline and rebuild an action
+
+```powershell
+$automationId = Read-Host 'Source automation ID'
+$sourceAction = Get-Action1AutomationActions -AutomationId $automationId -ErrorAction Stop |
+    Where-Object { $_.template_id -eq 'deploy_update' } |
+    Select-Object -First 1
+if ($null -eq $sourceAction) { throw 'The source automation has no matching action.' }
+$filters = @($sourceAction | Get-Action1AutomationActionFilters -ErrorAction Stop |
+    Where-Object { $_.name -ne 'update_vendors' } |
+    ForEach-Object {
+        if ($_.name -eq 'update_names') {
+            $_.values = @('*maintenance*')
+        }
+        $_
+    })
+$filters += New-Action1AutomationActionFilter -Name update_vendors `
+    -Values '*Example*' -Operator exclude -ErrorAction Stop
+$rebuiltAction = New-Action1AutomationDeployUpdateAction -Name ($sourceAction.name + ' Copy') `
+    -Scope MatchingFilters -Filters $filters -ErrorAction Stop
+```
+
+Extracts filters locally from the selected stored action, edits an update_names
+filter when present, and replaces any update_vendors filters with one exclusion.
+Array capture keeps the complete collection together; pass it as the named Filters
+argument because the builder does not accept pipeline input directly. Each emitted
+filter is a new object with a copied values array, so these edits leave the source
+action unchanged. The builder validates the edited collection and generates a new
+action ID. Pass -ActionId $sourceAction.id when rebuilding for an update. Other
+optional values are not inherited automatically. This example only builds an action.
 
 ## PARAMETERS
 
@@ -178,6 +214,10 @@ Accept wildcard characters: False
 ```
 
 ### -Filters
+
+Extract editable filter objects with **Get-Action1AutomationActionFilters** and capture
+them with `@(...)` before passing the complete collection. Each edited filter is
+validated again by the builder.
 
 A PSCustomObject array of filters for DeployUpdate or UpdateRing. Use New-Action1AutomationActionFilter or PSCustomObject or dictionary entries with name, values, and operator. Each values collection must contain nonempty strings; operator is include or exclude. MatchingFilters requires at least one filter.
 
@@ -294,6 +334,8 @@ Compatible with Windows PowerShell 5.1. This local builder does not expose WhatI
 [New-Action1AutomationUninstallSoftwareAction](New-Action1AutomationUninstallSoftwareAction.md)
 
 [New-Action1AutomationUpdateRingAction](New-Action1AutomationUpdateRingAction.md)
+
+[Get-Action1AutomationActionFilters](Get-Action1AutomationActionFilters.md)
 
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
 

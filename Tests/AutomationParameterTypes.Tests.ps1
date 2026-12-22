@@ -20,6 +20,10 @@ Describe 'Automation structured parameter types' {
             ObjectParameters = @('Automation'); ArrayParameters = @()
         }
         @{
+            CommandName = 'Get-Action1AutomationActionFilters'
+            ObjectParameters = @('AutomationAction'); ArrayParameters = @()
+        }
+        @{
             CommandName = 'New-Action1Automation'
             ObjectParameters = @('AutomationConfiguration'); ArrayParameters = @('Endpoints')
         }

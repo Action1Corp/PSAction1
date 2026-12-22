@@ -3220,6 +3220,297 @@ New-Action1Automation -AutomationConfiguration $configuration `
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp">
     <command:details>
+      <command:name>Get-Action1AutomationActionFilters</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>Action1AutomationActionFilters</command:noun>
+      <maml:description>
+        <maml:para>Extracts editable filters from an automation action for reuse by action builders.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Accepts one automation action as a PSCustomObject or dictionary, including pipeline input by value, and emits its params.filters entries in their stored order. Obtain the action with Get-Action1AutomationActions or a dedicated action builder. The action must have a params dictionary or PSCustomObject. This command extracts filters without validating the complete action or resolving a session API version.</maml:para>
+      <maml:para>Each output filter is checked by the module's existing action-filter validator. Filters require a nonempty string name, an include or exclude operator, and a nonempty array of nonempty strings in values. Known choice filters also enforce their supported values. Unknown filter names and extension fields are retained. An invalid filter stops extraction before any filters from that action are emitted.</maml:para>
+      <maml:para>An absent filters field or an empty array produces no output. Null or non-array filters and malformed filter entries are rejected. JSON text, arrays supplied as AutomationAction, and objects without a params object are rejected. Pipeline input is processed one action at a time; output from earlier actions remains available if a later action fails validation.</maml:para>
+      <maml:para>Every filter is returned as a new PSCustomObject, and its values array is copied. Changing name, operator, or entries in values leaves the source action unchanged. Additional nested extension objects retain their references. Capture output with `@(...)` to keep an array for zero, one, or multiple filters, edit the objects or collection, then pass the complete array to **New-Action1AutomationDeployUpdateAction -Filters or New-Action1AutomationUpdateRingAction -Filters**.</maml:para>
+      <maml:para>Only DeployUpdate and UpdateRing actions support Filters. Their Scope MatchingFilters requires at least one filter. Omit Filters when building an update action without filters; an explicitly empty array is preserved where allowed. Both builders validate the edited filters again. They accept explicit arguments, so use ForEach-Object when calling a builder within a pipeline.</maml:para>
+      <maml:para>Extraction runs locally without API requests or signing. This command returns objects; creating or updating a remote automation requires a submission command.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Get-Action1AutomationActionFilters</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>AutomationAction</maml:name>
+          <maml:description>
+            <maml:para>One automation action PSCustomObject or dictionary whose params property is an object. Accepts pipeline input by value. Supply an action rather than an automation response, a configuration wrapper, JSON text, or an array of actions as one argument.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+          <dev:type>
+            <maml:name>PSObject</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>AutomationAction</maml:name>
+        <maml:description>
+          <maml:para>One automation action PSCustomObject or dictionary whose params property is an object. Accepts pipeline input by value. Supply an action rather than an automation response, a configuration wrapper, JSON text, or an array of actions as one argument.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+        <dev:type>
+          <maml:name>PSObject</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.Management.Automation.PSCustomObject</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>You can pipe automation actions to the AutomationAction parameter.</maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Management.Automation.PSCustomObject</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>Zero or more validated filter objects per action, in their stored order. Each filter and its values array are copied. Use array capture to keep the collection shape.</maml:para>
+        </maml:description>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para>Compatible with Windows PowerShell 5.1. Invalid input raises a terminating error. Known choice values are validated from local templates without session configuration.</maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Example 1: Extract filters from a saved action through the pipeline</maml:title>
+        <dev:code>$automationId = Read-Host 'Source automation ID'
+$filters = @(Get-Action1AutomationActions -AutomationId $automationId -ErrorAction Stop |
+    Where-Object { $_.template_id -eq 'deploy_update' } |
+    Select-Object -First 1 |
+    Get-Action1AutomationActionFilters -ErrorAction Stop)
+$filters | Select-Object name, operator, values</dev:code>
+        <dev:remarks>
+          <maml:para>Retrieves one automation and extracts the first DeployUpdate action's filters locally. The actions getter handles flat API 3 and nested API 4 responses. An action without filters produces an empty result, as does a pipeline with no matching action.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>-- Example 2: Edit filters and rebuild a DeployUpdate action --</maml:title>
+        <dev:code>$filter = New-Action1AutomationActionFilter -Name update_names `
+    -Values '*maintenance*' -Operator include
+$sourceAction = New-Action1AutomationDeployUpdateAction -Name 'Maintenance updates' `
+    -Scope MatchingFilters -Filters @($filter)
+$filters = @($sourceAction | Get-Action1AutomationActionFilters -ErrorAction Stop |
+    ForEach-Object {
+        $_.values[0] = '*approved maintenance*'
+        $_
+    })
+$filters += New-Action1AutomationActionFilter -Name update_vendors `
+    -Values '*Example*' -Operator exclude
+$rebuiltAction = New-Action1AutomationDeployUpdateAction -Name 'Updates copy' `
+    -Scope MatchingFilters -Filters $filters -ErrorAction Stop</dev:code>
+        <dev:remarks>
+          <maml:para>Edits one copied filter through the pipeline and adds another to the collection. The final `$_` emits each edited filter. The source filter and its values array remain unchanged. The builder validates the complete edited collection and creates a fresh action ID. Pass -ActionId $sourceAction.id to retain identity for an update.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationActions</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationConfiguration</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>New-Action1AutomationActionFilter</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>New-Action1AutomationDeployUpdateAction</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>New-Action1AutomationUpdateRingAction</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+    </command:relatedLinks>
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp">
+    <command:details>
+      <command:name>Get-Action1AutomationActions</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>Action1AutomationActions</command:noun>
+      <maml:description>
+        <maml:para>Extracts the actions of a saved automation for inspection or reuse.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Accepts one AutomationSchedule object returned by Get-Action1Automation , including pipeline input by value, and emits its actions in their stored order. Uses Get-Action1AutomationConfiguration to handle flat API 3.0 responses and nested ETP configurations. Supplying an object performs local extraction.</maml:para>
+      <maml:para>Alternatively, supply AutomationId to call Get-Action1Automation once before extracting the actions. Lookup requires an authenticated session and the configured default organization. Automation and AutomationId are mutually exclusive. Lookup errors stop extraction.</maml:para>
+      <maml:para>The actions field must be an array of dictionaries or PSCustomObjects. An empty array produces no output. Missing or null collections and non-object entries are rejected. Each action is checked by the module's existing action validator before any actions from that automation are emitted. Validation requires nonempty name and template_id strings, a params object, and a nonempty string id when supplied. Known fields must have their expected JSON types, and action filters are validated. An invalid action stops extraction without emitting any actions from that automation.</maml:para>
+      <maml:para>Action IDs, parameters, and extension fields are retained without generating IDs. Validation checks local structure rather than service acceptance. Supplied Automation objects have the same requirements as Get-Action1AutomationConfiguration , including its flat-response organization resolution.</maml:para>
+      <maml:para>Capture output with `@(...)` to keep an array for zero, one, or multiple actions, then pass it to New-Action1AutomationConfiguration -Actions . Extraction does not modify the source. Returned PSCustomObject actions and nested values retain their references; editing them can affect the supplied Automation. Dictionary actions are converted to PSCustomObjects with their nested references retained. Use Get-Action1AutomationActionFilters to extract separate filter objects and copied values arrays before editing filters for reuse by New-Action1AutomationDeployUpdateAction or New-Action1AutomationUpdateRingAction .</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Get-Action1AutomationActions</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>Automation</maml:name>
+          <maml:description>
+            <maml:para>One AutomationSchedule PSCustomObject or dictionary returned by Get-Action1Automation. Accepts pipeline input by value. Cannot be combined with AutomationId.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+          <dev:type>
+            <maml:name>PSObject</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem>
+        <maml:name>Get-Action1AutomationActions</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AutomationId</maml:name>
+          <maml:description>
+            <maml:para>Named automation resource ID passed to Get-Action1Automation. Must be nonempty and non-whitespace. Cannot be combined with Automation and does not accept pipeline input.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>Automation</maml:name>
+        <maml:description>
+          <maml:para>One AutomationSchedule PSCustomObject or dictionary returned by Get-Action1Automation. Accepts pipeline input by value. Cannot be combined with AutomationId.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+        <dev:type>
+          <maml:name>PSObject</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AutomationId</maml:name>
+        <maml:description>
+          <maml:para>Named automation resource ID passed to Get-Action1Automation. Must be nonempty and non-whitespace. Cannot be combined with Automation and does not accept pipeline input.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.Management.Automation.PSCustomObject</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>You can pipe automation objects to the Automation parameter. Each automation is processed separately.</maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Management.Automation.PSCustomObject</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>Zero or more action objects per automation, in their stored order.</maml:para>
+        </maml:description>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para>Object extraction makes no API requests and performs no signing. AutomationId performs one automation GET before extraction. Invalid input raises a terminating error.</maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>------- Example 1: Extract actions through the pipeline -------</maml:title>
+        <dev:code>$automationId = Read-Host 'Source automation ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$actions = @($automation | Get-Action1AutomationActions -ErrorAction Stop)
+$actions | Select-Object id, name, template_id</dev:code>
+        <dev:remarks>
+          <maml:para>Retrieves one saved automation, then extracts its actions locally. The array capture preserves the collection shape even when only one action is returned.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>---- Example 2: Retrieve actions directly by automation ID ----</maml:title>
+        <dev:code>$automationId = Read-Host 'Source automation ID'
+$actions = @(Get-Action1AutomationActions -AutomationId $automationId -ErrorAction Stop)</dev:code>
+        <dev:remarks>
+          <maml:para>Performs one automation GET and extracts the actions from either response layout.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Example 3: Build a fresh configuration using stored actions and timing</maml:title>
+        <dev:code>$automationId = Read-Host 'Source automation ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$actions = @($automation | Get-Action1AutomationActions -ErrorAction Stop)
+$schedule = $automation | Get-Action1AutomationSchedule -ErrorAction Stop
+$configuration = New-Action1AutomationConfiguration -Name 'Maintenance copy' `
+    -Actions $actions -Schedule $schedule -ErrorAction Stop</dev:code>
+        <dev:remarks>
+          <maml:para>Both extractors reuse one GET response. The builder creates a new configuration using the configured API version and, for ETP, a fresh configuration GUID and the default organization. Existing action IDs are retained. Empty actions cannot be used to build a new configuration. No automation is submitted by this example.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1Automation</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationActionFilters</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationConfiguration</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationSchedule</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationEndpoints</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>New-Action1AutomationConfiguration</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>New-Action1Automation</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+    </command:relatedLinks>
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp">
+    <command:details>
       <command:name>Get-Action1AutomationConfiguration</command:name>
       <command:verb>Get</command:verb>
       <command:noun>Action1AutomationConfiguration</command:noun>
@@ -3404,6 +3695,14 @@ $configuration | Select-Object name, retry_minutes, id</dev:code>
     <command:relatedLinks>
       <maml:navigationLink>
         <maml:linkText>Get-Action1Automation</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationActions</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationSchedule</maml:linkText>
         <maml:uri></maml:uri>
       </maml:navigationLink>
       <maml:navigationLink>
@@ -4705,6 +5004,170 @@ $instances | Select-Object id, name, status</dev:code>
       </maml:navigationLink>
       <maml:navigationLink>
         <maml:linkText>Get-Action1AutomationEndpoints</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>New-Action1Automation</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+    </command:relatedLinks>
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp">
+    <command:details>
+      <command:name>Get-Action1AutomationSchedule</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>Action1AutomationSchedule</command:noun>
+      <maml:description>
+        <maml:para>Extracts the schedule settings of a saved automation for inspection or reuse.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Accepts one AutomationSchedule object returned by Get-Action1Automation , including pipeline input by value, and returns one schedule settings object. Uses Get-Action1AutomationConfiguration to handle flat API 3.0 responses and nested ETP configurations. Supplying an object performs local extraction.</maml:para>
+      <maml:para>Alternatively, supply AutomationId to call Get-Action1Automation once before extracting timing. Lookup requires an authenticated session and the configured default organization. Automation and AutomationId are mutually exclusive. Lookup errors stop extraction.</maml:para>
+      <maml:para>Returns exactly retry_minutes, settings, and settings_timezone, in that order. All three fields must be strings and must satisfy the saved schedule timing rules used by New-Action1AutomationSchedule : a positive Int32 retry window, UTC or LOCALTIME, and DISABLED or valid Once, Weekly, Monthly, or EveryMinutes settings. Missing, null, malformed, or incorrectly typed timing is rejected without coercion. Supplied Automation objects have the same requirements as Get-Action1AutomationConfiguration , including its flat-response organization resolution.</maml:para>
+      <maml:para>The new object can be passed directly as **New-Action1AutomationConfiguration -Schedule**. Editing its scalar fields leaves the source Automation unchanged. The result excludes identity fields, actions, endpoints, signatures, start_time, and response metadata. This command extracts saved timing settings; use New-Action1AutomationSchedule -RunNow to build timing for a new run-now configuration.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem>
+        <maml:name>Get-Action1AutomationSchedule</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>Automation</maml:name>
+          <maml:description>
+            <maml:para>One AutomationSchedule PSCustomObject or dictionary returned by Get-Action1Automation. Accepts pipeline input by value. Cannot be combined with AutomationId.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+          <dev:type>
+            <maml:name>PSObject</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem>
+        <maml:name>Get-Action1AutomationSchedule</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AutomationId</maml:name>
+          <maml:description>
+            <maml:para>Named automation resource ID passed to Get-Action1Automation. Must be nonempty and non-whitespace. Cannot be combined with Automation and does not accept pipeline input.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>Automation</maml:name>
+        <maml:description>
+          <maml:para>One AutomationSchedule PSCustomObject or dictionary returned by Get-Action1Automation. Accepts pipeline input by value. Cannot be combined with AutomationId.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+        <dev:type>
+          <maml:name>PSObject</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AutomationId</maml:name>
+        <maml:description>
+          <maml:para>Named automation resource ID passed to Get-Action1Automation. Must be nonempty and non-whitespace. Cannot be combined with Automation and does not accept pipeline input.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.Management.Automation.PSCustomObject</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>You can pipe automation objects to the Automation parameter. Each automation is processed separately.</maml:para>
+        </maml:description>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Management.Automation.PSCustomObject</maml:name>
+        </dev:type>
+        <maml:description>
+          <maml:para>One schedule settings object per automation, containing retry_minutes, settings, and settings_timezone as strings.</maml:para>
+        </maml:description>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para>Object extraction makes no API requests and performs no signing. AutomationId performs one automation GET before extraction. Invalid input raises a terminating error.</maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>-- Example 1: Extract schedule settings through the pipeline --</maml:title>
+        <dev:code>$automationId = Read-Host 'Source automation ID'
+$schedule = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop |
+    Get-Action1AutomationSchedule -ErrorAction Stop
+$schedule | Format-List</dev:code>
+        <dev:remarks>
+          <maml:para>Retrieves one saved automation and extracts its retry window, schedule expression, and timezone locally.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Example 2: Retrieve schedule settings directly by automation ID</maml:title>
+        <dev:code>$automationId = Read-Host 'Source automation ID'
+$schedule = Get-Action1AutomationSchedule -AutomationId $automationId -ErrorAction Stop</dev:code>
+        <dev:remarks>
+          <maml:para>Performs one automation GET and extracts timing from either response layout.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Example 3: Reuse saved timing in a new configuration through the pipeline</maml:title>
+        <dev:code>$automationId = Read-Host 'Source automation ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$actions = @($automation | Get-Action1AutomationActions -ErrorAction Stop)
+$configuration = $automation |
+    Get-Action1AutomationSchedule -ErrorAction Stop |
+    ForEach-Object {
+        New-Action1AutomationConfiguration -Name 'Maintenance copy' `
+            -Actions $actions -Schedule $_ -ErrorAction Stop
+    }</dev:code>
+        <dev:remarks>
+          <maml:para>Reuses source actions and timing from one GET response. ForEach-Object passes the timing object as a named argument because the configuration builder does not accept pipeline input directly. ETP receives a fresh configuration GUID. This example constructs configuration locally without creating a remote automation.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1Automation</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationConfiguration</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationActions</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationEndpoints</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>New-Action1AutomationSchedule</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>New-Action1AutomationConfiguration</maml:linkText>
         <maml:uri></maml:uri>
       </maml:navigationLink>
       <maml:navigationLink>
@@ -8399,7 +8862,7 @@ PS C:\&gt; New-Action1 -Item RawURI -URI '/v1/custom/resource' -Data $Payload</d
       <maml:para>Creates a saved automation from an unsigned configuration and a separate collection of endpoint or endpoint-group references. The configuration contains the name, actions, and schedule settings. Build those settings locally with New-Action1AutomationSchedule , then pass them to New-Action1AutomationConfiguration -Schedule .</maml:para>
       <maml:para>An automation is the saved resource. Its schedule controls when it runs; an automation instance represents one running or completed execution. This command sends POST to `/automations/schedules/{orgId}` using the default organization set by Set-Action1DefaultOrg . The API route and response type AutomationSchedule refer to the automation resource. New-Action1AutomationSchedule only builds its timing settings locally.</maml:para>
       <maml:para>Use Disabled, Once, Weekly, Monthly, or EveryMinutes timing. The configuration must include retry_minutes, settings, and settings_timezone. RunNow timing and any start_time field, including null or empty values, are rejected. To run immediately, build a separate RunNow configuration and submit it with Start-Action1Automation .</maml:para>
-      <maml:para>Build actions with New-Action1AutomationDeployUpdateAction and any action filters with New-Action1AutomationActionFilter . Filters select action content, such as updates; target references select endpoints. Build targets with New-Action1AutomationEndpoint , or extract them from an existing automation with Get-Action1AutomationEndpoints . To create a copy, extract configuration with Get-Action1AutomationConfiguration , then pass selected actions, a name, and timing to the configuration builder. A new ETP configuration gets a fresh GUID and the current default organization; source extension fields are not inherited.</maml:para>
+      <maml:para>Build actions with New-Action1AutomationDeployUpdateAction and any action filters with New-Action1AutomationActionFilter . Filters select action content, such as updates; target references select endpoints. Build targets with New-Action1AutomationEndpoint , or extract them from an existing automation with Get-Action1AutomationEndpoints . To create a copy, extract configuration with Get-Action1AutomationConfiguration , then pass selected actions, a name, and timing to the configuration builder. A new ETP configuration gets a fresh GUID and the current default organization; source extension fields are not inherited. Use Get-Action1AutomationActions and Get-Action1AutomationSchedule to extract the source actions and timing separately when rebuilding configuration.</maml:para>
       <maml:para>The configured base URI selects the API format. Without ETP, the request combines configuration fields and endpoints at the root. With ETP, the request contains configuration and endpoints at the root, signs configuration using credentials from Set-Action1Sign , and attaches signatures. The supplied configuration and target references are not modified; nested values remain shared. A missing ETP configuration GUID is generated in the request. Structural signature validation does not verify cryptographic validity. Invalid configurations, targets, or signatures prevent submission. Use -ErrorAction Stop for terminating errors.</maml:para>
       <maml:para>An empty Endpoints array is accepted only when settings is DISABLED. Enabled timing requires targets and can execute the configured actions at the scheduled time. A disabled automation is saved without executing its actions.</maml:para>
       <maml:para>The command prompts for confirmation by default. -WhatIf skips signing and the POST request. -Force suppresses confirmation while honoring -WhatIf . Getters and builders run before the submission command and are unaffected by its WhatIf switch.</maml:para>
@@ -8680,6 +9143,27 @@ Remove-Action1Automation -AutomationId $automationId -ErrorAction Stop</dev:code
           <maml:para>PipelineVariable retains the selected automation for target extraction while its configuration moves through the pipeline. ForEach-Object calls the builder and submission command with named arguments; neither accepts pipeline input. The builder generates a fresh ETP configuration identity, while source action IDs are retained. The new automation uses DISABLED timing and the source targets. Remove WhatIf to save it. An empty automation list creates no copy.</maml:para>
         </dev:remarks>
       </command:example>
+      <command:example>
+        <maml:title>Example 6: Extract actions, timing, and targets to preview a disabled copy</maml:title>
+        <dev:code>Get-Action1Automations -ErrorAction Stop |
+    Select-Object -Index 0 |
+    ForEach-Object {
+        $source = $_
+        $actions = @($source | Get-Action1AutomationActions -ErrorAction Stop)
+        $targets = @($source | Get-Action1AutomationEndpoints -ErrorAction Stop)
+        $source | Get-Action1AutomationSchedule -ErrorAction Stop |
+            ForEach-Object {
+                $_.settings = 'DISABLED'
+                $copy = New-Action1AutomationConfiguration -Name 'Maintenance copy' `
+                    -Actions $actions -Schedule $_ -ErrorAction Stop
+                New-Action1Automation -AutomationConfiguration $copy `
+                    -Endpoints $targets -WhatIf
+            }
+    }</dev:code>
+        <dev:remarks>
+          <maml:para>All three extractors reuse the selected automation without additional GETs. The new timing object retains the source retry window and timezone, and its settings are changed locally to DISABLED. The source remains unchanged. ForEach-Object supplies explicit arguments to the builder and submission command, which do not accept pipeline input directly. ETP receives a fresh configuration identity; existing action IDs are retained. Remove WhatIf to save the disabled copy. An empty automation list creates no copy.</maml:para>
+        </dev:remarks>
+      </command:example>
     </command:examples>
     <command:relatedLinks>
       <maml:navigationLink>
@@ -8760,6 +9244,14 @@ Remove-Action1Automation -AutomationId $automationId -ErrorAction Stop</dev:code
       </maml:navigationLink>
       <maml:navigationLink>
         <maml:linkText>Get-Action1AutomationConfiguration</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationActions</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationSchedule</maml:linkText>
         <maml:uri></maml:uri>
       </maml:navigationLink>
       <maml:navigationLink>
@@ -9048,7 +9540,7 @@ $action = New-Action1AutomationDeployUpdateAction -Name 'Filtered updates' `
     </command:details>
     <maml:description>
       <maml:para>Creates one configuration object for Start-Action1Automation , New-Action1Automation , or Update-Action1Automation . Build actions first with any of these commands; each returns one [PSCustomObject]:</maml:para>
-      <maml:para>- New-Action1AutomationDeploySoftwareAction - New-Action1AutomationDeployUpdateAction - New-Action1AutomationRunScriptAction - New-Action1AutomationRebootAction - New-Action1AutomationUninstallSoftwareAction - New-Action1AutomationUpdateRingAction Collect mixed actions in a [PSCustomObject[]] array and pass it to Actions. Their order is preserved. Supply timing through Schedule as one PSCustomObject returned by New-Action1AutomationSchedule . For run-now timing, use New-Action1AutomationSchedule -RunNow -RetryMinutes and pass its result as Schedule. Other schedule kinds build configurations for saved automations. Set the retry window with New-Action1AutomationSchedule -RetryMinutes.</maml:para>
+      <maml:para>- New-Action1AutomationDeploySoftwareAction - New-Action1AutomationDeployUpdateAction - New-Action1AutomationRunScriptAction - New-Action1AutomationRebootAction - New-Action1AutomationUninstallSoftwareAction - New-Action1AutomationUpdateRingAction Collect mixed actions in a [PSCustomObject[]] array and pass it to Actions. Their order is preserved. Reuse stored actions with Get-Action1AutomationActions . Supply timing through Schedule as one PSCustomObject returned by New-Action1AutomationSchedule or extracted by Get-Action1AutomationSchedule . For run-now timing, use New-Action1AutomationSchedule -RunNow -RetryMinutes and pass its result as Schedule. Other schedule kinds build configurations for saved automations. Set the retry window with New-Action1AutomationSchedule -RetryMinutes.</maml:para>
       <maml:para>The configured session base URI selects the API format. For ETP, every call generates a fresh configuration GUID and reads organization_id from Get-Action1DefaultOrgId . Configure the default organization before building. ETP run-now configurations copy start_time from the supplied timing object; this builder does not generate a timestamp. Configurations with schedule settings exclude start_time. The default API produces flat configuration fields without ETP identity fields or start_time. Start-Action1Automation converts either API's configuration to RunNow timing on submission, removing settings and settings_timezone and setting start_time to the current UTC time, even when this builder supplied a different timestamp.</maml:para>
       <maml:para>This command constructs a new configuration from explicit arguments. Retrieve a stored automation's fields with Get-Action1AutomationConfiguration , select its actions, and supply a name and timing explicitly to build a new configuration. Extract targets separately with Get-Action1AutomationEndpoints .</maml:para>
       <maml:para>For updates, retrieve configuration with Get-Action1AutomationConfiguration and edit its properties manually to retain configuration identity and extension fields. If constructing a complete replacement with this builder, explicitly assign the stored ETP configuration id to the result before updating. The route ID passed to Update-Action1Automation identifies the automation resource and can differ from configuration.id. Fields omitted from a fresh build are not inherited.</maml:para>
@@ -9062,7 +9554,7 @@ $action = New-Action1AutomationDeployUpdateAction -Name 'Filtered updates' `
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Actions</maml:name>
           <maml:description>
-            <maml:para>Nonempty PSCustomObject array of automation actions, built with the dedicated DeploySoftware, DeployUpdate, RunScript, Reboot, UninstallSoftware, or UpdateRing action builder. Null entries and malformed actions are rejected. Order and existing action IDs are preserved.</maml:para>
+            <maml:para>Nonempty PSCustomObject array of automation actions, built with the dedicated DeploySoftware, DeployUpdate, RunScript, Reboot, UninstallSoftware, or UpdateRing action builder, or extracted with Get-Action1AutomationActions. Capture extracted actions with `@(...)` to preserve their collection shape. Null entries and malformed actions are rejected. Order and existing action IDs are preserved.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">PSObject[]</command:parameterValue>
           <dev:type>
@@ -9086,7 +9578,7 @@ $action = New-Action1AutomationDeployUpdateAction -Name 'Filtered updates' `
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Schedule</maml:name>
           <maml:description>
-            <maml:para>One PSCustomObject containing timing returned by New-Action1AutomationSchedule, or constructed manually with `[pscustomobject]@{ ... }`. Existing dictionary inputs are normalized to PSCustomObject before their timing fields are read. RunNow requires retry_minutes and a valid UTC start_time in yyyy-MM-dd_HH-mm-ss format, with no settings or settings_timezone fields. The ETP configuration copies both fields; the default API copies only retry_minutes. Schedule timing for a saved automation requires retry_minutes, settings, and settings_timezone and excludes start_time. Required for every configuration. Mixed timing fields are rejected. DISABLED prepares timing that prevents execution when the automation is saved.</maml:para>
+            <maml:para>One PSCustomObject containing timing returned by New-Action1AutomationSchedule, extracted with Get-Action1AutomationSchedule, or constructed manually with `[pscustomobject]@{ ... }`. Existing dictionary inputs are normalized to PSCustomObject before their timing fields are read. RunNow requires retry_minutes and a valid UTC start_time in yyyy-MM-dd_HH-mm-ss format, with no settings or settings_timezone fields. The ETP configuration copies both fields; the default API copies only retry_minutes. Schedule timing for a saved automation requires retry_minutes, settings, and settings_timezone and excludes start_time. Required for every configuration. Mixed timing fields are rejected. DISABLED prepares timing that prevents execution when the automation is saved.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
           <dev:type>
@@ -9101,7 +9593,7 @@ $action = New-Action1AutomationDeployUpdateAction -Name 'Filtered updates' `
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Actions</maml:name>
         <maml:description>
-          <maml:para>Nonempty PSCustomObject array of automation actions, built with the dedicated DeploySoftware, DeployUpdate, RunScript, Reboot, UninstallSoftware, or UpdateRing action builder. Null entries and malformed actions are rejected. Order and existing action IDs are preserved.</maml:para>
+          <maml:para>Nonempty PSCustomObject array of automation actions, built with the dedicated DeploySoftware, DeployUpdate, RunScript, Reboot, UninstallSoftware, or UpdateRing action builder, or extracted with Get-Action1AutomationActions. Capture extracted actions with `@(...)` to preserve their collection shape. Null entries and malformed actions are rejected. Order and existing action IDs are preserved.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">PSObject[]</command:parameterValue>
         <dev:type>
@@ -9125,7 +9617,7 @@ $action = New-Action1AutomationDeployUpdateAction -Name 'Filtered updates' `
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Schedule</maml:name>
         <maml:description>
-          <maml:para>One PSCustomObject containing timing returned by New-Action1AutomationSchedule, or constructed manually with `[pscustomobject]@{ ... }`. Existing dictionary inputs are normalized to PSCustomObject before their timing fields are read. RunNow requires retry_minutes and a valid UTC start_time in yyyy-MM-dd_HH-mm-ss format, with no settings or settings_timezone fields. The ETP configuration copies both fields; the default API copies only retry_minutes. Schedule timing for a saved automation requires retry_minutes, settings, and settings_timezone and excludes start_time. Required for every configuration. Mixed timing fields are rejected. DISABLED prepares timing that prevents execution when the automation is saved.</maml:para>
+          <maml:para>One PSCustomObject containing timing returned by New-Action1AutomationSchedule, extracted with Get-Action1AutomationSchedule, or constructed manually with `[pscustomobject]@{ ... }`. Existing dictionary inputs are normalized to PSCustomObject before their timing fields are read. RunNow requires retry_minutes and a valid UTC start_time in yyyy-MM-dd_HH-mm-ss format, with no settings or settings_timezone fields. The ETP configuration copies both fields; the default API copies only retry_minutes. Schedule timing for a saved automation requires retry_minutes, settings, and settings_timezone and excludes start_time. Required for every configuration. Mixed timing fields are rejected. DISABLED prepares timing that prevents execution when the automation is saved.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
         <dev:type>
@@ -9249,10 +9741,34 @@ New-Action1AutomationSchedule -Disabled -RetryMinutes 60 -ErrorAction Stop |
           <maml:para>Passes each stage's output to ForEach-Object, which supplies it as the named Schedule or AutomationConfiguration argument. The configuration builder and New-Action1Automation do not accept pipeline input directly. The final WhatIf previews creation; remove it to save the disabled automation. Keep the complete target array separate from the configuration throughout the flow.</maml:para>
         </dev:remarks>
       </command:example>
+      <command:example>
+        <maml:title>Example 7: Extract stored actions and schedule settings for a new configuration</maml:title>
+        <dev:code>$automationId = Read-Host 'Source automation resource ID'
+$automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
+$actions = @($automation | Get-Action1AutomationActions -ErrorAction Stop)
+$configuration = $automation |
+    Get-Action1AutomationSchedule -ErrorAction Stop |
+    ForEach-Object {
+        New-Action1AutomationConfiguration -Name 'Maintenance copy' `
+            -Actions $actions -Schedule $_ -ErrorAction Stop
+    }
+$configuration | Select-Object name, retry_minutes, settings, settings_timezone</dev:code>
+        <dev:remarks>
+          <maml:para>Reuses actions and timing from the same GET response in either API layout. Array capture keeps Actions a collection. The schedule getter emits one timing object; ForEach-Object passes it to the builder's named Schedule parameter. The builder generates a fresh ETP configuration GUID and uses the current default organization, while source action IDs are retained. This example only builds configuration; extract targets separately before submitting with New-Action1Automation.</maml:para>
+        </dev:remarks>
+      </command:example>
     </command:examples>
     <command:relatedLinks>
       <maml:navigationLink>
         <maml:linkText>Get-Action1AutomationConfiguration</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationActions</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationSchedule</maml:linkText>
         <maml:uri></maml:uri>
       </maml:navigationLink>
       <maml:navigationLink>
@@ -9525,7 +10041,7 @@ if ($null -eq $sourceAction) { throw 'The source automation has no matching acti
 $rebuiltAction = New-Action1AutomationDeploySoftwareAction -Name $sourceAction.name `
     -Packages @($sourceAction.params.packages)</dev:code>
         <dev:remarks>
-          <maml:para>The getters require an authenticated session. This example copies the selected required fields and filters or script arguments where shown, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.</maml:para>
+          <maml:para>The getters require an authenticated session. This example copies the selected package mappings, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -9595,6 +10111,7 @@ $rebuiltAction = New-Action1AutomationDeploySoftwareAction -Name $sourceAction.n
       <maml:para>All six dedicated action builders return the same [PSCustomObject] type. Collect actions in a [PSCustomObject[]] array and pass it directly to New-Action1AutomationConfiguration -Actions . The supplied order is preserved. Configure a region and default organization before building the enclosing configuration. Timing comes from New-Action1AutomationSchedule ; endpoint targets are supplied separately to the submission command.</maml:para>
       <maml:para>A new action GUID is generated by default. Reuse ActionId to preserve an existing action identity. Invalid action content writes an error and returns no object; use -ErrorAction Stop for a terminating error. Binding errors, such as unrelated parameters or incompatible parameter sets, follow normal PowerShell behavior.</maml:para>
       <maml:para>Scope MatchingFilters requires at least one valid filter. Use New-Action1AutomationActionFilter to build Filters. Filters combine with AND; included values within a filter combine with OR. ExcludedUpdates uses the same package ID-to-version object shape as software selections. No preparatory script is inserted automatically.</maml:para>
+      <maml:para>Reuse stored filters with Get-Action1AutomationActionFilters , edit the returned objects or collection, and pass the complete array to -Filters . The extractor copies each filter and its values array. The builder validates the edited filters and preserves their order; omitting Filters leaves the field absent.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -9662,6 +10179,7 @@ $rebuiltAction = New-Action1AutomationDeploySoftwareAction -Name $sourceAction.n
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Filters</maml:name>
           <maml:description>
+            <maml:para>Extract editable filter objects with Get-Action1AutomationActionFilters and capture them with `@(...)` before passing the complete collection. Each edited filter is validated again by the builder.</maml:para>
             <maml:para>A PSCustomObject array of filters for DeployUpdate or UpdateRing. Use New-Action1AutomationActionFilter or PSCustomObject or dictionary entries with name, values, and operator. Each values collection must contain nonempty strings; operator is include or exclude. MatchingFilters requires at least one filter.</maml:para>
             <maml:para>Known fixed-choice filters (update_security_severities, update_sources, and update_types) are validated using the same local definitions as New-Action1AutomationActionFilter (New-Action1AutomationActionFilter.md), which lists the supported choices. Matching is case-insensitive and exact. update_names and update_vendors preserve free text, including asterisks and other symbols. Unknown names retain structural validation. Filter ordering and contents are preserved.</maml:para>
           </maml:description>
@@ -9786,6 +10304,7 @@ $rebuiltAction = New-Action1AutomationDeploySoftwareAction -Name $sourceAction.n
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Filters</maml:name>
         <maml:description>
+          <maml:para>Extract editable filter objects with Get-Action1AutomationActionFilters and capture them with `@(...)` before passing the complete collection. Each edited filter is validated again by the builder.</maml:para>
           <maml:para>A PSCustomObject array of filters for DeployUpdate or UpdateRing. Use New-Action1AutomationActionFilter or PSCustomObject or dictionary entries with name, values, and operator. Each values collection must contain nonempty strings; operator is include or exclude. MatchingFilters requires at least one filter.</maml:para>
           <maml:para>Known fixed-choice filters (update_security_severities, update_sources, and update_types) are validated using the same local definitions as New-Action1AutomationActionFilter (New-Action1AutomationActionFilter.md), which lists the supported choices. Matching is case-insensitive and exact. update_names and update_vendors preserve free text, including asterisks and other symbols. Unknown names retain structural validation. Filter ordering and contents are preserved.</maml:para>
         </maml:description>
@@ -9912,6 +10431,29 @@ $rebuiltAction = New-Action1AutomationDeployUpdateAction -Name $sourceAction.nam
           <maml:para>The getters require an authenticated session. This example copies the selected required fields and filters or script arguments where shown, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.</maml:para>
         </dev:remarks>
       </command:example>
+      <command:example>
+        <maml:title>Example 4: Edit extracted filters through the pipeline and rebuild an action</maml:title>
+        <dev:code>$automationId = Read-Host 'Source automation ID'
+$sourceAction = Get-Action1AutomationActions -AutomationId $automationId -ErrorAction Stop |
+    Where-Object { $_.template_id -eq 'deploy_update' } |
+    Select-Object -First 1
+if ($null -eq $sourceAction) { throw 'The source automation has no matching action.' }
+$filters = @($sourceAction | Get-Action1AutomationActionFilters -ErrorAction Stop |
+    Where-Object { $_.name -ne 'update_vendors' } |
+    ForEach-Object {
+        if ($_.name -eq 'update_names') {
+            $_.values = @('*maintenance*')
+        }
+        $_
+    })
+$filters += New-Action1AutomationActionFilter -Name update_vendors `
+    -Values '*Example*' -Operator exclude -ErrorAction Stop
+$rebuiltAction = New-Action1AutomationDeployUpdateAction -Name ($sourceAction.name + ' Copy') `
+    -Scope MatchingFilters -Filters $filters -ErrorAction Stop</dev:code>
+        <dev:remarks>
+          <maml:para>Extracts filters locally from the selected stored action, edits an update_names filter when present, and replaces any update_vendors filters with one exclusion. Array capture keeps the complete collection together; pass it as the named Filters argument because the builder does not accept pipeline input directly. Each emitted filter is a new object with a copied values array, so these edits leave the source action unchanged. The builder validates the edited collection and generates a new action ID. Pass -ActionId $sourceAction.id when rebuilding for an update. Other optional values are not inherited automatically. This example only builds an action.</maml:para>
+        </dev:remarks>
+      </command:example>
     </command:examples>
     <command:relatedLinks>
       <maml:navigationLink>
@@ -9932,6 +10474,10 @@ $rebuiltAction = New-Action1AutomationDeployUpdateAction -Name $sourceAction.nam
       </maml:navigationLink>
       <maml:navigationLink>
         <maml:linkText>New-Action1AutomationUpdateRingAction</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationActionFilters</maml:linkText>
         <maml:uri></maml:uri>
       </maml:navigationLink>
       <maml:navigationLink>
@@ -10392,7 +10938,7 @@ if ($null -eq $sourceAction) { throw 'The source automation has no matching acti
 $rebuiltAction = New-Action1AutomationRebootAction -Name $sourceAction.name `
     -RebootOptions $sourceAction.params.reboot_options</dev:code>
         <dev:remarks>
-          <maml:para>The getters require an authenticated session. This example copies the selected required fields and filters or script arguments where shown, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.</maml:para>
+          <maml:para>The getters require an authenticated session. This example copies the selected reboot options, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -11000,7 +11546,7 @@ if ($null -eq $sourceAction) { throw 'The source automation has no matching acti
 $rebuiltAction = New-Action1AutomationRunScriptAction -Name $sourceAction.name `
     -ScriptId $sourceAction.params.run_script_id -ScriptParameters @($sourceAction.params.run_script_params | Where-Object { $null -ne $_ })</dev:code>
         <dev:remarks>
-          <maml:para>The getters require an authenticated session. This example copies the selected required fields and filters or script arguments where shown, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.</maml:para>
+          <maml:para>The getters require an authenticated session. This example copies the selected script and its arguments, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.</maml:para>
           <maml:para>Example 3 selects a stored library-script action. For stored inline scripts, explicitly pass run_script_text, run_script_language, and platform through ScriptText, ScriptLanguage, and Platform instead of ScriptId.</maml:para>
         </dev:remarks>
       </command:example>
@@ -11930,7 +12476,7 @@ if ($null -eq $sourceAction) { throw 'The source automation has no matching acti
 $rebuiltAction = New-Action1AutomationUninstallSoftwareAction -Name $sourceAction.name `
     -Packages @($sourceAction.params.packages)</dev:code>
         <dev:remarks>
-          <maml:para>The getters require an authenticated session. This example copies the selected required fields and filters or script arguments where shown, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.</maml:para>
+          <maml:para>The getters require an authenticated session. This example copies the selected package mappings, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -12000,6 +12546,7 @@ $rebuiltAction = New-Action1AutomationUninstallSoftwareAction -Name $sourceActio
       <maml:para>All six dedicated action builders return the same [PSCustomObject] type. Collect actions in a [PSCustomObject[]] array and pass it directly to New-Action1AutomationConfiguration -Actions . The supplied order is preserved. Configure a region and default organization before building the enclosing configuration. Timing comes from New-Action1AutomationSchedule ; endpoint targets are supplied separately to the submission command.</maml:para>
       <maml:para>A new action GUID is generated by default. Reuse ActionId to preserve an existing action identity. Invalid action content writes an error and returns no object; use -ErrorAction Stop for a terminating error. Binding errors, such as unrelated parameters or incompatible parameter sets, follow normal PowerShell behavior.</maml:para>
       <maml:para>Scope MatchingFilters requires at least one valid filter. Use New-Action1AutomationActionFilter to build Filters. Filters combine with AND; included values within a filter combine with OR. ExcludedUpdates uses the same package ID-to-version object shape as software selections. No preparatory script is inserted automatically.</maml:para>
+      <maml:para>Reuse stored filters with Get-Action1AutomationActionFilters , edit the returned objects or collection, and pass the complete array to -Filters . The extractor copies each filter and its values array. The builder validates the edited filters and preserves their order; omitting Filters leaves the field absent.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -12067,6 +12614,7 @@ $rebuiltAction = New-Action1AutomationUninstallSoftwareAction -Name $sourceActio
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Filters</maml:name>
           <maml:description>
+            <maml:para>Extract editable filter objects with Get-Action1AutomationActionFilters and capture them with `@(...)` before passing the complete collection. Each edited filter is validated again by the builder.</maml:para>
             <maml:para>A PSCustomObject array of filters for DeployUpdate or UpdateRing. Use New-Action1AutomationActionFilter or PSCustomObject or dictionary entries with name, values, and operator. Each values collection must contain nonempty strings; operator is include or exclude. MatchingFilters requires at least one filter.</maml:para>
             <maml:para>Known fixed-choice filters (update_security_severities, update_sources, and update_types) are validated using the same local definitions as New-Action1AutomationActionFilter (New-Action1AutomationActionFilter.md), which lists the supported choices. Matching is case-insensitive and exact. update_names and update_vendors preserve free text, including asterisks and other symbols. Unknown names retain structural validation. Filter ordering and contents are preserved.</maml:para>
           </maml:description>
@@ -12191,6 +12739,7 @@ $rebuiltAction = New-Action1AutomationUninstallSoftwareAction -Name $sourceActio
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Filters</maml:name>
         <maml:description>
+          <maml:para>Extract editable filter objects with Get-Action1AutomationActionFilters and capture them with `@(...)` before passing the complete collection. Each edited filter is validated again by the builder.</maml:para>
           <maml:para>A PSCustomObject array of filters for DeployUpdate or UpdateRing. Use New-Action1AutomationActionFilter or PSCustomObject or dictionary entries with name, values, and operator. Each values collection must contain nonempty strings; operator is include or exclude. MatchingFilters requires at least one filter.</maml:para>
           <maml:para>Known fixed-choice filters (update_security_severities, update_sources, and update_types) are validated using the same local definitions as New-Action1AutomationActionFilter (New-Action1AutomationActionFilter.md), which lists the supported choices. Matching is case-insensitive and exact. update_names and update_vendors preserve free text, including asterisks and other symbols. Unknown names retain structural validation. Filter ordering and contents are preserved.</maml:para>
         </maml:description>
@@ -12318,6 +12867,29 @@ $rebuiltAction = New-Action1AutomationUpdateRingAction -Name $sourceAction.name 
           <maml:para>The getters require an authenticated session. This example copies the selected required fields and filters or script arguments where shown, and creates a new action ID for a copy. Pass -ActionId $sourceAction.id when preserving its identity for an update. Supply any other optional values you need explicitly; they are not inherited automatically. The source action is not modified.</maml:para>
         </dev:remarks>
       </command:example>
+      <command:example>
+        <maml:title>Example 4: Edit extracted filters through the pipeline and rebuild an action</maml:title>
+        <dev:code>$automationId = Read-Host 'Source automation ID'
+$sourceAction = Get-Action1AutomationActions -AutomationId $automationId -ErrorAction Stop |
+    Where-Object { $_.template_id -eq 'update_ring' } |
+    Select-Object -First 1
+if ($null -eq $sourceAction) { throw 'The source automation has no matching action.' }
+$filters = @($sourceAction | Get-Action1AutomationActionFilters -ErrorAction Stop |
+    Where-Object { $_.name -ne 'update_vendors' } |
+    ForEach-Object {
+        if ($_.name -eq 'update_names') {
+            $_.values = @('*maintenance*')
+        }
+        $_
+    })
+$filters += New-Action1AutomationActionFilter -Name update_vendors `
+    -Values '*Example*' -Operator exclude -ErrorAction Stop
+$rebuiltAction = New-Action1AutomationUpdateRingAction -Name ($sourceAction.name + ' Copy') `
+    -Scope MatchingFilters -Filters $filters -ErrorAction Stop</dev:code>
+        <dev:remarks>
+          <maml:para>Extracts filters locally from the selected stored action, edits an update_names filter when present, and replaces any update_vendors filters with one exclusion. Array capture keeps the complete collection together; pass it as the named Filters argument because the builder does not accept pipeline input directly. Each emitted filter is a new object with a copied values array, so these edits leave the source action unchanged. The builder validates the edited collection and generates a new action ID. Pass -ActionId $sourceAction.id when rebuilding for an update. Other optional values are not inherited automatically. This example only builds an action.</maml:para>
+        </dev:remarks>
+      </command:example>
     </command:examples>
     <command:relatedLinks>
       <maml:navigationLink>
@@ -12338,6 +12910,10 @@ $rebuiltAction = New-Action1AutomationUpdateRingAction -Name $sourceAction.name 
       </maml:navigationLink>
       <maml:navigationLink>
         <maml:linkText>New-Action1AutomationUninstallSoftwareAction</maml:linkText>
+        <maml:uri></maml:uri>
+      </maml:navigationLink>
+      <maml:navigationLink>
+        <maml:linkText>Get-Action1AutomationActionFilters</maml:linkText>
         <maml:uri></maml:uri>
       </maml:navigationLink>
       <maml:navigationLink>
