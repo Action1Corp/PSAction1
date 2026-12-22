@@ -13,14 +13,14 @@ Sets the default Action1 organization for the current PowerShell session.
 
 ## SYNTAX
 
-### ById (Default)
+### ByName (Default)
 ```
-Set-Action1DefaultOrg [-Org_ID] <String> [<CommonParameters>]
+Set-Action1DefaultOrg [-OrgName] <String> [<CommonParameters>]
 ```
 
-### ByName
+### ById
 ```
-Set-Action1DefaultOrg -Org_Name <String> [<CommonParameters>]
+Set-Action1DefaultOrg -OrgId <String> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,12 +29,16 @@ Set-Action1DefaultOrg -Org_Name <String> [<CommonParameters>]
 
 The command supports two ways to set the default organization:
 
-* By organization ID using `-Org_ID`.
-* By unique organization name using `-Org_Name`.
+* By organization ID using `-OrgId`.
+* By unique organization name using `-OrgName`.
 
-When `-Org_ID` is used, the command resolves the organization by ID and stores both the organization ID and organization name as the default organization context.
+When called without parameters in an interactive session, PowerShell prompts for `OrgName` (alias `Org_Name`).
 
-When `-Org_Name` is used, the command retrieves the available organizations, searches for an organization with the specified name, and stores both the matching organization's ID and name as the default organization context.
+The first unnamed argument binds to `OrgName`. To select an organization by ID, specify `-OrgId` or its alias `-Org_ID`.
+
+When `-OrgId` is used, the command resolves the organization by ID and stores both the organization ID and organization name as the default organization context.
+
+When `-OrgName` is used, the command retrieves the available organizations, searches for an organization with the specified name, and stores both the matching organization's ID and name as the default organization context.
 
 The default organization value is stored only for the duration of the current PowerShell session.
 
@@ -43,7 +47,7 @@ The default organization value is stored only for the duration of the current Po
 ### Example 1: Set the default organization by ID
 
 ```powershell
-PS C:\> Set-Action1DefaultOrg -Org_ID "88c8b425-871e-4ff6-9afc-00df8592c6db"
+PS C:\> Set-Action1DefaultOrg -OrgId "88c8b425-871e-4ff6-9afc-00df8592c6db"
 ```
 
 Resolves the organization by ID and sets it as the default organization.
@@ -53,32 +57,40 @@ This is the recommended option for automation scripts because organization IDs a
 ### Example 2: Set the default organization by name
 
 ```powershell
-PS C:\> Set-Action1DefaultOrg -Org_Name "MyOrgName"
+PS C:\> Set-Action1DefaultOrg -OrgName "MyOrgName"
 ```
 
 Finds an organization named `MyOrgName` and stores its organization ID and name as the default organization context.
 
 The organization name must be unique. If more than one organization has the specified name, the command returns a terminating error and the organization ID must be used instead.
 
-### Example 3: Use the OrgId alias
+### Example 3: Use the Org_ID alias
 
 ```powershell
-PS C:\> Set-Action1DefaultOrg -OrgId "88c8b425-871e-4ff6-9afc-00df8592c6db"
+PS C:\> Set-Action1DefaultOrg -Org_ID "88c8b425-871e-4ff6-9afc-00df8592c6db"
 ```
 
-Uses the `OrgId` alias for `-Org_ID`.
+Uses the `Org_ID` alias for `-OrgId`.
 
-### Example 4: Use the OrgName alias
+### Example 4: Use the Org_Name alias
 
 ```powershell
-PS C:\> Set-Action1DefaultOrg -OrgName "MyOrgName"
+PS C:\> Set-Action1DefaultOrg -Org_Name "MyOrgName"
 ```
 
-Uses the `OrgName` alias for `-Org_Name`.
+Uses the `Org_Name` alias for `-OrgName`.
+
+### Example 5: Set the default organization by a positional name
+
+```powershell
+PS C:\> Set-Action1DefaultOrg "MyOrgName"
+```
+
+Binds the first unnamed argument to `OrgName` and sets the default organization by name.
 
 ## PARAMETERS
 
-### -Org_ID
+### -OrgId
 
 Specifies the Action1 organization ID to use as the default organization for subsequent module commands.
 
@@ -87,16 +99,16 @@ The command resolves the ID through the API and stores the matching organization
 ```yaml
 Type: String
 Parameter Sets: ById
-Aliases: OrgId
+Aliases: Org_ID
 
 Required: True
-Position: 0
+Position: Named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Org_Name
+### -OrgName
 
 Specifies the Action1 organization name to resolve and use as the default organization.
 
@@ -104,17 +116,17 @@ The command searches the available organizations for an exact name match. The na
 
 If no organization is found, the command returns a terminating error.
 
-If multiple organizations have the same name, the command returns a terminating error and instructs the user to specify the organization ID with `-Org_ID`.
+If multiple organizations have the same name, the command returns a terminating error and instructs the user to specify the organization ID with `-OrgId`.
 
 Using this parameter requires valid Action1 authentication and access to list organizations.
 
 ```yaml
 Type: String
 Parameter Sets: ByName
-Aliases: OrgName
+Aliases: Org_Name
 
 Required: True
-Position: Named
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -139,9 +151,9 @@ This command does not produce output. It sets a module-level default organizatio
 
 The default organization value is stored in a script scope variable and is available only for the lifetime of the current PowerShell session.
 
-`-Org_ID` is the most deterministic option and should be preferred in automation scripts.
+`-OrgId` is the most deterministic option and should be preferred in automation scripts.
 
-`-Org_Name` is provided for convenience in interactive scenarios and scripts where organization names are known to be unique.
+`-OrgName` is provided for convenience in interactive scenarios and scripts where organization names are known to be unique.
 
 ## RELATED LINKS
 

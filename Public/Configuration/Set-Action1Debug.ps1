@@ -8,8 +8,8 @@
 function Set-Action1Debug {
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory, Position = 0)]
-        [bool]$Enabled
+        [Parameter(Position = 0)]
+        [bool]$Enabled = $true
     )
 
     $Script:Action1_DebugEnabled = $Enabled

@@ -76,14 +76,18 @@
     # Functions to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no functions to export.
     FunctionsToExport = @(
         # Configuration
+        'Get-Action1BaseUri'
         'Set-Action1Credentials'
+        'Set-Action1Sign'
         'Set-Action1DefaultOrg'
         'Get-Action1DefaultOrgId'
         'Get-Action1DefaultOrgName'
         'Set-Action1Region'
         'Get-Action1Region'
+        'Get-Action1Regions'
         'Set-Action1Debug'
         'Get-Action1Debug'
+        'Test-Action1ETP'
 
         # Enterprise
         'Get-Action1Enterprise'
@@ -129,6 +133,45 @@
         'Remove-Action1EndpointGroupMembers'
         'Export-Action1EndpointGroupsJson'
         'Export-Action1EndpointGroupMembersJson'
+
+        # Script
+        'Get-Action1Scripts'
+        'Get-Action1Script'
+        'Get-Action1ScriptConfiguration'
+        'New-Action1Script'
+        'New-Action1ScriptConfiguration'
+        'New-Action1ScriptParam'
+        'Update-Action1Script'
+        'Remove-Action1Script'
+
+        # Automation
+        'Get-Action1AutomationInstances'
+        'Get-Action1AutomationInstance'
+        'Get-Action1AutomationInstanceEndpointsResults'
+        'Get-Action1AutomationInstanceEndpointDetails'
+        'Get-Action1Automation'
+        'Get-Action1AutomationConfiguration'
+        'Get-Action1AutomationActions'
+        'Get-Action1AutomationActionFilters'
+        'Get-Action1AutomationSchedule'
+        'Get-Action1AutomationEndpoints'
+        'Get-Action1Automations'
+        'Get-Action1AutomationDeploymentStatuses'
+        'New-Action1AutomationConfiguration'
+        'New-Action1AutomationDeploySoftwareAction'
+        'New-Action1AutomationDeployUpdateAction'
+        'New-Action1AutomationRunScriptAction'
+        'New-Action1AutomationRebootAction'
+        'New-Action1AutomationUninstallSoftwareAction'
+        'New-Action1AutomationUpdateRingAction'
+        'New-Action1AutomationActionFilter'
+        'New-Action1AutomationEndpoint'
+        'New-Action1AutomationSchedule'
+        'New-Action1Automation'
+        'Update-Action1Automation'
+        'Remove-Action1Automation'
+        'Start-Action1Automation'
+        'Stop-Action1AutomationInstance'
 
         # Vulnerability
         'Get-Action1Vulnerabilities'

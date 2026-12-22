@@ -1,0 +1,102 @@
+{
+  "definitions": {
+    "Configuration": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "organization_id": { "type": "string" },
+        "name": { "type": "string" },
+        "actions": { "type": "array" },
+        "randomize_start": { "type": "string" }
+      }
+    },
+    "Schedule": {
+      "type": "object",
+      "properties": {
+        "retry_minutes": { "type": "string" },
+        "settings": { "type": "string" },
+        "settings_timezone": { "type": "string" },
+        "start_time": { "type": "string" }
+      }
+    },
+    "Action": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "template_id": { "type": "string" },
+        "params": { "$ref": "#/definitions/ActionParameters" }
+      }
+    },
+    "ActionParameters": {
+      "type": "object",
+      "properties": {
+        "display_summary": { "type": "string" },
+        "scope": { "type": "string" },
+        "require_update_approval": { "type": "string" },
+        "automatic_approve_updates": { "type": "string" },
+        "automatic_install_delay_days": { "type": "integer" },
+        "run_script_id": { "type": "string" },
+        "run_script_text": { "type": "string" },
+        "run_script_file_name": { "type": "string" },
+        "run_script_language": { "type": "string" },
+        "platform": { "type": "string" },
+        "condition_script_text": { "type": "string" },
+        "condition_script_file_name": { "type": "string" },
+        "condition_script_language": { "type": "string" },
+        "reboot_exit_codes": { "type": "string" },
+        "reboot_options": { "$ref": "#/definitions/RebootOptions" },
+        "filters": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/Filter" }
+        },
+        "packages": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/PackageSelection" }
+        },
+        "excluded_updates": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/PackageSelection" }
+        },
+        "run_script_params": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ScriptParameter" }
+        }
+      }
+    },
+    "RebootOptions": {
+      "type": "object",
+      "properties": {
+        "auto_reboot": { "type": "string" },
+        "show_message": { "type": "string" },
+        "message_text": { "type": "string" },
+        "timeout": { "type": "integer" }
+      }
+    },
+    "PackageSelection": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "ScriptParameter": {
+      "type": "object",
+      "required": [ "name", "type", "value" ],
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "value": { "type": "string" }
+      }
+    },
+    "Filter": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "operator": { "type": "string" },
+        "values": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}
