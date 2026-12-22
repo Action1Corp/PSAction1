@@ -29,9 +29,6 @@ function New-Action1ScriptConfiguration {
         [ValidateNotNullOrEmpty()]
         [string]$ScriptText,
 
-        [ValidateSet('yes', 'no')]
-        [string]$Builtin,
-
         [AllowEmptyCollection()]
         [ValidateNotNull()]
         [ValidateScript({ $_ -ge 0 })]
@@ -62,12 +59,6 @@ function New-Action1ScriptConfiguration {
         if ($PSBoundParameters.ContainsKey($parameterName)) {
             $config[$propertyMap[$parameterName]] = $PSBoundParameters[$parameterName]
         }
-    }
-    if (-not $isEtp) {
-        if ($PSBoundParameters.ContainsKey('Builtin')) {
-            $config['builtin'] = $Builtin
-        }
-        $config['builtin'] = $config.builtin.ToLowerInvariant()
     }
     if ($PSBoundParameters.ContainsKey('RebootExitCodes')) {
         $config['reboot_exit_codes'] = $RebootExitCodes -join ','

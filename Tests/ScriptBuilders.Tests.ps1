@@ -15,7 +15,7 @@ Describe 'Script builder public contracts' {
         $command.OutputType.Type | Should Be ([PSCustomObject])
         $command.Parameters['ScriptParams'].ParameterType | Should Be ([PSCustomObject[]])
         $command.Parameters['RebootExitCodes'].ParameterType | Should Be ([int[]])
-        $command.Parameters['Builtin'].ParameterType | Should Be ([string])
+        $command.Parameters.ContainsKey('Builtin') | Should Be $false
         $command.Parameters.ContainsKey('ExistingScript') | Should Be $false
         $command.Parameters.ContainsKey('ApiVersion') | Should Be $false
         $command.Parameters.ContainsKey('WhatIf') | Should Be $false
@@ -95,11 +95,9 @@ InModuleScope PSAction1 {
             ($result.PSObject.Properties.Name -contains 'id') | Should Be $false
         }
 
-        It 'rejects null or empty ScriptText and invalid builtin flags' {
+        It 'rejects null or empty ScriptText' {
             { New-Action1ScriptConfiguration -Name Test -ScriptText $null } | Should Throw
             { New-Action1ScriptConfiguration -Name Test -ScriptText '' } | Should Throw
-            { New-Action1ScriptConfiguration -Name Test -ScriptText 'Write-Output 1' `
-                -Builtin invalid } | Should Throw
         }
 
         It 'builds the schema for API <Version> and serializes arrays and strings' -TestCases @(
@@ -225,19 +223,24 @@ InModuleScope PSAction1 {
             { New-Action1ScriptConfiguration -ScriptText 'Write-Output 1' -Name Test @arguments } | Should Throw
         }
 
-        It 'sets builtin <Builtin> for new non-ETP objects' -TestCases @(
-            @{ Builtin = 'yes' }; @{ Builtin = 'no' }; @{ Builtin = 'YES' }
+        It 'rejects the removed Builtin parameter for API <Version> with value <Value>' -TestCases @(
+            foreach ($version in @('3.0', '4.0')) {
+                foreach ($value in @('yes', 'no', 'YES', 'invalid')) {
+                    @{ Version = $version; Value = $value }
+                }
+            }
         ) {
-            param($Builtin)
-            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            $result = New-Action1ScriptConfiguration -Name Test -ScriptText 'Write-Output 1' `
-                -Builtin $Builtin
-            $result.builtin | Should BeExactly $Builtin.ToLowerInvariant()
+            param($Version, $Value)
+            $script:Action1_BaseURI = "https://example.invalid/api/$Version"
+            $arguments = @{
+                Name = 'Test'; ScriptText = 'Write-Output 1'; Builtin = $Value; ErrorAction = 'Stop'
+            }
+            { New-Action1ScriptConfiguration @arguments } |
+                Should Throw 'A parameter cannot be found that matches parameter name'
         }
 
-        It 'omits builtin for ETP even when explicitly supplied' {
-            $result = New-Action1ScriptConfiguration -Name Test -ScriptText 'Write-Output 1' `
-                -Builtin yes
+        It 'omits builtin for new ETP scripts' {
+            $result = New-Action1ScriptConfiguration -Name Test -ScriptText 'Write-Output 1'
             ($result.PSObject.Properties.Name -contains 'builtin') | Should Be $false
             ($result.configuration.PSObject.Properties.Name -contains 'builtin') | Should Be $false
         }

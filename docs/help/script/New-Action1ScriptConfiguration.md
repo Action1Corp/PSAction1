@@ -15,7 +15,7 @@ Builds an unsigned Action1 script request body locally.
 
 ```
 New-Action1ScriptConfiguration -Name <String> [-Id <String>] [-Description <String>] [-Platform <String>]
- [-Language <String>] -ScriptText <String> [-Builtin <String>] [-RebootExitCodes <Int32[]>]
+ [-Language <String>] -ScriptText <String> [-RebootExitCodes <Int32[]>]
  [-ScriptParams <PSObject[]>] [<CommonParameters>]
 ```
 
@@ -45,9 +45,9 @@ trailing underscores are removed, and a UTC Unix timestamp in milliseconds is
 appended. If no letters or digits remain, the prefix is script. An explicit Id
 is preserved. The flat request format omits ID even when Id is supplied.
 
-The flat format includes builtin, status, and file_name, defaulting to no,
-Published, and an empty string. Builtin accepts yes or no and is normalized to
-lowercase. ETP bodies omit these three fields and organization_id. Submission
+This builder creates custom script configurations. The flat format includes
+builtin set to no, status set to Published, and an empty file_name.
+ETP bodies omit these three fields and organization_id. Submission
 commands perform any required signing and scope validation.
 
 For an existing script, use **Get-Action1Script**, then
@@ -111,38 +111,18 @@ command. The example keeps the name and ETP configuration ID, replaces the text,
 clears parameters and reboot codes, and previews the update. The resource ScriptId
 remains separate from the configuration ID.
 
-### Example 4: Specify the builtin flag without ETP
+### Example 4: Build a custom script without ETP
 
 ```powershell
 # Use a session configured without ETP.
 $configuration = New-Action1ScriptConfiguration -Name 'Report a message' `
-    -ScriptText 'Write-Output "Hello"' -Builtin no
+    -ScriptText 'Write-Output "Hello"'
 ```
 
-Produces a flat body with `builtin` set to `no`. Use `yes` when the required
-non-ETP request body must carry the builtin flag. The builder sets the field;
-the service determines whether the operation is permitted.
+Produces a flat body with `builtin` set to `no`. Built-in scripts cannot be
+created with this command.
 
 ## PARAMETERS
-
-### -Builtin
-
-The `builtin` flag for non-ETP request bodies. Accepted values: yes, no. The default
-is no. Output is normalized to lowercase. ETP bodies omit this field even when
-Builtin is supplied.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases:
-Accepted values: yes, no
-
-Required: False
-Position: Named
-Default value: no
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -Description
 

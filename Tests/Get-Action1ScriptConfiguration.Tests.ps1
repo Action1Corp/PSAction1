@@ -101,6 +101,28 @@ InModuleScope PSAction1 {
             ($result.params[0].PSObject.Properties.Name -join ',') | Should Be 'name,type,default'
         }
 
+        It 'preserves and normalizes an existing API 3 builtin flag <Value>' -TestCases @(
+            @{ Value = 'yes' }; @{ Value = 'no' }; @{ Value = 'YES' }; @{ Value = 'No' }
+        ) {
+            param($Value)
+            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
+            $script:configurationFlatScript.builtin = $Value
+            $result = Get-Action1ScriptConfiguration $script:configurationFlatScript
+            $result.builtin | Should BeExactly $Value.ToLowerInvariant()
+            $script:configurationFlatScript.builtin | Should BeExactly $Value
+        }
+
+        It 'rejects an invalid existing API 3 builtin flag <Value>' -TestCases @(
+            @{ Value = $null }; @{ Value = '' }; @{ Value = 'true' }; @{ Value = 42 }
+            @{ Value = @('yes', 'no') }
+        ) {
+            param($Value)
+            $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
+            $script:configurationFlatScript.builtin = $Value
+            { Get-Action1ScriptConfiguration $script:configurationFlatScript } |
+                Should Throw 'builtin must be yes or no.'
+        }
+
         It 'fetches by ID using the existing getter for API <Version>' -TestCases @(
             @{ Version = '3.0' }; @{ Version = '4.0' }
         ) {

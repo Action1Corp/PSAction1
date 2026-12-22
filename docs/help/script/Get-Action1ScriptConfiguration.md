@@ -45,7 +45,8 @@ empty description, empty parameter array, and empty reboot exit code string.
 Response metadata, unknown fields, and stale signatures are excluded.
 
 API 3.0 retains builtin, status, and file_name when supplied, with defaults of no,
-Published, and an empty string. Its request body omits the response id and type.
+Published, and an empty string. Existing builtin values must be yes or no and are
+normalized to lowercase. Its request body omits the response id and type.
 API 4.0 retains configuration.id, which can differ from the resource ID, and
 preserves an explicit organization_id, including all or a dedicated organization
 GUID. Absent scope remains absent. API 4.0 omits builtin, status, and file_name.

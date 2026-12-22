@@ -81,10 +81,6 @@ function Get-Action1ScriptConfiguration {
                 $arguments[$entry.Parameter] = $source.($entry.Property)
             }
         }
-        if (-not $nested -and $source.PSObject.Properties.Name -contains 'builtin') {
-            $arguments['Builtin'] = $source.builtin
-        }
-
         # Reuse the builder's request fields, defaults, and parameter copies.
         $body = New-Action1ScriptConfiguration @arguments
         $configuration = $body
@@ -96,6 +92,12 @@ function Get-Action1ScriptConfiguration {
             }
         }
         else {
+            if ($source.PSObject.Properties.Name -contains 'builtin') {
+                if ($source.builtin -isnot [string] -or $source.builtin -notin @('yes', 'no')) {
+                    throw 'builtin must be yes or no.'
+                }
+                $configuration.builtin = $source.builtin.ToLowerInvariant()
+            }
             foreach ($propertyName in @('status', 'file_name')) {
                 if ($source.PSObject.Properties.Name -contains $propertyName) {
                     $configuration.$propertyName = $source.$propertyName

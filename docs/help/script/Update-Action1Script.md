@@ -115,7 +115,7 @@ $scriptParams = @(
 )
 $scriptConfiguration = New-Action1ScriptConfiguration -Name 'Report Windows message' `
     -Description 'Writes the supplied message.' -Platform Windows -Language Powershell `
-    -ScriptText 'Write-Output $Message' -ScriptParams $scriptParams -Builtin no
+    -ScriptText 'Write-Output $Message' -ScriptParams $scriptParams
 Update-Action1Script -ScriptId $scriptId -ScriptConfiguration $scriptConfiguration -Confirm
 ```
 
