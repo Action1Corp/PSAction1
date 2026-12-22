@@ -130,7 +130,7 @@ InModuleScope PSAction1 {
             Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It
         }
 
-        It 'preserves numeric retry_minutes in the default API RunNow format' {
+        It 'rejects numeric retry_minutes in the default API RunNow format before submission' {
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
             $configuration = @{
                 name = 'Legacy RunNow'
@@ -138,14 +138,13 @@ InModuleScope PSAction1 {
                     -TemplateId reboot -Parameters @{})
                 retry_minutes = 75
             }
-            $null = Start-Action1Automation -AutomationConfiguration $configuration `
-                -Endpoints $runNowTargets -Force -ErrorAction Stop
-            ($runNowRequest.Body.retry_minutes -is [int]) | Should Be $true
-            $runNowRequest.Body.retry_minutes | Should Be 75
-            $runNowRequest.Body.start_time | Should Match '^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}$'
+            { Start-Action1Automation -AutomationConfiguration $configuration `
+                    -Endpoints $runNowTargets -Force -ErrorAction Stop } | Should Throw 'configuration'
+            $runNowRequest | Should BeNullOrEmpty
+            $configuration.retry_minutes | Should Be 75
             $configuration.ContainsKey('start_time') | Should Be $false
             Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
-            Assert-MockCalled Invoke-Action1ApiRequest -Times 1 -Exactly -Scope It
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
         It 'leaves a scheduled configuration unchanged and skips work for WhatIf' {

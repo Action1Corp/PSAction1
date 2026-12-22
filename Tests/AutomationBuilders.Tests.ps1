@@ -127,12 +127,12 @@ InModuleScope PSAction1 {
 
         It 'rejects construction without a configured supported API version' {
             $script:Action1_BaseURI = ''
-            { New-Action1AutomationConfiguration @builderParams } | Should Throw
-            { New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule $builderSchedule } |
+            { New-Action1AutomationConfiguration @builderParams -ErrorAction Stop } | Should Throw
+            { New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule $builderSchedule -ErrorAction Stop } |
                 Should Throw
             $script:Action1_BaseURI = 'https://example.invalid/api/5.0'
-            { New-Action1AutomationConfiguration @builderParams } | Should Throw
-            { New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule $builderSchedule } |
+            { New-Action1AutomationConfiguration @builderParams -ErrorAction Stop } | Should Throw
+            { New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule $builderSchedule -ErrorAction Stop } |
                 Should Throw
         }
 
@@ -148,15 +148,15 @@ InModuleScope PSAction1 {
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
             {
                 New-Action1AutomationConfiguration @builderParams `
-                    -StartTime ([DateTimeOffset]::UtcNow)
+                    -StartTime ([DateTimeOffset]::UtcNow) -ErrorAction Stop
             } | Should Throw
             {
                 New-Action1AutomationConfiguration @builderParams `
-                    -OrganizationId $script:Action1_Default_Org_Id
+                    -OrganizationId $script:Action1_Default_Org_Id -ErrorAction Stop
             } | Should Throw
             {
                 New-Action1AutomationConfiguration @builderParams `
-                    -ConfigurationId '33333333-3333-3333-3333-333333333333'
+                    -ConfigurationId '33333333-3333-3333-3333-333333333333' -ErrorAction Stop
             } | Should Throw
         }
 
@@ -164,9 +164,9 @@ InModuleScope PSAction1 {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             foreach ($organizationId in @($null, '', 'not-a-guid')) {
                 $script:Action1_Default_Org_Id = $organizationId
-                { New-Action1AutomationConfiguration @builderParams } | Should Throw
+                { New-Action1AutomationConfiguration @builderParams -ErrorAction Stop } | Should Throw
                 { New-Action1AutomationConfiguration @scheduledBuilderParams `
-                        -Schedule $builderSchedule } | Should Throw
+                        -Schedule $builderSchedule -ErrorAction Stop } | Should Throw
             }
             $script:Action1_Default_Org_Id = '44444444-4444-4444-4444-444444444444'
             $body = New-Action1AutomationConfiguration @builderParams
@@ -182,20 +182,20 @@ InModuleScope PSAction1 {
         It 'rejects missing action structure, null members, and invalid retry values' {
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
             $builderParams.Actions = @(@{ name = 'Incomplete' })
-            { New-Action1AutomationConfiguration @builderParams } |
+            { New-Action1AutomationConfiguration @builderParams -ErrorAction Stop } |
                 Should Throw
             $builderParams.Actions = @($builderAction, $null)
-            { New-Action1AutomationConfiguration @builderParams } |
+            { New-Action1AutomationConfiguration @builderParams -ErrorAction Stop } |
                 Should Throw
             $builderParams.Actions = @($builderAction)
             $builderParams.RetryMinutes = 0
-            { New-Action1AutomationConfiguration @builderParams } |
+            { New-Action1AutomationConfiguration @builderParams -ErrorAction Stop } |
                 Should Throw
         }
 
         It 'rejects whitespace names without requiring endpoint references' {
             $builderParams.Name = '  '
-            { New-Action1AutomationConfiguration @builderParams } | Should Throw
+            { New-Action1AutomationConfiguration @builderParams -ErrorAction Stop } | Should Throw
         }
 
         It 'retains nested parameter references and types without JSON conversion' {
@@ -234,10 +234,10 @@ InModuleScope PSAction1 {
         It 'rejects raw JSON or scalar action parameters' {
             {
                 New-Action1AutomationAction -Name Test -TemplateId run_script `
-                    -Parameters '{"run_script_id":"script"}'
+                    -Parameters '{"run_script_id":"script"}' -ErrorAction Stop
             } | Should Throw
             {
-                New-Action1AutomationAction -Name Test -TemplateId run_script -Parameters 42
+                New-Action1AutomationAction -Name Test -TemplateId run_script -Parameters 42 -ErrorAction Stop
             } | Should Throw
         }
 
@@ -261,15 +261,15 @@ InModuleScope PSAction1 {
         }
 
         It 'rejects malformed filter values and operators' {
-            { New-Action1AutomationActionFilter -Name test -Values @('') -Operator include } |
+            { New-Action1AutomationActionFilter -Name test -Values @('') -Operator include -ErrorAction Stop } |
                 Should Throw
-            { New-Action1AutomationActionFilter -Name test -Values @() -Operator include } |
+            { New-Action1AutomationActionFilter -Name test -Values @() -Operator include -ErrorAction Stop } |
                 Should Throw
-            { New-Action1AutomationActionFilter -Name test -Values one -Operator equals } |
+            { New-Action1AutomationActionFilter -Name test -Values one -Operator equals -ErrorAction Stop } |
                 Should Throw
             {
                 New-Action1AutomationAction -Name Test -TemplateId deploy_update `
-                    -Parameters @{ filters = @(@{name='test';values=@(42);operator='include'}) }
+                    -Parameters @{ filters = @(@{name='test';values=@(42);operator='include'}) } -ErrorAction Stop
             } | Should Throw
         }
 
@@ -277,8 +277,8 @@ InModuleScope PSAction1 {
             (New-Action1AutomationEndpoint -Id ALL -Type EndpointGroup).id | Should Be 'ALL'
             (New-Action1AutomationEndpoint -Id named_group -Type endpointgroup).type |
                 Should Be 'EndpointGroup'
-            { New-Action1AutomationEndpoint -Id ALL -Type Endpoint } | Should Throw
-            { New-Action1AutomationEndpoint -Id ' ' -Type EndpointGroup } | Should Throw
+            { New-Action1AutomationEndpoint -Id ALL -Type Endpoint -ErrorAction Stop } | Should Throw
+            { New-Action1AutomationEndpoint -Id ' ' -Type EndpointGroup -ErrorAction Stop } | Should Throw
         }
 
         It 'supports an explicitly empty disabled schedule in both versions' {
@@ -342,7 +342,7 @@ InModuleScope PSAction1 {
         }
 
         It 'rejects the removed ExistingSchedule alias' {
-            { New-Action1AutomationConfiguration -ExistingSchedule @{} } |
+            { New-Action1AutomationConfiguration -ExistingSchedule @{} -ErrorAction Stop } |
                 Should Throw 'A parameter cannot be found that matches parameter name'
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
@@ -377,16 +377,16 @@ InModuleScope PSAction1 {
         }
 
         It 'rejects the removed raw settings and timezone parameters' {
-            { New-Action1AutomationConfiguration @builderParams -Settings DISABLED } |
+            { New-Action1AutomationConfiguration @builderParams -Settings DISABLED -ErrorAction Stop } |
                 Should Throw
-            { New-Action1AutomationConfiguration @builderParams -SettingsTimezone UTC } |
+            { New-Action1AutomationConfiguration @builderParams -SettingsTimezone UTC -ErrorAction Stop } |
                 Should Throw
         }
 
         It 'rejects null and whitespace schedule overrides' {
-            { New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule $null } |
+            { New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule $null -ErrorAction Stop } |
                 Should Throw
-            { New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule ' ' } |
+            { New-Action1AutomationConfiguration @scheduledBuilderParams -Schedule ' ' -ErrorAction Stop } |
                 Should Throw
         }
     }

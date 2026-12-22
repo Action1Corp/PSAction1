@@ -25,7 +25,7 @@ function New-Action1AutomationConfiguration {
 
         [Parameter(Mandatory = $true, ParameterSetName = 'CreateSchedule')]
         [ValidateNotNull()]
-        [ValidateScript({ Test-Action1AutomationSchedule -Schedule $_ })]
+        [ValidateScript({ Test-Action1AutomationSchedule -Schedule $_ -ErrorAction Stop })]
         [object]$Schedule,
 
         [Parameter(ParameterSetName = 'Create')]
@@ -34,12 +34,27 @@ function New-Action1AutomationConfiguration {
 
     if ($PSBoundParameters.ContainsKey('Schedule')) {
         # ValidateScript validates collection elements; also reject the collection itself.
-        $null = Test-Action1AutomationSchedule -Schedule $Schedule
+        try {
+            $null = Test-Action1AutomationSchedule -Schedule $Schedule -ErrorAction Stop
+        }
+        catch {
+            Write-Action1Debug $_.Exception.Message
+            Write-Error "Invalid automation schedule settings: $($_.Exception.Message)" `
+                -ErrorAction $ErrorActionPreference
+            return
+        }
     }
-    $version = Get-Action1ApiVersion
+    try {
+        $version = Get-Action1ApiVersion -ErrorAction Stop
+    }
+    catch {
+        Write-Error -ErrorRecord $_ -ErrorAction $ErrorActionPreference
+        return
+    }
     if ($version -eq $Script:Action1_ApiVersionDefault -and
         $PSBoundParameters.ContainsKey('StartTime')) {
-        throw "StartTime applies only to API $Script:Action1_ApiVersionETP automation configurations."
+        Write-Error "StartTime applies only to API $Script:Action1_ApiVersionETP automation configurations." -ErrorAction $ErrorActionPreference
+        return
     }
 
     $operation = 'RunNow'
@@ -49,12 +64,24 @@ function New-Action1AutomationConfiguration {
             $operation = 'Schedule'
         }
     }
-    $template = Get-Action1AutomationTemplate -Name $operation
+    try {
+        $template = Get-Action1AutomationTemplate -Name $operation -ErrorAction Stop
+    }
+    catch {
+        Write-Error -ErrorRecord $_ -ErrorAction $ErrorActionPreference
+        return
+    }
+    if ($null -eq $template) {
+        return
+    }
     $config = $template
     if ($version -eq $Script:Action1_ApiVersionETP) {
         $config = $template.configuration
         $organizationId = Get-Action1DefaultOrgId
-        $null = Test-Guid -Guid $organizationId -Label 'OrganizationId'
+        if (-not (Test-Guid -Guid $organizationId)) {
+            Write-Error 'OrganizationId must be in the standard GUID format.' -ErrorAction $ErrorActionPreference
+            return
+        }
         $config.id = (New-Guid).Guid
         $config.organization_id = $organizationId
         if ($operation -eq 'RunNow') {
@@ -106,13 +133,29 @@ function New-Action1AutomationConfiguration {
         }
     }
 
-    $null = Test-Action1AutomationConfiguration -Configuration $config -Operation $operation
+    try {
+        $null = Test-Action1AutomationConfiguration -Configuration $config `
+                -Operation $operation -ErrorAction Stop
+    }
+    catch {
+        Write-Action1Debug $_.Exception.Message
+        Write-Error "Invalid automation configuration: $($_.Exception.Message)" `
+            -ErrorAction $ErrorActionPreference
+        return
+    }
     $config.retry_minutes = [string]$config.retry_minutes
     if ($version -eq $Script:Action1_ApiVersionETP) {
-        $null = Test-Guid -Guid $config.id -Label 'ConfigurationId'
-        $null = Test-Guid -Guid $config.organization_id -Label 'OrganizationId'
+        if (-not (Test-Guid -Guid $config.id)) {
+            Write-Error 'ConfigurationId must be in the standard GUID format.' -ErrorAction $ErrorActionPreference
+            return
+        }
+        if (-not (Test-Guid -Guid $config.organization_id)) {
+            Write-Error 'OrganizationId must be in the standard GUID format.' -ErrorAction $ErrorActionPreference
+            return
+        }
         if ($config.type -cne 'AutomationScheduleConfiguration') {
-            throw 'Configuration type must be AutomationScheduleConfiguration.'
+            Write-Error 'Configuration type must be AutomationScheduleConfiguration.' -ErrorAction $ErrorActionPreference
+            return
         }
         $config.actions = @(foreach ($action in $config.actions) {
             $actionObject = [pscustomobject]$action

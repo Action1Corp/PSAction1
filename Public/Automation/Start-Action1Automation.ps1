@@ -37,7 +37,8 @@ function Start-Action1Automation {
             $AutomationConfiguration -isnot [System.Collections.IDictionary] -and
             $AutomationConfiguration -isnot [PSCustomObject]
         ) {
-            throw 'Configuration must be a dictionary or PSCustomObject.'
+            Write-Error 'Configuration must be a dictionary or PSCustomObject.' -ErrorAction $ErrorActionPreference
+            return
         }
         $config = [pscustomobject]$AutomationConfiguration
         $runNowProperties = [ordered]@{}
@@ -53,24 +54,48 @@ function Start-Action1Automation {
         if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
             $runNowProperties['start_time'] = $startTime
         }
-        # Validate the default API's retry value using its existing RunNow shape.
+        # Validate retry_minutes as a string even when the default API omits start_time.
         $runNowConfiguration = [pscustomobject]$runNowProperties
-        $null = Test-Action1AutomationConfiguration `
-            -Configuration $runNowConfiguration -Operation RunNow
     }
     catch {
-        Write-Error "RunNow automation configuration is expected to start automation: $($_.Exception.Message)"
+        Write-Error "RunNow automation configuration is expected to start automation: $($_.Exception.Message)" -ErrorAction $ErrorActionPreference
+        return
+    }
+
+    try {
+        $null = Test-Action1AutomationConfiguration `
+                -Configuration $runNowConfiguration -Operation RunNow -ErrorAction Stop
+    }
+    catch {
+        Write-Action1Debug $_.Exception.Message
+        Write-Error "Invalid RunNow automation configuration: $($_.Exception.Message)" `
+            -ErrorAction $ErrorActionPreference
         return
     }
 
     $runNowConfiguration | Add-Member -NotePropertyName start_time -NotePropertyValue $startTime -Force
     Write-Action1Debug 'Converted automation configuration to RunNow with the current UTC start time.'
-    $requestBody = ConvertTo-Action1AutomationRequestBody `
-        -Configuration $runNowConfiguration -Endpoints $Endpoints -Operation RunNow
+    try {
+        $requestBody = ConvertTo-Action1AutomationRequestBody `
+            -Configuration $runNowConfiguration -Endpoints $Endpoints -Operation RunNow -ErrorAction Stop
+    }
+    catch {
+        Write-Error -ErrorRecord $_ -ErrorAction $ErrorActionPreference
+        return
+    }
+    if ($null -eq $requestBody) {
+        return
+    }
     if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
-        $requestBody = Add-Action1Signature -InputObject $requestBody -ErrorAction Stop
+        try {
+            $requestBody = Add-Action1Signature -InputObject $requestBody -ErrorAction Stop
+        }
+        catch {
+            Write-Error -ErrorRecord $_ -ErrorAction $ErrorActionPreference
+            return
+        }
         if ($null -eq $requestBody -or -not (Test-Action1Signature -InputObject $requestBody)) {
-            Write-Error 'The signed automation configuration has invalid or missing signatures.'
+            Write-Error 'The signed automation configuration has invalid or missing signatures.' -ErrorAction $ErrorActionPreference
             return
         }
     }
@@ -93,7 +118,7 @@ function Start-Action1Automation {
         -Body $requestBody
 
     if ($null -eq $response) {
-        Write-Error "Failed to start $automationLabel."
+        Write-Error "Failed to start $automationLabel." -ErrorAction $ErrorActionPreference
         return
     }
 

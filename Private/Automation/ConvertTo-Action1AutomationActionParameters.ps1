@@ -132,12 +132,9 @@ function ConvertTo-Action1AutomationActionParameters {
             }
             if (
                 $argumentObject.PSObject.Properties.Name -notcontains 'value' -or
-                $null -eq $argumentObject.value -or
-                $argumentObject.value -is [array] -or
-                $argumentObject.value -is [System.Collections.IDictionary] -or
-                $argumentObject.value -is [PSCustomObject]
+                $argumentObject.value -isnot [string]
             ) {
-                throw 'Each ScriptParameters entry requires a non-null scalar value.'
+                throw 'Each ScriptParameters entry requires a string value; empty strings are allowed.'
             }
         }
     }

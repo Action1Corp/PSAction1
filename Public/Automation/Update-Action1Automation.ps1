@@ -36,26 +36,49 @@ function Update-Action1Automation {
     }
 
     if ($null -eq $AutomationConfiguration) {
-        Write-Error 'Specify AutomationConfiguration to update an automation schedule.'
+        Write-Error 'Specify AutomationConfiguration to update an automation schedule.' -ErrorAction $ErrorActionPreference
         return
     }
 
     try {
         $null = Test-Action1AutomationConfiguration `
-            -Configuration $AutomationConfiguration -Operation Schedule
+                -Configuration $AutomationConfiguration -Operation Schedule -ErrorAction Stop
     }
     catch {
-        Write-Error "Invalid automation schedule configuration: $($_.Exception.Message)"
+        Write-Action1Debug $_.Exception.Message
+        Write-Error "Invalid automation schedule configuration: $($_.Exception.Message)" `
+            -ErrorAction $ErrorActionPreference
         return
     }
 
-    $requestBody = ConvertTo-Action1AutomationRequestBody `
-        -Configuration $AutomationConfiguration -Endpoints $Endpoints -Operation Schedule
-    $apiVersion = Get-Action1ApiVersion
+    try {
+        $requestBody = ConvertTo-Action1AutomationRequestBody `
+            -Configuration $AutomationConfiguration -Endpoints $Endpoints -Operation Schedule -ErrorAction Stop
+    }
+    catch {
+        Write-Error -ErrorRecord $_ -ErrorAction $ErrorActionPreference
+        return
+    }
+    if ($null -eq $requestBody) {
+        return
+    }
+    try {
+        $apiVersion = Get-Action1ApiVersion -ErrorAction Stop
+    }
+    catch {
+        Write-Error -ErrorRecord $_ -ErrorAction $ErrorActionPreference
+        return
+    }
     if ($apiVersion -eq $Script:Action1_ApiVersionETP) {
-        $requestBody = Add-Action1Signature -InputObject $requestBody -ErrorAction Stop
+        try {
+            $requestBody = Add-Action1Signature -InputObject $requestBody -ErrorAction Stop
+        }
+        catch {
+            Write-Error -ErrorRecord $_ -ErrorAction $ErrorActionPreference
+            return
+        }
         if ($null -eq $requestBody -or -not (Test-Action1Signature -InputObject $requestBody)) {
-            Write-Error 'The signed automation configuration has invalid or missing signatures.'
+            Write-Error 'The signed automation configuration has invalid or missing signatures.' -ErrorAction $ErrorActionPreference
             return
         }
     }
@@ -78,7 +101,7 @@ function Update-Action1Automation {
         -Body $requestBody
 
     if ($null -eq $response) {
-        Write-Error "Failed to update $scheduleLabel."
+        Write-Error "Failed to update $scheduleLabel." -ErrorAction $ErrorActionPreference
         return
     }
 

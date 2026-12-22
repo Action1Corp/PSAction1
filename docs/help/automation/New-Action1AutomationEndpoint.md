@@ -53,7 +53,10 @@ creation and run-now workflows.
 ```powershell
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop |
     Select-Object -First 2)
-if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
+if ($endpoints.Count -eq 0) {
+    Write-Error 'No connected test endpoint was returned.'
+    return
+}
 $automationEndpoints = @(foreach ($endpoint in $endpoints) {
     New-Action1AutomationEndpoint -Id $endpoint.id -Type Endpoint
 })
@@ -83,7 +86,10 @@ and action filters. Starting the configuration executes its actions on those end
 
 ```powershell
 $groups = @(Get-Action1EndpointGroups -ErrorAction Stop | Select-Object -First 2)
-if ($groups.Count -eq 0) { throw 'No endpoint group was returned.' }
+if ($groups.Count -eq 0) {
+    Write-Error 'No endpoint group was returned.'
+    return
+}
 $groupTargets = @(foreach ($group in $groups) {
     New-Action1AutomationEndpoint -Id $group.id -Type EndpointGroup
 })
@@ -118,7 +124,10 @@ and can be passed directly as Endpoints to a submission command.
 
 ```powershell
 $automations = @(Get-Action1Automations -ErrorAction Stop)
-if ($automations.Count -eq 0) { throw 'No source automation was returned.' }
+if ($automations.Count -eq 0) {
+    Write-Error 'No source automation was returned.'
+    return
+}
 $source = Get-Action1Automation `
     -AutomationId $automations[0].id -ErrorAction Stop
 $automationEndpoints = @(Get-Action1AutomationEndpoints -Automation $source)
@@ -188,6 +197,10 @@ Returns exactly one PSCustomObject containing `id` and `type`. Collect calls in
 `@(...)` when the submission command needs an array of target references.
 
 ## NOTES
+
+Invalid endpoint IDs write an error and return no object by default. Use
+`-ErrorAction Stop` to make the error terminating. Suppressing an error with
+`SilentlyContinue` or `Ignore` still stops object construction.
 
 This command constructs references; it does not verify that the targets exist.
 It does not require credentials, a region, or a default organization.

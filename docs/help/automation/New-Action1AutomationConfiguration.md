@@ -63,11 +63,16 @@ collection as Endpoints to submission. Configuration excludes endpoints, request
 wrappers, signatures, and response metadata.
 
 Construction makes no API requests and performs no signing. Validation checks
-local structure and supported action/filter rules, not service acceptance or
-whether referenced scripts and targets exist. Nested action objects retain their
+local structure, known JSON field types, and supported action/filter rules, not
+service acceptance or whether referenced scripts and targets exist. Nested action objects retain their
 references; later edits can affect caller-owned actions. For ETP, missing action
 IDs are generated on new action objects without modifying the supplied actions.
 Submission signs the final ETP configuration after confirmation.
+
+Manually supplied timing fields must be strings, including retry_minutes for
+both API formats. Known action fields retain their schema types: script argument
+values and package versions are strings; installation delays and reboot timeouts
+are integers. Invalid types write an error and return no configuration by default.
 
 ## EXAMPLES
 
@@ -262,6 +267,10 @@ One fresh unsigned configuration object, with actions and timing but no targets
 or request wrapper. ETP configurations include a new GUID, type, and default organization.
 
 ## NOTES
+
+Invalid configurations or timing objects write an error and return no object by default.
+Use `-ErrorAction Stop` for a terminating error. Enable detailed validation
+diagnostics with `Set-Action1Debug -Enabled $true`.
 
 The configured base URI must identify a supported API version. ETP construction
 requires a valid default organization GUID but does not initialize the organization

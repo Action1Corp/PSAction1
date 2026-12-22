@@ -45,8 +45,13 @@ future API extensions; API support depends on the action and API version.
 
 The same validation applies to filters supplied directly in raw action objects
 and filters supplied to **New-Action1AutomationConfiguration**. An unsupported
-choice produces a terminating error identifying the filter, rejected value, and
-supported choices.
+choice writes an error identifying the filter and returns no object by default.
+With module debug logging enabled, the diagnostic message includes the rejected
+value and supported choices.
+
+Raw filter objects require string name and operator fields and an array of
+strings for values. Numbers, Booleans, null entries, and a scalar values field
+are rejected when validating actions or configurations.
 
 Use the returned object with the typed Filters parameter or inside the raw
 Parameters dictionary of **New-Action1AutomationAction**, then place the action
@@ -79,7 +84,10 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
     -RebootOptions @{ auto_reboot = 'no' }
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
-if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
+if ($endpoints.Count -eq 0) {
+    Write-Error 'No connected test endpoint was returned.'
+    return
+}
 $target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
@@ -96,15 +104,24 @@ the unsigned configuration; **Start-Action1Automation** submits it and creates a
 
 ```powershell
 $automations = @(Get-Action1Automations -ErrorAction Stop)
-if ($automations.Count -eq 0) { throw 'No source automation was returned.' }
+if ($automations.Count -eq 0) {
+    Write-Error 'No source automation was returned.'
+    return
+}
 $source = Get-Action1Automation `
     -AutomationId $automations[0].id -ErrorAction Stop
 $stored = Get-Action1AutomationConfiguration -Automation $source
 $sourceActions = @($stored.actions | Where-Object { $null -ne $_ })
-if ($sourceActions.Count -eq 0) { throw 'The source automation has no actions.' }
+if ($sourceActions.Count -eq 0) {
+    Write-Error 'The source automation has no actions.'
+    return
+}
 $sourceAction = $sourceActions[0]
 $sourceFilters = @($sourceAction.params.filters | Where-Object { $null -ne $_ })
-if ($sourceFilters.Count -eq 0) { throw 'The source action has no filters.' }
+if ($sourceFilters.Count -eq 0) {
+    Write-Error 'The source action has no filters.'
+    return
+}
 $sourceFilter = $sourceFilters[0]
 $filter = New-Action1AutomationActionFilter -Name $sourceFilter.name `
     -Values @($sourceFilter.values) -Operator $sourceFilter.operator
@@ -228,6 +245,10 @@ You cannot pipe input to this command.
 Returns one PSCustomObject containing `name`, `values` as an array, and `operator`.
 
 ## NOTES
+
+Invalid filter objects write an error and return no object by default.
+Use `-ErrorAction Stop` for a terminating error. Enable detailed validation
+diagnostics with `Set-Action1Debug -Enabled $true`.
 
 This command validates filter structure and locally defined fixed choices.
 Unsupported choices for known fixed-choice filters are rejected, including in

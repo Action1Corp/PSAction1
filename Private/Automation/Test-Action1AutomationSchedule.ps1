@@ -7,6 +7,7 @@
 
 function Test-Action1AutomationSchedule {
     [CmdletBinding()]
+    [OutputType([bool])]
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNull()]
@@ -16,6 +17,7 @@ function Test-Action1AutomationSchedule {
         [string]$Operation
     )
 
+    $null = Assert-Action1AutomationSchema -InputObject $Schedule -SchemaName Schedule -ErrorAction Stop
     if (
         $Schedule -isnot [System.Collections.IDictionary] -and
         $Schedule -isnot [PSCustomObject]
@@ -47,18 +49,9 @@ function Test-Action1AutomationSchedule {
             }
         }
         if (-not $hasStartTime) {
-            if ((Get-Action1ApiVersion) -eq $Script:Action1_ApiVersionETP) {
+            if ((Get-Action1ApiVersion -ErrorAction Stop) -eq $Script:Action1_ApiVersionETP) {
                 throw 'Run-now configurations require start_time in yyyy-MM-dd_HH-mm-ss format.'
             }
-            # The default API has no start_time; retain its existing retry value handling.
-            $retryMinutes = 0
-            if (
-                -not [int]::TryParse([string]$scheduleObject.retry_minutes, [ref]$retryMinutes) -or
-                $retryMinutes -lt 1
-            ) {
-                throw 'RetryMinutes must be a positive integer.'
-            }
-            return $true
         }
     }
     elseif ($hasStartTime) {
@@ -67,7 +60,10 @@ function Test-Action1AutomationSchedule {
 
     $propertyNames = @('retry_minutes', 'settings', 'settings_timezone')
     if ($isRunNow) {
-        $propertyNames = @('retry_minutes', 'start_time')
+        $propertyNames = @('retry_minutes')
+        if ($hasStartTime) {
+            $propertyNames += 'start_time'
+        }
     }
     foreach ($propertyName in $propertyNames) {
         if (
@@ -87,6 +83,9 @@ function Test-Action1AutomationSchedule {
         throw 'Schedule retry_minutes must be a positive Int32 integer string.'
     }
     if ($isRunNow) {
+        if (-not $hasStartTime) {
+            return $true
+        }
         $parsedStartTime = [datetime]::MinValue
         if (-not [datetime]::TryParseExact(
             $scheduleObject.start_time, $Script:Action1_ApiTimestampTemplate,

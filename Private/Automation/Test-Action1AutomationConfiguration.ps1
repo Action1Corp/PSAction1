@@ -7,6 +7,7 @@
 
 function Test-Action1AutomationConfiguration {
     [CmdletBinding()]
+    [OutputType([bool])]
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNull()]
@@ -17,6 +18,7 @@ function Test-Action1AutomationConfiguration {
         [string]$Operation
     )
 
+    $null = Assert-Action1AutomationSchema -InputObject $Configuration -SchemaName Configuration -ErrorAction Stop
     if (
         $Configuration -isnot [System.Collections.IDictionary] -and
         $Configuration -isnot [PSCustomObject]
@@ -36,10 +38,10 @@ function Test-Action1AutomationConfiguration {
         if ($null -eq $action) {
             throw 'Actions cannot contain null entries.'
         }
-        $null = Test-Action1AutomationAction -Action $action
+        $null = Test-Action1AutomationAction -Action $action -ErrorAction Stop
     }
 
-    $null = Test-Action1AutomationSchedule -Schedule $config -Operation $Operation
+    $null = Test-Action1AutomationSchedule -Schedule $config -Operation $Operation -ErrorAction Stop
 
     return $true
 }

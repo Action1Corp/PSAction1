@@ -54,7 +54,10 @@ Passes the automation instance ID positionally and displays all returned fields.
 
 ```powershell
 $instances = @(Get-Action1AutomationInstances -ErrorAction Stop)
-if ($instances.Count -eq 0) { throw 'No completed instance was returned.' }
+if ($instances.Count -eq 0) {
+    Write-Error 'No completed instance was returned.'
+    return
+}
 $instanceId = [string]$instances[0].id
 Get-Action1AutomationInstance -AutomationInstanceId $instanceId
 Get-Action1AutomationInstanceEndpointsResults -AutomationInstanceId $instanceId

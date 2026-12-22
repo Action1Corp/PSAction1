@@ -24,7 +24,10 @@ function New-Action1AutomationEndpoint {
         $targetType = 'EndpointGroup'
     }
     if ($targetType -eq 'Endpoint') {
-        $null = Test-Guid -Guid $Id -Label 'Endpoint ID'
+        if (-not (Test-Guid -Guid $Id)) {
+            Write-Error 'Endpoint ID must be in the standard GUID format.' -ErrorAction $ErrorActionPreference
+            return
+        }
     }
 
     [pscustomobject][ordered]@{

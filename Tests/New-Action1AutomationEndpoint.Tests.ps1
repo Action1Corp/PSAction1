@@ -82,21 +82,21 @@ InModuleScope PSAction1 {
             param($Ids)
 
             $invalidIds = $Ids
-            { New-Action1AutomationEndpoint -Id $invalidIds -Type EndpointGroup } | Should Throw
+            { New-Action1AutomationEndpoint -Id $invalidIds -Type EndpointGroup -ErrorAction Stop } | Should Throw
         }
 
         It 'rejects multiple IDs and invalid endpoint GUIDs without emitting a reference' {
             $script:emittedEndpointReferences = @()
             {
                 New-Action1AutomationEndpoint -Id $endpointIds `
-                    -Type Endpoint | ForEach-Object { $script:emittedEndpointReferences += $_ }
+                    -Type Endpoint -ErrorAction Stop | ForEach-Object { $script:emittedEndpointReferences += $_ }
             } | Should Throw
             $emittedEndpointReferences.Count | Should Be 0
-            { New-Action1AutomationEndpoint -Id invalid_endpoint -Type Endpoint } | Should Throw
+            { New-Action1AutomationEndpoint -Id invalid_endpoint -Type Endpoint -ErrorAction Stop } | Should Throw
         }
 
         It 'rejects an unsupported type' {
-            { New-Action1AutomationEndpoint -Id group -Type Unknown } | Should Throw
+            { New-Action1AutomationEndpoint -Id group -Type Unknown -ErrorAction Stop } | Should Throw
         }
 
         It 'combines endpoint and group collections with API <Version> configuration' -TestCases @(

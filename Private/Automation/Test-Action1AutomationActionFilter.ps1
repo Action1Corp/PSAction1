@@ -8,12 +8,14 @@
 function Test-Action1AutomationActionFilter {
     [CmdletBinding()]
     [OutputType([bool])]
+    [OutputType([bool])]
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNull()]
         [object]$Filter
     )
 
+    $null = Assert-Action1AutomationSchema -InputObject $Filter -SchemaName Filter -ErrorAction Stop
     if (
         $Filter -isnot [System.Collections.IDictionary] -and
         $Filter -isnot [PSCustomObject]
@@ -42,7 +44,7 @@ function Test-Action1AutomationActionFilter {
         }
     }
 
-    $definitions = Get-Action1AutomationTemplate -Name FilterDefinitions
+    $definitions = Get-Action1AutomationTemplate -Name FilterDefinitions -ErrorAction Stop
     $definitionProperty = $definitions.PSObject.Properties[$filterObject.name]
     # Unknown names retain structural validation for future API extensions.
     if ($null -ne $definitionProperty -and $definitionProperty.Value.value_mode -eq 'Choice') {

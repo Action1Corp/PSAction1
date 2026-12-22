@@ -7,12 +7,14 @@
 
 function Test-Action1AutomationAction {
     [CmdletBinding()]
+    [OutputType([bool])]
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNull()]
         [object]$Action
     )
 
+    $null = Assert-Action1AutomationSchema -InputObject $Action -SchemaName Action -ErrorAction Stop
     if (
         $Action -isnot [System.Collections.IDictionary] -and
         $Action -isnot [PSCustomObject]
@@ -45,7 +47,7 @@ function Test-Action1AutomationAction {
             throw 'Action filters must be an array.'
         }
         foreach ($filter in $parameterObject.filters) {
-            $null = Test-Action1AutomationActionFilter -Filter $filter
+            $null = Test-Action1AutomationActionFilter -Filter $filter -ErrorAction Stop
         }
     }
     return $true

@@ -64,8 +64,13 @@ values are passed through; server support depends on the action and API version.
 The Raw set preserves the existing TemplateId/Parameters interface. Unknown
 nonempty template IDs and extra parameter fields are accepted. Action and filter
 structure is validated in Raw mode, including local fixed-choice rules for known
-filter names. Unknown filter names retain structural validation. Server-specific
-required parameters remain the caller's responsibility. Use Raw mode for
+filter names. Known fields also use the JSON types recorded in
+`Private/Templates/Automation/FieldTypes.json`: text and yes/no fields require
+strings, installation delay and reboot timeout require integers, and collections
+require arrays with correctly typed entries. Numeric or Boolean values in string
+fields write an error and return no action by default. Unknown filter names
+retain structural validation. Server-specific required parameters remain the
+caller's responsibility. Use Raw mode for
 unsupported fields or future API extensions. Local templates cover all six supported types.
 
 Nested selections, arguments, and filters retain their supplied references and
@@ -106,7 +111,10 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
     -AutomaticInstallDelayDays 1 -RebootOptions @{ auto_reboot = 'no' }
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
-if ($endpoints.Count -eq 0) { throw 'No connected test endpoint was returned.' }
+if ($endpoints.Count -eq 0) {
+    Write-Error 'No connected test endpoint was returned.'
+    return
+}
 $target = New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
@@ -124,12 +132,18 @@ instance discovery, read-back, and stop.
 
 ```powershell
 $automations = @(Get-Action1Automations -ErrorAction Stop)
-if ($automations.Count -eq 0) { throw 'No source automation was returned.' }
+if ($automations.Count -eq 0) {
+    Write-Error 'No source automation was returned.'
+    return
+}
 $source = Get-Action1Automation `
     -AutomationId $automations[0].id -ErrorAction Stop
 $stored = Get-Action1AutomationConfiguration -Automation $source
 $sourceActions = @($stored.actions | Where-Object { $null -ne $_ })
-if ($sourceActions.Count -eq 0) { throw 'The source automation has no actions.' }
+if ($sourceActions.Count -eq 0) {
+    Write-Error 'The source automation has no actions.'
+    return
+}
 $sourceAction = $sourceActions[0]
 $actionParameters = @{
     Name = $sourceAction.name
@@ -197,7 +211,8 @@ $softwareAction = @($stored.actions | Where-Object {
     $_.template_id -eq 'deploy_package'
 } | Select-Object -First 1)
 if ($softwareAction.Count -eq 0) {
-    throw 'Select a source automation containing a Deploy software action.'
+    Write-Error 'Select a source automation containing a Deploy software action.'
+    return
 }
 $deployAction = New-Action1AutomationAction -Name 'Deploy selected versions' `
     -ActionType DeploySoftware -Packages @($softwareAction[0].params.packages) `
@@ -444,7 +459,7 @@ Accept wildcard characters: False
 
 ### -Parameters
 
-A dictionary or PSCustomObject mapped to params. JSON strings, scalars, and null are rejected. Nested filters must be arrays of valid filter objects.
+A dictionary or PSCustomObject mapped to params. JSON strings, scalars, and null are rejected. Known nested fields must have their schema types, including string package versions and script argument values, integer delays and timeouts, and arrays of valid filter, package-selection, or script-argument objects. Unknown extension fields are preserved.
 
 ```yaml
 Type: Object
@@ -590,7 +605,7 @@ Accept wildcard characters: False
 
 ### -ScriptParameters
 
-RunScript invocation arguments mapped to run_script_params. Entries must be dictionaries or PSCustomObjects with nonempty name and type strings and a present, non-null scalar value; empty string values are allowed. These are name/type/value arguments, not name/type/default script definitions. Empty arrays are allowed; omission uses the template's empty array.
+RunScript invocation arguments mapped to run_script_params. Entries must be dictionaries or PSCustomObjects with nonempty name and type strings and a present string value; empty string values are allowed. Supply numeric and Boolean argument text as strings, such as value = '0' or value = 'false', even when type is Int. These are name/type/value arguments, not name/type/default script definitions. Empty arrays are allowed; omission uses the template's empty array.
 
 ```yaml
 Type: Object[]
@@ -656,6 +671,10 @@ and filters also retain nested references; typed RebootOptions is copied and its
 yes/no fields are normalized.
 
 ## NOTES
+
+Invalid action objects write an error and return no object by default.
+Use `-ErrorAction Stop` for a terminating error. Enable detailed validation
+diagnostics with `Set-Action1Debug -Enabled $true`.
 
 Construction does not sign the action or create a remote resource. For ETP,
 signing applies to the completed automation configuration. The local templates

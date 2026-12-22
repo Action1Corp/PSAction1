@@ -51,11 +51,15 @@ $instances = @(Get-Action1AutomationInstances -NotCompleted -ErrorAction Stop)
 $instances | Select-Object id, name, status
 $instanceId = Read-Host 'Automation instance ID to stop'
 $selected = @($instances | Where-Object { $_.id -eq $instanceId })
-if ($selected.Count -ne 1) { throw 'Select exactly one returned instance ID.' }
+if ($selected.Count -ne 1) {
+    Write-Error 'Select exactly one returned instance ID.'
+    return
+}
 $instance = Get-Action1AutomationInstance -AutomationInstanceId $instanceId `
     -ErrorAction Stop
 if ($null -eq $instance -or $instance.id -ne $instanceId) {
-    throw 'Instance read-back failed.'
+    Write-Error 'Instance read-back failed.'
+    return
 }
 $response = Stop-Action1AutomationInstance -AutomationInstanceId $instanceId `
     -ErrorAction Stop

@@ -250,7 +250,7 @@ InModuleScope PSAction1 {
                     Should Throw 'Empty Endpoints'
                 $configuration.Remove('settings')
                 { & $submitAutomation $CommandName $configuration @{ Endpoints = @() } } |
-                    Should Throw 'settings'
+                    Should Throw 'configuration'
             }
         }
 

@@ -54,7 +54,7 @@ function Remove-Action1Automation {
         -RawResponse
 
     if ($null -eq $response) {
-        Write-Error "Failed to delete $scheduleLabel."
+        Write-Error "Failed to delete $scheduleLabel." -ErrorAction $ErrorActionPreference
 
         [pscustomobject]@{
             AutomationInstanceId = $AutomationId

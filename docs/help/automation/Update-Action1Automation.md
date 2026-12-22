@@ -259,6 +259,15 @@ changing its properties.
 
 ## NOTES
 
+Invalid configurations produce an error and stop submission. Enable detailed
+validation diagnostics with `Set-Action1Debug -Enabled $true`; use
+`-ErrorAction Stop` to make the reported error terminating.
+
+Known configuration and nested action fields are checked for their JSON types
+before signing or submission. Timing fields, package versions, and script
+argument values must be strings; installation delays and reboot timeouts must be
+integers. Invalid types stop submission with an error.
+
 Requires the default Action1 organization to be configured with
 **Set-Action1DefaultOrg**. The request URL uses that default organization.
 

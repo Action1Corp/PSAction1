@@ -117,20 +117,39 @@ function New-Action1AutomationAction {
     if ($PSCmdlet.ParameterSetName -eq 'Typed') {
         $definition = $Script:Action1_AutomationActionTypes[$ActionType]
         $TemplateId = $definition.TemplateId
-        $Parameters = ConvertTo-Action1AutomationActionParameters `
-            -ActionType $ActionType -BoundParameters $PSBoundParameters
+        try {
+            $Parameters = ConvertTo-Action1AutomationActionParameters `
+                -ActionType $ActionType -BoundParameters $PSBoundParameters -ErrorAction Stop
+        }
+        catch {
+            Write-Error -ErrorRecord $_ -ErrorAction $ErrorActionPreference
+            return
+        }
+        if ($null -eq $Parameters) {
+            return
+        }
     }
     if (
         $Parameters -isnot [System.Collections.IDictionary] -and
         $Parameters -isnot [PSCustomObject]
     ) {
-        throw 'Parameters must be a dictionary or PSCustomObject, not a JSON string.'
+        Write-Error 'Parameters must be a dictionary or PSCustomObject, not a JSON string.' -ErrorAction $ErrorActionPreference
+        return
     }
     $parameterObject = [pscustomobject]$Parameters
     $definition = $Script:Action1_AutomationActionTypes.Values |
         Where-Object { $_.TemplateId -eq $TemplateId } | Select-Object -First 1
     if ($null -ne $definition) {
-        $action = Get-Action1AutomationTemplate -Name $definition.TemplateName
+        try {
+            $action = Get-Action1AutomationTemplate -Name $definition.TemplateName -ErrorAction Stop
+        }
+        catch {
+            Write-Error -ErrorRecord $_ -ErrorAction $ErrorActionPreference
+            return
+        }
+        if ($null -eq $action) {
+            return
+        }
     }
     else {
         # Custom action templates retain their supplied ID and parameter object.
@@ -146,7 +165,15 @@ function New-Action1AutomationAction {
     }
     $action.name = $Name
     $action | Add-Member -NotePropertyName 'id' -NotePropertyValue $ActionId
-    $null = Test-Action1AutomationAction -Action $action
+    try {
+        $null = Test-Action1AutomationAction -Action $action -ErrorAction Stop
+    }
+    catch {
+        Write-Action1Debug $_.Exception.Message
+        Write-Error "Invalid automation action: $($_.Exception.Message)" `
+            -ErrorAction $ErrorActionPreference
+        return
+    }
     Write-Action1Debug "Built automation action for template '$TemplateId'."
     return $action
 }

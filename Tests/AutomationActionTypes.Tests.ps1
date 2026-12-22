@@ -175,19 +175,20 @@ InModuleScope PSAction1 {
             $action.params.PSObject.Properties.Name -contains 'run_script_id' | Should Be $false
         }
 
-        It 'preserves empty, zero, and false scalar script argument values' {
+        It 'preserves empty and numeric text script argument values as strings' {
             $action = New-Action1AutomationAction -Name Arguments -ActionType RunScript `
                 -ScriptId synthetic_script -ScriptParameters @(
                     @{ name = 'Empty'; type = 'String'; value = '' }
-                    @{ name = 'Zero'; type = 'Int'; value = 0 }
-                    @{ name = 'False'; type = 'String'; value = $false }
+                    @{ name = 'Zero'; type = 'Int'; value = '0' }
+                    @{ name = 'False'; type = 'String'; value = 'false' }
                 )
             $json = $action | ConvertTo-Json -Depth 20 | ConvertFrom-Json
             $json.params.run_script_params.Count | Should Be 3
             $json.params.run_script_params[0].value | Should Be ''
-            $json.params.run_script_params[1].value | Should Be 0
-            ($json.params.run_script_params[2].value -is [bool]) | Should Be $true
-            $json.params.run_script_params[2].value | Should Be $false
+            $json.params.run_script_params[1].value | Should BeExactly '0'
+            ($json.params.run_script_params[1].value -is [string]) | Should Be $true
+            $json.params.run_script_params[2].value | Should BeExactly 'false'
+            ($json.params.run_script_params[2].value -is [string]) | Should Be $true
         }
 
         It 'supplies fresh empty script arguments and action identities on each build' {
@@ -277,7 +278,7 @@ InModuleScope PSAction1 {
             param($Label, $Arguments)
             $invalidArguments = $Arguments.Clone()
             $invalidArguments['Name'] = "Invalid: $Label"
-            { New-Action1AutomationAction @invalidArguments } | Should Throw
+            { New-Action1AutomationAction @invalidArguments -ErrorAction Stop } | Should Throw
         }
 
         It 'keeps the existing raw interface permissive for known and future templates' {

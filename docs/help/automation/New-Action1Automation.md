@@ -88,7 +88,10 @@ $schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
 
 # Endpoint: obtain a real endpoint and build its target reference.
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
-if ($endpoints.Count -eq 0) { throw 'No connected endpoint was returned.' }
+if ($endpoints.Count -eq 0) {
+    Write-Error 'No connected endpoint was returned.'
+    return
+}
 $targets = @(New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint)
 
 # Configuration: combine the name, actions, and timing; keep targets separate.
@@ -109,11 +112,17 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
         $item = Get-Action1AutomationConfiguration -Automation $_
         $_.id -notin $beforeIds -and $item.name -ceq $automationName
     })
-    if ($matches.Count -gt 1) { throw 'More than one new automation matches.' }
+    if ($matches.Count -gt 1) {
+        Write-Error 'More than one new automation matches.'
+        return
+    }
     if ($matches.Count -eq 1) { $created = $matches[0]; break }
     if ($attempt -lt 6) { Start-Sleep -Seconds 2 }
 }
-if ($null -eq $created) { throw 'The new automation was not listed in time.' }
+if ($null -eq $created) {
+    Write-Error 'The new automation was not listed in time.'
+    return
+}
 $automationId = [string]$created.id
 $automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
 $stored = Get-Action1AutomationConfiguration -Automation $automation
@@ -168,7 +177,8 @@ $automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Sto
 $configuration = Get-Action1AutomationConfiguration -Automation $automation
 $targets = @(Get-Action1AutomationEndpoints -Automation $automation)
 if ($configuration.name -cne $automationName) {
-    throw 'The selected automation does not match Example 1.'
+    Write-Error 'The selected automation does not match Example 1.'
+    return
 }
 $configuration.name = $automationName + ' Updated'
 Update-Action1Automation -AutomationId $automationId `
@@ -295,6 +305,15 @@ Returns the API response unchanged. Use **Get-Action1Automations** and
 The configuration GUID and execution instance IDs have separate roles.
 
 ## NOTES
+
+Invalid configurations produce an error and stop submission. Enable detailed
+validation diagnostics with `Set-Action1Debug -Enabled $true`; use
+`-ErrorAction Stop` to make the reported error terminating.
+
+Known configuration and nested action fields are checked for their JSON types
+before signing or submission. Timing fields, package versions, and script
+argument values must be strings; installation delays and reboot timeouts must be
+integers. Invalid types stop submission with an error.
 
 Requires the default Action1 organization to be configured with
 **Set-Action1DefaultOrg**. The request URL uses that default organization.

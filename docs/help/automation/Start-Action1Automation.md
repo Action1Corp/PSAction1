@@ -83,7 +83,10 @@ $action = New-Action1AutomationAction -Name 'Security updates' `
     -RebootOptions @{ auto_reboot = 'no' }
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
-if ($endpoints.Count -eq 0) { throw 'No connected endpoint was returned.' }
+if ($endpoints.Count -eq 0) {
+    Write-Error 'No connected endpoint was returned.'
+    return
+}
 $targets = @(New-Action1AutomationEndpoint -Id $endpoints[0].id -Type Endpoint)
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 
@@ -114,7 +117,10 @@ $automationId = Read-Host 'Source automation ID'
 $automation = Get-Action1Automation -AutomationId $automationId -ErrorAction Stop
 $stored = Get-Action1AutomationConfiguration -Automation $automation
 $targets = @(Get-Action1AutomationEndpoints -Automation $automation)
-if ($targets.Count -eq 0) { throw 'RunNow requires at least one target.' }
+if ($targets.Count -eq 0) {
+    Write-Error 'RunNow requires at least one target.'
+    return
+}
 Start-Action1Automation -AutomationConfiguration $stored `
     -Endpoints $targets -WhatIf
 ```
@@ -139,11 +145,17 @@ for ($attempt = 1; $attempt -le 6; $attempt++) {
         $itemName = if ($_.configuration.name) { $_.configuration.name } else { $_.name }
         $_.id -notin $beforeIds -and $itemName -ceq $runName
     })
-    if ($matches.Count -gt 1) { throw 'More than one new instance matches.' }
+    if ($matches.Count -gt 1) {
+        Write-Error 'More than one new instance matches.'
+        return
+    }
     if ($matches.Count -eq 1) { $created = $matches[0]; break }
     if ($attempt -lt 6) { Start-Sleep -Seconds 2 }
 }
-if ($null -eq $created) { throw 'The new instance was not listed in time.' }
+if ($null -eq $created) {
+    Write-Error 'The new instance was not listed in time.'
+    return
+}
 $instanceId = [string]$created.id
 $instance = Get-Action1AutomationInstance -AutomationInstanceId $instanceId `
     -ErrorAction Stop
@@ -287,6 +299,15 @@ instance lists and **Get-Action1AutomationInstance** to locate the resulting
 execution. The response shape depends on the service.
 
 ## NOTES
+
+Invalid configurations produce an error and stop submission. Enable detailed
+validation diagnostics with `Set-Action1Debug -Enabled $true`; use
+`-ErrorAction Stop` to make the reported error terminating.
+
+Known configuration and nested action fields are checked for their JSON types
+before signing or submission. retry_minutes, package versions, and script
+argument values must be strings; installation delays and reboot timeouts must be
+integers. Invalid types stop submission with an error.
 
 Requires the default Action1 organization to be configured with
 **Set-Action1DefaultOrg**. The request URL uses that default organization.

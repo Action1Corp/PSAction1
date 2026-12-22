@@ -69,7 +69,8 @@ function New-Action1AutomationSchedule {
 
     $scheduleType = $PSCmdlet.ParameterSetName
     if ($scheduleType -ne 'EveryMinutes' -and -not $PSBoundParameters[$scheduleType]) {
-        throw "The $scheduleType switch must be enabled."
+        Write-Error "The $scheduleType switch must be enabled." -ErrorAction $ErrorActionPreference
+        return
     }
     if ($scheduleType -eq 'RunNow') {
         $schedule = [pscustomobject][ordered]@{
@@ -78,7 +79,15 @@ function New-Action1AutomationSchedule {
                 $Script:Action1_ApiTimestampTemplate, [cultureinfo]::InvariantCulture
             )
         }
-        $null = Test-Action1AutomationSchedule -Schedule $schedule
+        try {
+            $null = Test-Action1AutomationSchedule -Schedule $schedule -ErrorAction Stop
+        }
+        catch {
+            Write-Action1Debug $_.Exception.Message
+            Write-Error "Invalid RunNow automation timing: $($_.Exception.Message)" `
+                -ErrorAction $ErrorActionPreference
+            return
+        }
         Write-Action1Debug 'Built a RunNow automation schedule with the current UTC start time.'
         return $schedule
     }
@@ -108,7 +117,15 @@ function New-Action1AutomationSchedule {
         settings          = $settings
         settings_timezone = $Timezone.ToUpperInvariant()
     }
-    $null = Test-Action1AutomationSchedule -Schedule $schedule
+    try {
+        $null = Test-Action1AutomationSchedule -Schedule $schedule -ErrorAction Stop
+    }
+    catch {
+        Write-Action1Debug $_.Exception.Message
+        Write-Error "Invalid automation schedule settings: $($_.Exception.Message)" `
+            -ErrorAction $ErrorActionPreference
+        return
+    }
     Write-Action1Debug "Built a $scheduleType automation schedule in $($schedule.settings_timezone)."
     return $schedule
 }

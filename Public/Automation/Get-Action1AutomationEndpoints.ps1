@@ -52,7 +52,7 @@ function Get-Action1AutomationEndpoints {
             if ($target.id -isnot [string] -or $target.type -isnot [string]) {
                 throw 'Each endpoint reference must have id and type strings.'
             }
-            New-Action1AutomationEndpoint -Id $target.id -Type $target.type
+            New-Action1AutomationEndpoint -Id $target.id -Type $target.type -ErrorAction Stop
         })
         Write-Action1Debug 'Extracted automation endpoint references.'
         $targets

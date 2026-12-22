@@ -27,6 +27,14 @@ function New-Action1AutomationActionFilter {
         values   = @($Values)
         operator = $Operator.ToLowerInvariant()
     }
-    $null = Test-Action1AutomationActionFilter -Filter $filter
+    try {
+        $null = Test-Action1AutomationActionFilter -Filter $filter -ErrorAction Stop
+    }
+    catch {
+        Write-Action1Debug $_.Exception.Message
+        Write-Error "Invalid automation action filter '$Name': $($_.Exception.Message)" `
+            -ErrorAction $ErrorActionPreference
+        return
+    }
     return $filter
 }

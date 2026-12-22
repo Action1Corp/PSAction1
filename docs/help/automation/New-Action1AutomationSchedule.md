@@ -57,6 +57,10 @@ and `settings_timezone`. Pass the result to the Schedule parameter of
 with any automation action type. Construction requires no region, credentials,
 organization, signing, or API request, and does not support WhatIf or Confirm.
 
+When editing timing objects manually, retain these string types. A numeric
+retry_minutes value is rejected by configuration validation for both API formats,
+including default API RunNow configurations.
+
 Select one schedule kind. RunNow prepares timing for **Start-Action1Automation**
 and excludes settings and settings_timezone. Its timestamp is captured when this
 builder runs; **Start-Action1Automation** refreshes it to the current UTC time
@@ -410,6 +414,10 @@ settings, and settings_timezone for a stored automation. All properties are stri
 ready for New-Action1AutomationConfiguration -Schedule.
 
 ## NOTES
+
+Invalid timing objects write an error and return no object by default.
+Use `-ErrorAction Stop` for a terminating error. Enable detailed validation
+diagnostics with `Set-Action1Debug -Enabled $true`.
 
 This is a local builder. It does not create a remote automation or calculate next
 execution times. Local validation does not prove server acceptance or execution

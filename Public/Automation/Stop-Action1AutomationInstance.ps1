@@ -44,7 +44,7 @@ function Stop-Action1AutomationInstance {
         -Label "Stop $automationLabel"
 
     if ($null -eq $response) {
-        Write-Error "Failed to stop $automationLabel."
+        Write-Error "Failed to stop $automationLabel." -ErrorAction $ErrorActionPreference
         return
     }
 

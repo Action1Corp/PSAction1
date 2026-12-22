@@ -47,11 +47,11 @@ InModuleScope PSAction1 {
         }
 
         It 'rejects false RunNow and scheduled-only arguments' {
-            { New-Action1AutomationSchedule -RunNow:$false -RetryMinutes 60 } | Should Throw
-            { New-Action1AutomationSchedule -RunNow -Disabled -RetryMinutes 60 } | Should Throw
-            { New-Action1AutomationSchedule -RunNow -At '12:00:00' -RetryMinutes 60 } | Should Throw
-            { New-Action1AutomationSchedule -RunNow -Timezone UTC -RetryMinutes 60 } | Should Throw
-            { New-Action1AutomationSchedule -RunNow -RetryMinutes 0 } | Should Throw
+            { New-Action1AutomationSchedule -RunNow:$false -RetryMinutes 60 -ErrorAction Stop } | Should Throw
+            { New-Action1AutomationSchedule -RunNow -Disabled -RetryMinutes 60 -ErrorAction Stop } | Should Throw
+            { New-Action1AutomationSchedule -RunNow -At '12:00:00' -RetryMinutes 60 -ErrorAction Stop } | Should Throw
+            { New-Action1AutomationSchedule -RunNow -Timezone UTC -RetryMinutes 60 -ErrorAction Stop } | Should Throw
+            { New-Action1AutomationSchedule -RunNow -RetryMinutes 0 -ErrorAction Stop } | Should Throw
         }
 
         It 'validates <Kind> timing with <Selection> operation selection locally' -TestCases @(
@@ -73,10 +73,10 @@ InModuleScope PSAction1 {
                 $parameters.Operation = $Selection
             }
             if ($Accepted) {
-                Test-Action1AutomationSchedule @parameters | Should Be $true
+                Test-Action1AutomationSchedule @parameters -ErrorAction SilentlyContinue | Should Be $true
             }
             else {
-                { Test-Action1AutomationSchedule @parameters } | Should Throw
+                { Test-Action1AutomationSchedule @parameters -ErrorAction Stop } | Should Throw
             }
         }
 
@@ -86,7 +86,7 @@ InModuleScope PSAction1 {
                     $schedule = @{ retry_minutes = '60'; start_time = '2026-11-25_13-49-58' }
                     $schedule[$field] = $value
                     foreach ($options in @(@{}, @{ Operation = 'RunNow' }, @{ Operation = 'Schedule' })) {
-                        { Test-Action1AutomationSchedule -Schedule $schedule @options } | Should Throw
+                        { Test-Action1AutomationSchedule -Schedule $schedule @options -ErrorAction Stop } | Should Throw
                     }
                 }
             }
@@ -99,35 +99,33 @@ InModuleScope PSAction1 {
                 @{ retry_minutes = '60'; settings = 'DISABLED' },
                 @{ retry_minutes = '60'; settings_timezone = 'UTC' }
             )) {
-                { Test-Action1AutomationSchedule -Schedule $schedule } | Should Throw
+                { Test-Action1AutomationSchedule -Schedule $schedule -ErrorAction Stop } | Should Throw
                 { New-Action1AutomationConfiguration -Name Invalid `
-                        -Actions @($operationAction) -Schedule $schedule } | Should Throw
+                        -Actions @($operationAction) -Schedule $schedule -ErrorAction Stop } | Should Throw
             }
         }
 
         It 'rejects null, empty and unknown explicit operations' {
             $schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
             foreach ($operation in @($null, '', 'Auto', 'Unknown')) {
-                { Test-Action1AutomationSchedule -Schedule $schedule -Operation $operation } |
+                { Test-Action1AutomationSchedule -Schedule $schedule -Operation $operation -ErrorAction Stop } |
                     Should Throw
             }
         }
 
         It 'preserves the default API RunNow format only when the operation is explicit' {
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
-            foreach ($retry in @('60', 60)) {
-                $schedule = @{ retry_minutes = $retry }
-                Test-Action1AutomationSchedule -Schedule $schedule -Operation RunNow | Should Be $true
-                { Test-Action1AutomationSchedule -Schedule $schedule } | Should Throw
-                { Test-Action1AutomationSchedule -Schedule $schedule -Operation Schedule } | Should Throw
-            }
-            foreach ($retry in @($null, '', '0', -1, '2147483648')) {
+            $schedule = @{ retry_minutes = '60' }
+            Test-Action1AutomationSchedule -Schedule $schedule -Operation RunNow -ErrorAction SilentlyContinue | Should Be $true
+            { Test-Action1AutomationSchedule -Schedule $schedule -ErrorAction Stop } | Should Throw
+            { Test-Action1AutomationSchedule -Schedule $schedule -Operation Schedule -ErrorAction Stop } | Should Throw
+            foreach ($retry in @($null, '', '0', 60, -1, '2147483648')) {
                 { Test-Action1AutomationSchedule -Schedule @{ retry_minutes = $retry } `
-                        -Operation RunNow } | Should Throw
+                    -Operation RunNow -ErrorAction Stop } | Should Throw
             }
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             { Test-Action1AutomationSchedule -Schedule @{ retry_minutes = '60' } `
-                    -Operation RunNow } | Should Throw 'start_time'
+                -Operation RunNow -ErrorAction Stop } | Should Throw
         }
 
         It 'executes the documented local builder workflow in <Page> for API <Version>' -TestCases @(
@@ -152,7 +150,7 @@ InModuleScope PSAction1 {
             $match.Success | Should Be $true
             . ([scriptblock]::Create($match.Groups[1].Value))
             Test-Action1AutomationConfiguration -Configuration $configuration `
-                -Operation $Operation | Should Be $true
+                -Operation $Operation -ErrorAction SilentlyContinue | Should Be $true
             $targets.Count | Should Be 1
             $targets[0].id | Should Be '33333333-3333-3333-3333-333333333333'
             Assert-MockCalled Read-Host -Times 1 -Exactly -Scope It
@@ -179,10 +177,10 @@ InModuleScope PSAction1 {
             else {
                 $configuration.PSObject.Properties.Name -contains 'start_time' | Should Be $false
             }
-            Test-Action1AutomationConfiguration -Configuration $configuration -Operation RunNow |
+            Test-Action1AutomationConfiguration -Configuration $configuration -Operation RunNow -ErrorAction SilentlyContinue |
                 Should Be $true
             { Test-Action1AutomationConfiguration -Configuration $configuration `
-                    -Operation Schedule } | Should Throw
+                    -Operation Schedule -ErrorAction Stop } | Should Throw
             $schedule | ConvertTo-Json -Compress | Should Be $before
             $schedule.start_time = 'changed'
             $configuration.start_time | Should Not Be 'changed'
@@ -200,9 +198,9 @@ InModuleScope PSAction1 {
         ) {
             param($Value)
             $schedule = @{ retry_minutes = '60'; start_time = $Value }
-            { Test-Action1AutomationSchedule -Schedule $schedule } | Should Throw
+            { Test-Action1AutomationSchedule -Schedule $schedule -ErrorAction Stop } | Should Throw
             { New-Action1AutomationConfiguration -Name Invalid `
-                    -Actions @($operationAction) -Schedule $schedule } | Should Throw
+                    -Actions @($operationAction) -Schedule $schedule -ErrorAction Stop } | Should Throw
             Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
@@ -250,16 +248,16 @@ InModuleScope PSAction1 {
             $schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
             $schedule | Add-Member -NotePropertyName settings -NotePropertyValue DISABLED
             { New-Action1AutomationConfiguration -Name Invalid `
-                    -Actions @($operationAction) -Schedule $schedule } | Should Throw
+                    -Actions @($operationAction) -Schedule $schedule -ErrorAction Stop } | Should Throw
             $configuration = New-Action1AutomationConfiguration -Name Invalid `
                 -Actions @($operationAction) `
                 -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 60)
             $configuration | Add-Member -NotePropertyName start_time -NotePropertyValue $null
             { New-Action1Automation -AutomationConfiguration $configuration `
-                    -Endpoints @() -Force -ErrorAction Stop } | Should Throw 'start_time'
+                    -Endpoints @() -Force -ErrorAction Stop } | Should Throw 'configuration'
             { Update-Action1Automation -AutomationId synthetic_schedule `
                     -AutomationConfiguration $configuration -Endpoints @() `
-                    -Force -ErrorAction Stop } | Should Throw 'start_time'
+                    -Force -ErrorAction Stop } | Should Throw 'configuration'
             Assert-MockCalled Add-Action1Signature -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }

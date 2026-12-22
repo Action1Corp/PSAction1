@@ -65,7 +65,7 @@ InModuleScope PSAction1 {
             ($output[0].retry_minutes -is [string]) | Should Be $true
             $output[0].settings | Should BeExactly $Expected
             $output[0].settings_timezone | Should BeExactly $Zone
-            Test-Action1AutomationSchedule -Schedule $output[0] | Should Be $true
+            Test-Action1AutomationSchedule -Schedule $output[0] -ErrorAction SilentlyContinue | Should Be $true
         }
 
         It 'builds locally without region, signing or network access and returns fresh objects' {
@@ -143,7 +143,7 @@ InModuleScope PSAction1 {
         ) {
             param($Arguments)
             $invalidArguments = $Arguments
-            { New-Action1AutomationSchedule @invalidArguments } | Should Throw
+            { New-Action1AutomationSchedule @invalidArguments -ErrorAction Stop } | Should Throw
         }
 
         It 'rejects malformed manual schedule fields: <Field> = <Value>' -TestCases @(
@@ -172,8 +172,8 @@ InModuleScope PSAction1 {
         ) {
             param($Field, $Value)
             $validSchedule.$Field = $Value
-            { Test-Action1AutomationSchedule -Schedule $validSchedule } | Should Throw
-            { New-Action1AutomationConfiguration @scheduleParams -Schedule $validSchedule } |
+            { Test-Action1AutomationSchedule -Schedule $validSchedule -ErrorAction Stop } | Should Throw
+            { New-Action1AutomationConfiguration @scheduleParams -Schedule $validSchedule -ErrorAction Stop } |
                 Should Throw
         }
 
@@ -184,14 +184,14 @@ InModuleScope PSAction1 {
                 }
                 foreach ($value in @($null, '', ' ')) {
                     $manual[$field] = $value
-                    { Test-Action1AutomationSchedule -Schedule $manual } | Should Throw
+                    { Test-Action1AutomationSchedule -Schedule $manual -ErrorAction Stop } | Should Throw
                 }
                 $manual.Remove($field)
-                { Test-Action1AutomationSchedule -Schedule $manual } | Should Throw
+                { Test-Action1AutomationSchedule -Schedule $manual -ErrorAction Stop } | Should Throw
             }
             foreach ($invalid in @($null, 'DISABLED', '{}', 42, @($validSchedule), @())) {
-                { Test-Action1AutomationSchedule -Schedule $invalid } | Should Throw
-                { New-Action1AutomationConfiguration @scheduleParams -Schedule $invalid } |
+                { Test-Action1AutomationSchedule -Schedule $invalid -ErrorAction Stop } | Should Throw
+                { New-Action1AutomationConfiguration @scheduleParams -Schedule $invalid -ErrorAction Stop } |
                     Should Throw
             }
         }
@@ -254,9 +254,9 @@ InModuleScope PSAction1 {
 
         It 'rejects conflicting timing arguments' {
             { New-Action1AutomationConfiguration @scheduleParams -Schedule $validSchedule `
-                    -RetryMinutes 60 } | Should Throw
+                    -RetryMinutes 60 -ErrorAction Stop } | Should Throw
             { New-Action1AutomationConfiguration @scheduleParams -Schedule $validSchedule `
-                    -StartTime ([DateTimeOffset]::UtcNow) } | Should Throw
+                    -StartTime ([DateTimeOffset]::UtcNow) -ErrorAction Stop } | Should Throw
         }
 
         It 'builds a schedule from explicit run fields without retaining its start time' {

@@ -74,7 +74,7 @@ InModuleScope PSAction1 {
                         Operator = $operator
                     }
                     {
-                        New-Action1AutomationActionFilter @arguments
+                        New-Action1AutomationActionFilter @arguments -ErrorAction Stop
                     } | Should Throw
                 }
             }
@@ -88,7 +88,7 @@ InModuleScope PSAction1 {
             $filter.operator | Should BeExactly 'exclude'
             {
                 New-Action1AutomationActionFilter -Name UPDATE_SOURCES `
-                    -Values Unknown -Operator include
+                    -Values Unknown -Operator include -ErrorAction Stop
             } | Should Throw
         }
 
@@ -115,19 +115,24 @@ InModuleScope PSAction1 {
             Assert-MockCalled New-Action1Signature -Times 0 -Exactly -Scope It
         }
 
-        It 'reports the filter name, rejected value, and supported choices' {
+        It 'reports an invalid filter and logs its rejected value and supported choices' {
+            $script:filterValidationMessages = @()
+            Mock Write-Action1Debug { $script:filterValidationMessages += $Message }
             $errorMessage = $null
             try {
                 $null = New-Action1AutomationActionFilter -Name update_security_severities `
-                    -Values Critcal -Operator include
+                    -Values Critcal -Operator include -ErrorAction Stop
             }
             catch {
                 $errorMessage = $_.Exception.Message
             }
             $errorMessage | Should Match 'update_security_severities'
-            $errorMessage | Should Match 'Critcal'
+            $errorMessage | Should Match 'Invalid'
+            $debugMessage = $script:filterValidationMessages -join ' '
+            $debugMessage | Should Match 'update_security_severities'
+            $debugMessage | Should Match 'Critcal'
             foreach ($choice in @('Critical', 'Important', 'Low', 'Moderate', 'Unspecified')) {
-                $errorMessage | Should Match $choice
+                $debugMessage | Should Match $choice
             }
         }
 
@@ -155,7 +160,7 @@ InModuleScope PSAction1 {
                 Parameters = @{ filters = ,$Filter }
             }
             {
-                New-Action1AutomationAction @arguments
+                New-Action1AutomationAction @arguments -ErrorAction Stop
             } | Should Throw
         }
 
@@ -163,14 +168,14 @@ InModuleScope PSAction1 {
             foreach ($values in @(@(''), @(' '), @('one', $null), @())) {
                 {
                     New-Action1AutomationActionFilter -Name future_filter `
-                        -Values $values -Operator include
+                        -Values $values -Operator include -ErrorAction Stop
                 } | Should Throw
             }
             {
-                New-Action1AutomationActionFilter -Name ' ' -Values one -Operator include
+                New-Action1AutomationActionFilter -Name ' ' -Values one -Operator include -ErrorAction Stop
             } | Should Throw
             {
-                New-Action1AutomationActionFilter -Name future_filter -Values $null -Operator include
+                New-Action1AutomationActionFilter -Name future_filter -Values $null -Operator include -ErrorAction Stop
             } | Should Throw
         }
 
@@ -200,18 +205,18 @@ InModuleScope PSAction1 {
             }
 
             {
-                New-Action1AutomationAction @typedArguments
+                New-Action1AutomationAction @typedArguments -ErrorAction Stop
             } | Should Throw
             {
                 New-Action1AutomationAction -Name Invalid -TemplateId $TemplateId `
-                    -Parameters $action.params
+                    -Parameters $action.params -ErrorAction Stop
             } | Should Throw
-            { New-Action1AutomationConfiguration @arguments -RetryMinutes 60 } | Should Throw
+            { New-Action1AutomationConfiguration @arguments -RetryMinutes 60 -ErrorAction Stop } | Should Throw
             {
                 New-Action1AutomationConfiguration @arguments `
-                    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 60)
+                    -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 60 -ErrorAction Stop) -ErrorAction Stop
             } | Should Throw
-            { New-Action1AutomationConfiguration -Name $source.name -Actions $source.actions -RetryMinutes 60 } | Should Throw
+            { New-Action1AutomationConfiguration -Name $source.name -Actions $source.actions -RetryMinutes 60 -ErrorAction Stop } | Should Throw
             ($source | ConvertTo-Json -Depth 30 -Compress) | Should BeExactly $sourceJson
         }
 
@@ -260,7 +265,7 @@ InModuleScope PSAction1 {
                 $filter.values[0] | Should BeExactly 'OS - Mandatory'
                 {
                     New-Action1AutomationActionFilter -Name update_sources `
-                        -Values 'Changed locally' -Operator include
+                        -Values 'Changed locally' -Operator include -ErrorAction Stop
                 } | Should Throw
             }
             finally {

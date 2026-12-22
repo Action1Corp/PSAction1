@@ -22,7 +22,7 @@ function ConvertTo-Action1AutomationRequestBody {
         [string]$Operation
     )
 
-    $apiVersion = Get-Action1ApiVersion
+    $apiVersion = Get-Action1ApiVersion -ErrorAction Stop
     if (
         $Configuration -isnot [System.Collections.IDictionary] -and
         $Configuration -isnot [PSCustomObject]
@@ -54,7 +54,11 @@ function ConvertTo-Action1AutomationRequestBody {
         if ($target.id -isnot [string] -or $target.type -isnot [string]) {
             throw 'Each endpoint reference must have id and type strings.'
         }
-        $null = New-Action1AutomationEndpoint -Id $target.id -Type $target.type
+        $validatedTarget = New-Action1AutomationEndpoint `
+            -Id $target.id -Type $target.type -ErrorAction Stop
+        if ($null -eq $validatedTarget) {
+            throw 'Endpoint reference validation did not return an object.'
+        }
     }
 
     # Own the request's top level; signing must not modify the supplied configuration.
