@@ -325,7 +325,8 @@ InModuleScope PSAction1 {
                 Name = 'Synthetic configuration'
                 Actions = $actions
             }
-            $runNow = New-Action1AutomationConfiguration @common -RetryMinutes 60
+            $runNow = New-Action1AutomationConfiguration @common `
+                -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 60)
             $scheduled = New-Action1AutomationConfiguration @common `
                 -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 60)
             foreach ($body in @($runNow, $scheduled)) {

@@ -291,10 +291,10 @@ InModuleScope PSAction1 {
             $builderParams = @{
                 Name = 'Synthetic automation'
                 Actions = @($action)
-                RetryMinutes = 10
+                Schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 10
             }
             $runNow = New-Action1AutomationConfiguration @builderParams
-            $builderParams.Remove('RetryMinutes')
+            $builderParams.Remove('Schedule')
             $schedule = New-Action1AutomationConfiguration @builderParams `
                 -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
             foreach ($definition in @($runNow, $schedule)) {

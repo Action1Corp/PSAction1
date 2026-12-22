@@ -298,7 +298,10 @@ InModuleScope PSAction1 {
             }
             @{
                 Command = 'New-Action1AutomationConfiguration'; Validator = 'Test-Action1AutomationConfiguration'
-                Arguments = @{ Name = 'Invalid'; RetryMinutes = 60 }
+                Arguments = @{
+                    Name = 'Invalid'
+                    Schedule = @{ retry_minutes = '60'; settings = 'DISABLED'; settings_timezone = 'UTC' }
+                }
             }
             @{
                 Command = 'New-Action1AutomationSchedule'; Validator = 'Test-Action1AutomationSchedule'

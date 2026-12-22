@@ -211,12 +211,16 @@ InModuleScope PSAction1 {
                 New-Action1AutomationAction -Name Invalid -TemplateId $TemplateId `
                     -Parameters $action.params -ErrorAction Stop
             } | Should Throw
-            { New-Action1AutomationConfiguration @arguments -RetryMinutes 60 -ErrorAction Stop } | Should Throw
+            { New-Action1AutomationConfiguration @arguments `
+                    -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 60) -ErrorAction Stop } |
+                Should Throw
             {
                 New-Action1AutomationConfiguration @arguments `
                     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 60 -ErrorAction Stop) -ErrorAction Stop
             } | Should Throw
-            { New-Action1AutomationConfiguration -Name $source.name -Actions $source.actions -RetryMinutes 60 -ErrorAction Stop } | Should Throw
+            { New-Action1AutomationConfiguration -Name $source.name -Actions $source.actions `
+                    -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 60) -ErrorAction Stop } |
+                Should Throw
             ($source | ConvertTo-Json -Depth 30 -Compress) | Should BeExactly $sourceJson
         }
 
@@ -238,10 +242,12 @@ InModuleScope PSAction1 {
             $action = New-Action1AutomationAction -Name Updates -TemplateId update_ring `
                 -Parameters @{ scope = 'MatchingFilters'; filters = $filters }
             $arguments = @{
-                Name = 'Ordered filters'; Actions = @($action); RetryMinutes = 60
+                Name = 'Ordered filters'; Actions = @($action)
+                Schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
             }
             $body = New-Action1AutomationConfiguration @arguments
-            $rebuilt = New-Action1AutomationConfiguration -Name Rebuilt -Actions $body.actions -RetryMinutes 60
+            $rebuilt = New-Action1AutomationConfiguration -Name Rebuilt -Actions $body.actions `
+                -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 60)
             foreach ($result in @($body, $rebuilt)) {
                 $roundTrip = $result | ConvertTo-Json -Depth 30 | ConvertFrom-Json
                 $config = $roundTrip

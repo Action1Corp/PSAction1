@@ -45,7 +45,8 @@ switch ($Scenario) {
     }
     'Configuration' {
         $actions = @(@{ name = 'Invalid'; template_id = 'reboot'; params = 42 })
-        $result = New-Action1AutomationConfiguration -Name Invalid -Actions $actions -RetryMinutes 60 @options
+        $schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
+        $result = New-Action1AutomationConfiguration -Name Invalid -Actions $actions -Schedule $schedule @options
     }
     'Schedule' {
         $result = New-Action1AutomationSchedule -Disabled:$false -RetryMinutes 60 @options

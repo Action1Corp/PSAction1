@@ -13,13 +13,7 @@ Builds an unsigned configuration with actions and timing for saving or running a
 
 ## SYNTAX
 
-### Create (Default)
-```
-New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -RetryMinutes <Int32>
- [-StartTime <DateTimeOffset>] [<CommonParameters>]
-```
-
-### CreateSchedule
+### CreateSchedule (Default)
 ```
 New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Schedule <Object> [<CommonParameters>]
 ```
@@ -28,19 +22,19 @@ New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Schedule 
 
 Creates one configuration object for **Start-Action1Automation**,
 **New-Action1Automation**, or **Update-Action1Automation**. Build actions first
-with **New-Action1AutomationAction**. For explicit run-now timing, use
+with **New-Action1AutomationAction**. All timing must be supplied through Schedule.
+For run-now timing, use
 **New-Action1AutomationSchedule -RunNow -RetryMinutes** and pass its result as
-Schedule. A positive RetryMinutes value directly on this command also builds a
-run configuration. Other schedule kinds build configurations for saved automations.
-RetryMinutes and StartTime cannot be combined with Schedule.
+Schedule. Other schedule kinds build configurations for saved automations.
+Set the retry window with New-Action1AutomationSchedule -RetryMinutes.
 
 The configured session base URI selects the API format. For ETP, every call
 generates a fresh configuration GUID and reads organization_id from
 **Get-Action1DefaultOrgId**. Configure the default organization before building.
-Run-now configurations include the timestamp from RunNow timing, or the current
-UTC start time unless StartTime is supplied. Configurations with schedule settings
+ETP run-now configurations copy start_time from the supplied timing object;
+this builder does not generate a timestamp. Configurations with schedule settings
 exclude start_time. The default API produces flat configuration fields without
-ETP identity fields or start_time and rejects an explicit StartTime parameter.
+ETP identity fields or start_time.
 **Start-Action1Automation** converts either API's configuration to RunNow timing
 on submission, removing settings and settings_timezone and setting start_time to
 the current UTC time, even when this builder supplied a different timestamp.
@@ -192,24 +186,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -RetryMinutes
-
-Positive retry deadline or maintenance window in minutes, serialized as a string.
-Required when building a run without Schedule. RunNow timing can also be supplied
-through New-Action1AutomationSchedule -RunNow and Schedule.
-
-```yaml
-Type: Int32
-Parameter Sets: Create
-Aliases:
-
-Required: True
-Position: Named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Schedule
 
 Timing returned by New-Action1AutomationSchedule, or a dictionary or PSCustomObject.
@@ -217,7 +193,7 @@ RunNow requires retry_minutes and a valid UTC start_time in yyyy-MM-dd_HH-mm-ss
 format, with no settings or settings_timezone fields. The ETP configuration copies
 both fields; the default API copies only retry_minutes. Schedule timing for a saved automation
 requires retry_minutes, settings, and settings_timezone and excludes start_time.
-Mixed timing fields are rejected. Cannot be combined with RetryMinutes or StartTime.
+Required for every configuration. Mixed timing fields are rejected.
 DISABLED prepares timing that prevents execution when the automation is saved.
 
 ```yaml
@@ -228,24 +204,6 @@ Aliases:
 Required: True
 Position: Named
 Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -StartTime
-
-ETP configuration start time, converted to UTC and formatted as yyyy-MM-dd_HH-mm-ss.
-Rejected for the default API and unavailable for configurations with schedule settings.
-Start-Action1Automation replaces this value with the current UTC time when submitting.
-
-```yaml
-Type: DateTimeOffset
-Parameter Sets: Create
-Aliases:
-
-Required: False
-Position: Named
-Default value: Current UTC time
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

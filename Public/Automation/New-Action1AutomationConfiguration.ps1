@@ -6,43 +6,32 @@
 # (c) Action1 Corporation
 
 function New-Action1AutomationConfiguration {
-    [CmdletBinding(DefaultParameterSetName = 'Create', PositionalBinding = $false)]
+    [CmdletBinding(DefaultParameterSetName = 'CreateSchedule', PositionalBinding = $false)]
     [OutputType([PSCustomObject])]
     param(
-        [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
         [Parameter(Mandatory = $true, ParameterSetName = 'CreateSchedule')]
         [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$Name,
 
-        [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
         [Parameter(Mandatory = $true, ParameterSetName = 'CreateSchedule')]
         [ValidateNotNullOrEmpty()]
         [object[]]$Actions,
 
-        [Parameter(Mandatory = $true, ParameterSetName = 'Create')]
-        [ValidateRange(1, [int]::MaxValue)]
-        [int]$RetryMinutes,
-
         [Parameter(Mandatory = $true, ParameterSetName = 'CreateSchedule')]
         [ValidateNotNull()]
         [ValidateScript({ Test-Action1AutomationSchedule -Schedule $_ -ErrorAction Stop })]
-        [object]$Schedule,
-
-        [Parameter(ParameterSetName = 'Create')]
-        [DateTimeOffset]$StartTime = [DateTimeOffset]::UtcNow
+        [object]$Schedule
     )
 
-    if ($PSBoundParameters.ContainsKey('Schedule')) {
-        # ValidateScript validates collection elements; also reject the collection itself.
-        try {
-            $null = Test-Action1AutomationSchedule -Schedule $Schedule -ErrorAction Stop
-        }
-        catch {
-            Write-Action1Debug $_.Exception.Message
-            Write-Error "Invalid automation schedule settings: $($_.Exception.Message)" `
-                -ErrorAction $ErrorActionPreference
-            return
-        }
+    # ValidateScript validates collection elements; also reject the collection itself.
+    try {
+        $null = Test-Action1AutomationSchedule -Schedule $Schedule -ErrorAction Stop
+    }
+    catch {
+        Write-Action1Debug $_.Exception.Message
+        Write-Error "Invalid automation schedule settings: $($_.Exception.Message)" `
+            -ErrorAction $ErrorActionPreference
+        return
     }
     try {
         $version = Get-Action1ApiVersion -ErrorAction Stop
@@ -51,18 +40,10 @@ function New-Action1AutomationConfiguration {
         Write-Error -ErrorRecord $_ -ErrorAction $ErrorActionPreference
         return
     }
-    if ($version -eq $Script:Action1_ApiVersionDefault -and
-        $PSBoundParameters.ContainsKey('StartTime')) {
-        Write-Error "StartTime applies only to API $Script:Action1_ApiVersionETP automation configurations." -ErrorAction $ErrorActionPreference
-        return
-    }
-
-    $operation = 'RunNow'
-    if ($PSBoundParameters.ContainsKey('Schedule')) {
-        $scheduleObject = [pscustomobject]$Schedule
-        if ($scheduleObject.PSObject.Properties.Name -notcontains 'start_time') {
-            $operation = 'Schedule'
-        }
+    $scheduleObject = [pscustomobject]$Schedule
+    $operation = 'Schedule'
+    if ($scheduleObject.PSObject.Properties.Name -contains 'start_time') {
+        $operation = 'RunNow'
     }
     try {
         $template = Get-Action1AutomationTemplate -Name $operation -ErrorAction Stop
@@ -84,50 +65,29 @@ function New-Action1AutomationConfiguration {
         }
         $config.id = (New-Guid).Guid
         $config.organization_id = $organizationId
-        if ($operation -eq 'RunNow') {
-            $config.start_time = $StartTime.UtcDateTime.ToString(
-                $Script:Action1_ApiTimestampTemplate, [cultureinfo]::InvariantCulture
-            )
-        }
     }
     else {
         $config.PSObject.Properties.Remove('endpoints')
     }
 
     $propertyMap = [ordered]@{
-        Name            = 'name'
-        Actions         = 'actions'
-        RetryMinutes    = 'retry_minutes'
-        StartTime       = 'start_time'
+        Name    = 'name'
+        Actions = 'actions'
     }
-    if ($PSBoundParameters.ContainsKey('Schedule')) {
-        $timingProperties = @('retry_minutes', 'settings', 'settings_timezone')
-        if ($operation -eq 'RunNow') {
-            $timingProperties = @('retry_minutes')
-            if ($version -eq $Script:Action1_ApiVersionETP) {
-                $timingProperties += 'start_time'
-            }
+    $timingProperties = @('retry_minutes', 'settings', 'settings_timezone')
+    if ($operation -eq 'RunNow') {
+        $timingProperties = @('retry_minutes')
+        if ($version -eq $Script:Action1_ApiVersionETP) {
+            $timingProperties += 'start_time'
         }
-        foreach ($propertyName in $timingProperties) {
-            $config | Add-Member -NotePropertyName $propertyName `
-                -NotePropertyValue $scheduleObject.$propertyName -Force
-        }
-        if ($operation -eq 'Schedule') {
-            # A schedule uses its expression's clock time, not a run-now start time.
-            $config.PSObject.Properties.Remove('start_time')
-        }
+    }
+    foreach ($propertyName in $timingProperties) {
+        $config | Add-Member -NotePropertyName $propertyName `
+            -NotePropertyValue $scheduleObject.$propertyName -Force
     }
     foreach ($parameterName in $propertyMap.Keys) {
         if ($PSBoundParameters.ContainsKey($parameterName)) {
             $value = $PSBoundParameters[$parameterName]
-            if ($parameterName -eq 'RetryMinutes') {
-                $value = [string]$value
-            }
-            elseif ($parameterName -eq 'StartTime') {
-                $value = $StartTime.UtcDateTime.ToString(
-                    $Script:Action1_ApiTimestampTemplate, [cultureinfo]::InvariantCulture
-                )
-            }
             $config | Add-Member -NotePropertyName $propertyMap[$parameterName] `
                 -NotePropertyValue $value -Force
         }

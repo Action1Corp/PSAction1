@@ -23,11 +23,11 @@ InModuleScope PSAction1 {
             $script:builderParams = @{
                 Name         = 'Synthetic automation'
                 Actions      = @($script:builderAction)
-                RetryMinutes = 60
+                Schedule     = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
             }
             $script:builderSchedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
             $script:scheduledBuilderParams = $script:builderParams.Clone()
-            $script:scheduledBuilderParams.Remove('RetryMinutes')
+            $script:scheduledBuilderParams.Remove('Schedule')
             Mock Invoke-Action1ApiRequest { throw 'Builders must not call the API.' }
             Mock Invoke-WebRequest { throw 'Tests must not call the network.' }
         }
@@ -87,10 +87,10 @@ InModuleScope PSAction1 {
             $body.endpoints | Should BeNullOrEmpty
         }
 
-        It 'builds API 4 run-now identity and converts an explicit time to UTC' {
+        It 'builds API 4 run-now identity and copies the supplied timestamp' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
-            $body = New-Action1AutomationConfiguration @builderParams `
-                -StartTime ([DateTimeOffset]'2026-11-25T15:00:00+01:00')
+            $builderParams.Schedule.start_time = '2026-11-25_14-00-00'
+            $body = New-Action1AutomationConfiguration @builderParams
             (Test-Guid $body.id) | Should Be $true
             $body.type | Should Be 'AutomationScheduleConfiguration'
             $body.organization_id | Should Be $script:Action1_Default_Org_Id
@@ -188,7 +188,7 @@ InModuleScope PSAction1 {
             { New-Action1AutomationConfiguration @builderParams -ErrorAction Stop } |
                 Should Throw
             $builderParams.Actions = @($builderAction)
-            $builderParams.RetryMinutes = 0
+            $builderParams.Schedule.retry_minutes = '0'
             { New-Action1AutomationConfiguration @builderParams -ErrorAction Stop } |
                 Should Throw
         }
@@ -337,7 +337,12 @@ InModuleScope PSAction1 {
             $exports.ContainsKey('New-Action1AutomationDefinition') | Should Be $false
             $exports.ContainsKey('New-Action1AutomationScheduleDefinition') | Should Be $false
             $command = Get-Command New-Action1AutomationConfiguration
-            $command.ParameterSets.Count | Should Be 2
+            $command.ParameterSets.Count | Should Be 1
+            $command.DefaultParameterSet | Should Be 'CreateSchedule'
+            $command.Parameters.ContainsKey('StartTime') | Should Be $false
+            $command.Parameters.ContainsKey('RetryMinutes') | Should Be $false
+            $command.ParameterSets[0].Parameters.Where({ $_.Name -eq 'Schedule' }).IsMandatory |
+                Should Be $true
             $command.Parameters.ContainsKey('ExistingAutomation') | Should Be $false
         }
 
@@ -350,7 +355,10 @@ InModuleScope PSAction1 {
         It 'returns one fresh PSCustomObject for each configuration format' {
             foreach ($version in @('3.0', '4.0')) {
                 $script:Action1_BaseURI = "https://example.invalid/api/$version"
-                foreach ($options in @(@{ RetryMinutes = 60 }, @{ Schedule = $builderSchedule })) {
+                foreach ($options in @(
+                    @{ Schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60 }
+                    @{ Schedule = $builderSchedule }
+                )) {
                     $output = @(New-Action1AutomationConfiguration @scheduledBuilderParams @options)
                     $output.Count | Should Be 1
                     ($output[0] -is [PSCustomObject]) | Should Be $true
@@ -381,6 +389,25 @@ InModuleScope PSAction1 {
                 Should Throw
             { New-Action1AutomationConfiguration @builderParams -SettingsTimezone UTC -ErrorAction Stop } |
                 Should Throw
+        }
+
+        It 'requires explicit schedule timing and rejects direct timing parameters in API <Version>' -TestCases @(
+            @{ Version = '3.0' }
+            @{ Version = '4.0' }
+        ) {
+            param($Version)
+            $script:Action1_BaseURI = "https://example.invalid/api/$Version"
+            $command = Get-Command New-Action1AutomationConfiguration
+            $missingSchedule = @($command.ParameterSets | Where-Object {
+                -not ($_.Parameters | Where-Object { $_.Name -eq 'Schedule' -and $_.IsMandatory })
+            })
+            $missingSchedule.Count | Should Be 0
+            { New-Action1AutomationConfiguration @builderParams -RetryMinutes 60 -ErrorAction Stop } |
+                Should Throw 'A parameter cannot be found that matches parameter name'
+            { New-Action1AutomationConfiguration @builderParams `
+                    -StartTime ([DateTimeOffset]::UtcNow) -ErrorAction Stop } |
+                Should Throw 'A parameter cannot be found that matches parameter name'
+            Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
         }
 
         It 'rejects null and whitespace schedule overrides' {

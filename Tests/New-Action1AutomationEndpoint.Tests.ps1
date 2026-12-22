@@ -116,7 +116,7 @@ InModuleScope PSAction1 {
             $action = New-Action1AutomationAction -Name Test -TemplateId run_script `
                 -Parameters @{ run_script_id = 'synthetic_script' }
             $configuration = New-Action1AutomationConfiguration -Name Test -Actions @($action) `
-                -RetryMinutes 60
+                -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 60)
             $body = ConvertTo-Action1AutomationRequestBody -Configuration $configuration `
                 -Endpoints $references -Operation RunNow
             $body.endpoints.Count | Should Be 4
@@ -150,7 +150,7 @@ InModuleScope PSAction1 {
             $references = @($references)
             $action = New-Action1AutomationAction -Name Test -TemplateId reboot -Parameters @{}
             foreach ($scheduled in @($false, $true)) {
-                $options = @{ RetryMinutes = 60 }
+                $options = @{ Schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60 }
                 if ($scheduled) {
                     $options = @{
                         Schedule = New-Action1AutomationSchedule -Weekly -DaysOfWeek Mon,Wed `

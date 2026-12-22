@@ -260,7 +260,8 @@ InModuleScope PSAction1 {
         }
 
         It 'builds a schedule from explicit run fields without retaining its start time' {
-            $source = New-Action1AutomationConfiguration @scheduleParams -RetryMinutes 60
+            $source = New-Action1AutomationConfiguration @scheduleParams `
+                -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 60)
             $body = New-Action1AutomationConfiguration -Name $source.name `
                 -Actions $source.actions -Schedule $validSchedule
             $body.start_time | Should BeNullOrEmpty

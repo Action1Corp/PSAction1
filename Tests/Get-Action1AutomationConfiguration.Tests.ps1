@@ -225,7 +225,7 @@ InModuleScope PSAction1 {
             $stored = Get-Action1AutomationConfiguration $source
             $script:Action1_Default_Org_Id = '33333333-3333-3333-3333-333333333333'
             $run = New-Action1AutomationConfiguration -Name 'New run' -Actions $stored.actions `
-                -RetryMinutes 120
+                -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 120)
             $schedule = New-Action1AutomationConfiguration -Name 'New schedule' `
                 -Actions $stored.actions `
                 -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 480)

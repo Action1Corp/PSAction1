@@ -399,7 +399,7 @@ InModuleScope PSAction1 {
             param($CommandName)
 
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0/'
-            $options = @{ RetryMinutes = 60 }
+            $options = @{ Schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60 }
             if ($CommandName -ne 'Start-Action1Automation') {
                 $options = @{
                     Schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
