@@ -16,13 +16,13 @@ Builds an automation action that runs a library script or inline script.
 ### RunScript (Default)
 
 ```
-New-Action1AutomationRunScriptAction -Name <string> -ScriptId <string> [-DisplaySummary <string>] [-ScriptParameters <Object[]>] [-ConditionScriptText <string>] [-ConditionScriptFileName <string>] [-ConditionScriptLanguage <string>] [-RebootExitCodes <string>] [-RebootOptions <Object>] [-ActionId <string>] [<CommonParameters>]
+New-Action1AutomationRunScriptAction -Name <string> -ScriptId <string> [-DisplaySummary <string>] [-ScriptParameters <PSCustomObject[]>] [-ConditionScriptText <string>] [-ConditionScriptFileName <string>] [-ConditionScriptLanguage <string>] [-RebootExitCodes <string>] [-RebootOptions <PSCustomObject>] [-ActionId <string>] [<CommonParameters>]
 ```
 
 ### InlineScript
 
 ```
-New-Action1AutomationRunScriptAction -Name <string> -ScriptText <string> -ScriptLanguage <string> -Platform <string> [-DisplaySummary <string>] [-ScriptFileName <string>] [-ScriptParameters <Object[]>] [-ConditionScriptText <string>] [-ConditionScriptFileName <string>] [-ConditionScriptLanguage <string>] [-RebootExitCodes <string>] [-RebootOptions <Object>] [-ActionId <string>] [<CommonParameters>]
+New-Action1AutomationRunScriptAction -Name <string> -ScriptText <string> -ScriptLanguage <string> -Platform <string> [-DisplaySummary <string>] [-ScriptFileName <string>] [-ScriptParameters <PSCustomObject[]>] [-ConditionScriptText <string>] [-ConditionScriptFileName <string>] [-ConditionScriptLanguage <string>] [-RebootExitCodes <string>] [-RebootOptions <PSCustomObject>] [-ActionId <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -243,10 +243,10 @@ Accept wildcard characters: False
 
 ### -RebootOptions
 
-Reboot behavior for this action. Supply a dictionary or PSCustomObject with auto_reboot as yes or no. Optional show_message also accepts yes or no. If show_message is yes, provide nonempty message_text and a nonnegative integer timeout. Optional message_text must be a string; timeout must be an Int32 or Int64. A copy is returned with canonical lowercase yes/no values; extra option fields are preserved.
+Reboot behavior for this action. Supply a PSCustomObject or dictionary with auto_reboot as yes or no. Optional show_message also accepts yes or no. If show_message is yes, provide nonempty message_text and a nonnegative integer timeout. Optional message_text must be a string; timeout must be an Int32 or Int64. A copy is returned with canonical lowercase yes/no values; extra option fields are preserved.
 
 ```yaml
-Type: Object
+Type: PSCustomObject
 Parameter Sets: (All)
 Aliases:
 
@@ -308,10 +308,10 @@ Accept wildcard characters: False
 
 ### -ScriptParameters
 
-RunScript invocation arguments mapped to run_script_params. Entries must be dictionaries or PSCustomObjects with nonempty name and type strings and a present string value; empty string values are allowed. Supply numeric and Boolean argument text as strings, such as value = '0' or value = 'false', even when type is Int. These are name/type/value arguments, not name/type/default script definitions. Empty arrays are allowed; omission uses the template's empty array.
+A PSCustomObject array of RunScript invocation arguments mapped to run_script_params. Dictionary entries are also supported. Each entry must have nonempty name and type strings and a present string value; empty string values are allowed. Supply numeric and Boolean argument text as strings, such as value = '0' or value = 'false', even when type is Int. These are name/type/value arguments, not name/type/default script definitions. Empty arrays are allowed; omission uses the template's empty array.
 
 ```yaml
-Type: Object[]
+Type: PSCustomObject[]
 Parameter Sets: (All)
 Aliases:
 

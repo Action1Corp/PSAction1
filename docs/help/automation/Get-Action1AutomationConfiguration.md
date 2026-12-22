@@ -15,7 +15,7 @@ Extracts the configuration of a saved automation for inspection, updates, or reu
 
 ### ByAutomation (Default)
 ```
-Get-Action1AutomationConfiguration [-Automation] <Object> [<CommonParameters>]
+Get-Action1AutomationConfiguration [-Automation] <PSCustomObject> [<CommonParameters>]
 ```
 
 ### ById
@@ -25,7 +25,7 @@ Get-Action1AutomationConfiguration -AutomationId <String> [<CommonParameters>]
 
 ## DESCRIPTION
 
-Accepts one dictionary or PSCustomObject with type AutomationSchedule returned
+Accepts one PSCustomObject with type AutomationSchedule returned
 by **Get-Action1Automation**, including pipeline input by value, and returns one
 configuration object. Extraction from Automation runs locally without resolving
 the session API version, making requests, or signing. Both supported response
@@ -159,11 +159,11 @@ signing and PATCH. Configure **Set-Action1Sign** before real ETP submission.
 
 ### -Automation
 
-One AutomationSchedule dictionary or PSCustomObject returned by
+One AutomationSchedule PSCustomObject or dictionary returned by
 Get-Action1Automation. Accepts pipeline input by value. Cannot be combined with AutomationId.
 
 ```yaml
-Type: Object
+Type: PSCustomObject
 Parameter Sets: ByAutomation
 Aliases:
 
@@ -196,7 +196,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-### System.Object
+### System.Management.Automation.PSCustomObject
 
 You can pipe automation objects to the Automation parameter.
 

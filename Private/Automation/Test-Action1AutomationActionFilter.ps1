@@ -18,7 +18,7 @@ function Test-Action1AutomationActionFilter {
     $null = Assert-Action1AutomationSchema -InputObject $Filter -SchemaName Filter -ErrorAction Stop
     if (
         $Filter -isnot [System.Collections.IDictionary] -and
-        $Filter -isnot [PSCustomObject]
+        $Filter -isnot [System.Management.Automation.PSCustomObject]
     ) {
         throw 'Each filter must be an object.'
     }

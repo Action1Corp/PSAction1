@@ -25,12 +25,12 @@ function New-Action1AutomationUpdateRingAction {
         [Parameter()]
         [AllowEmptyCollection()]
         [ValidateNotNull()]
-        [object[]]$Filters,
+        [PSCustomObject[]]$Filters,
 
         [Parameter()]
         [AllowEmptyCollection()]
         [ValidateNotNull()]
-        [object[]]$ExcludedUpdates,
+        [PSCustomObject[]]$ExcludedUpdates,
 
         [Parameter()]
         [bool]$RequireUpdateApproval,
@@ -44,7 +44,7 @@ function New-Action1AutomationUpdateRingAction {
 
         [Parameter()]
         [ValidateNotNull()]
-        [object]$RebootOptions,
+        [PSCustomObject]$RebootOptions,
 
         [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$ActionId = (New-Guid).Guid

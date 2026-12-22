@@ -20,7 +20,7 @@ function New-Action1AutomationConfiguration {
         [Parameter(Mandatory = $true, ParameterSetName = 'CreateSchedule')]
         [ValidateNotNull()]
         [ValidateScript({ Test-Action1AutomationSchedule -Schedule $_ -ErrorAction Stop })]
-        [object]$Schedule
+        [PSCustomObject]$Schedule
     )
 
     # ValidateScript validates collection elements; also reject the collection itself.

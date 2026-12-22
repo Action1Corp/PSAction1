@@ -16,7 +16,7 @@ Builds an automation action that deploys updates.
 ### DeployUpdate (Default)
 
 ```
-New-Action1AutomationDeployUpdateAction -Name <string> -Scope <string> [-DisplaySummary <string>] [-Filters <Object[]>] [-ExcludedUpdates <Object[]>] [-RequireUpdateApproval <bool>] [-AutomaticApproveUpdates <bool>] [-AutomaticInstallDelayDays <int>] [-RebootOptions <Object>] [-ActionId <string>] [<CommonParameters>]
+New-Action1AutomationDeployUpdateAction -Name <string> -Scope <string> [-DisplaySummary <string>] [-Filters <PSCustomObject[]>] [-ExcludedUpdates <PSCustomObject[]>] [-RequireUpdateApproval <bool>] [-AutomaticApproveUpdates <bool>] [-AutomaticInstallDelayDays <int>] [-RebootOptions <PSCustomObject>] [-ActionId <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -162,10 +162,10 @@ Accept wildcard characters: False
 
 ### -ExcludedUpdates
 
-Excluded package/version selections for DeployUpdate or UpdateRing. Uses the same entry shape as Packages. An explicitly empty array is allowed and preserved.
+A PSCustomObject array of excluded package/version selections for DeployUpdate or UpdateRing. Each entry maps one package ID to a version string; dictionaries are also supported. An explicitly empty array is allowed and preserved.
 
 ```yaml
-Type: Object[]
+Type: PSCustomObject[]
 Parameter Sets: (All)
 Aliases:
 
@@ -178,7 +178,7 @@ Accept wildcard characters: False
 
 ### -Filters
 
-Filters for DeployUpdate or UpdateRing. Use New-Action1AutomationActionFilter or objects with name, values, and operator. Each values collection must contain nonempty strings; operator is include or exclude. MatchingFilters requires at least one filter.
+A PSCustomObject array of filters for DeployUpdate or UpdateRing. Use New-Action1AutomationActionFilter or PSCustomObject or dictionary entries with name, values, and operator. Each values collection must contain nonempty strings; operator is include or exclude. MatchingFilters requires at least one filter.
 
 Known fixed-choice filters (update_security_severities, update_sources, and
 update_types) are validated using the same local definitions as
@@ -188,7 +188,7 @@ and update_vendors preserve free text, including asterisks and other symbols.
 Unknown names retain structural validation. Filter ordering and contents are preserved.
 
 ```yaml
-Type: Object[]
+Type: PSCustomObject[]
 Parameter Sets: (All)
 Aliases:
 
@@ -217,10 +217,10 @@ Accept wildcard characters: False
 
 ### -RebootOptions
 
-Reboot behavior for this action. Supply a dictionary or PSCustomObject with auto_reboot as yes or no. Optional show_message also accepts yes or no. If show_message is yes, provide nonempty message_text and a nonnegative integer timeout. Optional message_text must be a string; timeout must be an Int32 or Int64. A copy is returned with canonical lowercase yes/no values; extra option fields are preserved.
+Reboot behavior for this action. Supply a PSCustomObject or dictionary with auto_reboot as yes or no. Optional show_message also accepts yes or no. If show_message is yes, provide nonempty message_text and a nonnegative integer timeout. Optional message_text must be a string; timeout must be an Int32 or Int64. A copy is returned with canonical lowercase yes/no values; extra option fields are preserved.
 
 ```yaml
-Type: Object
+Type: PSCustomObject
 Parameter Sets: (All)
 Aliases:
 

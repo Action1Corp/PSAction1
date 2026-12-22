@@ -15,7 +15,7 @@ Extracts endpoint and endpoint-group references from a saved automation for reus
 
 ### ByAutomation (Default)
 ```
-Get-Action1AutomationEndpoints [-Automation] <Object> [<CommonParameters>]
+Get-Action1AutomationEndpoints [-Automation] <PSCustomObject> [<CommonParameters>]
 ```
 
 ### ById
@@ -121,13 +121,13 @@ submission, and use **Get-Action1AutomationInstances** to inspect executions.
 
 ### -Automation
 
-One object with type AutomationSchedule returned by **Get-Action1Automation**,
-as a dictionary or PSCustomObject. The endpoints collection is read from the
+One PSCustomObject with type AutomationSchedule returned by **Get-Action1Automation**,
+or an equivalent dictionary. The endpoints collection is read from the
 resource root, outside the configuration property in an ETP response. Accepts
 pipeline input by value. Cannot be combined with AutomationId.
 
 ```yaml
-Type: Object
+Type: PSCustomObject
 Parameter Sets: ByAutomation
 Aliases:
 
@@ -162,7 +162,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-### System.Object
+### System.Management.Automation.PSCustomObject
 
 You can pipe automation objects to the Automation parameter.
 

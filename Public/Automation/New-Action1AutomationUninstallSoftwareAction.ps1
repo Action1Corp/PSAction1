@@ -20,11 +20,11 @@ function New-Action1AutomationUninstallSoftwareAction {
 
         [Parameter(Mandatory = $true, ParameterSetName = 'UninstallSoftware')]
         [ValidateNotNullOrEmpty()]
-        [object[]]$Packages,
+        [PSCustomObject[]]$Packages,
 
         [Parameter()]
         [ValidateNotNull()]
-        [object]$RebootOptions,
+        [PSCustomObject]$RebootOptions,
 
         [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$ActionId = (New-Guid).Guid

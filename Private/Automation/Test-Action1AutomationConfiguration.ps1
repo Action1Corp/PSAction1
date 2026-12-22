@@ -21,7 +21,7 @@ function Test-Action1AutomationConfiguration {
     $null = Assert-Action1AutomationSchema -InputObject $Configuration -SchemaName Configuration -ErrorAction Stop
     if (
         $Configuration -isnot [System.Collections.IDictionary] -and
-        $Configuration -isnot [PSCustomObject]
+        $Configuration -isnot [System.Management.Automation.PSCustomObject]
     ) {
         throw 'Configuration must be a dictionary or PSCustomObject.'
     }

@@ -11,7 +11,7 @@ function Test-Action1AutomationSchedule {
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNull()]
-        [object]$Schedule,
+        [PSCustomObject]$Schedule,
 
         [ValidateSet('RunNow', 'Schedule')]
         [string]$Operation
@@ -20,7 +20,7 @@ function Test-Action1AutomationSchedule {
     $null = Assert-Action1AutomationSchema -InputObject $Schedule -SchemaName Schedule -ErrorAction Stop
     if (
         $Schedule -isnot [System.Collections.IDictionary] -and
-        $Schedule -isnot [PSCustomObject]
+        $Schedule -isnot [System.Management.Automation.PSCustomObject]
     ) {
         throw 'Schedule must be a dictionary or PSCustomObject, not JSON text or an array.'
     }

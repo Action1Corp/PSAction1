@@ -49,7 +49,7 @@ function ConvertTo-Action1AutomationActionParameters {
         foreach ($selection in $parameters[$propertyName]) {
             if (
                 $selection -isnot [System.Collections.IDictionary] -and
-                $selection -isnot [PSCustomObject]
+                $selection -isnot [System.Management.Automation.PSCustomObject]
             ) {
                 throw "$propertyName entries must be package ID-to-version objects."
             }
@@ -117,7 +117,7 @@ function ConvertTo-Action1AutomationActionParameters {
         foreach ($argument in $parameters['run_script_params']) {
             if (
                 $argument -isnot [System.Collections.IDictionary] -and
-                $argument -isnot [PSCustomObject]
+                $argument -isnot [System.Management.Automation.PSCustomObject]
             ) {
                 throw 'ScriptParameters entries must be objects with name, type, and value.'
             }
@@ -143,7 +143,7 @@ function ConvertTo-Action1AutomationActionParameters {
         $options = $parameters['reboot_options']
         if (
             $options -isnot [System.Collections.IDictionary] -and
-            $options -isnot [PSCustomObject]
+            $options -isnot [System.Management.Automation.PSCustomObject]
         ) {
             throw 'RebootOptions must be a dictionary or PSCustomObject.'
         }

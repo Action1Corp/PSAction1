@@ -30,7 +30,7 @@ function Test-Action1AutomationAction {
     }
     if (
         $Action.params -isnot [System.Collections.IDictionary] -and
-        $Action.params -isnot [PSCustomObject]
+        $Action.params -isnot [System.Management.Automation.PSCustomObject]
     ) {
         throw 'Each action must have a params object.'
     }

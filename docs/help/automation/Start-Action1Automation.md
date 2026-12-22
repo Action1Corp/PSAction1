@@ -14,7 +14,7 @@ Runs an automation immediately, creating an automation instance in the current o
 ## SYNTAX
 
 ```
-Start-Action1Automation [-AutomationConfiguration] <Object> [-Endpoints] <Object[]> [-Force] [-WhatIf]
+Start-Action1Automation [-AutomationConfiguration] <PSCustomObject> [-Endpoints] <PSCustomObject[]> [-Force] [-WhatIf]
  [-Confirm] [<CommonParameters>]
 ```
 
@@ -189,7 +189,7 @@ even with Force.
 
 ### -AutomationConfiguration
 
-Specifies configuration fields directly as a dictionary or PSCustomObject, normally
+Specifies configuration fields directly as a PSCustomObject or dictionary, normally
 returned by **New-Action1AutomationConfiguration** or
 **Get-Action1AutomationConfiguration**. Excludes endpoints, signatures,
 and the configuration wrapper used in ETP request bodies. Accepts saved schedule
@@ -202,7 +202,7 @@ the supplied configuration unchanged.
 
 
 ```yaml
-Type: Object
+Type: PSCustomObject
 Parameter Sets: (All)
 Aliases:
 
@@ -231,14 +231,14 @@ Accept wildcard characters: False
 
 ### -Endpoints
 
-The complete array of endpoint and endpoint-group references, built with
+The complete PSCustomObject array of endpoint and endpoint-group references, built with
 **New-Action1AutomationEndpoint** or extracted with
 **Get-Action1AutomationEndpoints**. Pass the collection separately from
-AutomationConfiguration. At least one target is required. Empty or null collections,
+AutomationConfiguration. Dictionary entries are also supported. At least one target is required. Empty or null collections,
 null entries, and malformed references are rejected.
 
 ```yaml
-Type: Object[]
+Type: PSCustomObject[]
 Parameter Sets: (All)
 Aliases:
 

@@ -11,12 +11,12 @@ function Start-Action1Automation {
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
-        [object]$AutomationConfiguration,
+        [PSCustomObject]$AutomationConfiguration,
 
         [Parameter(Mandatory = $true)]
         [AllowEmptyCollection()]
         [ValidateNotNull()]
-        [object[]]$Endpoints,
+        [PSCustomObject[]]$Endpoints,
 
         [switch]$Force
     )
@@ -35,7 +35,7 @@ function Start-Action1Automation {
     try {
         if (
             $AutomationConfiguration -isnot [System.Collections.IDictionary] -and
-            $AutomationConfiguration -isnot [PSCustomObject]
+            $AutomationConfiguration -isnot [System.Management.Automation.PSCustomObject]
         ) {
             Write-Error 'Configuration must be a dictionary or PSCustomObject.' -ErrorAction $ErrorActionPreference
             return

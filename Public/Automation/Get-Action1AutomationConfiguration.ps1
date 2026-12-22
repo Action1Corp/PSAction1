@@ -12,7 +12,7 @@ function Get-Action1AutomationConfiguration {
         [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true,
             ParameterSetName = 'ByAutomation')]
         [ValidateNotNull()]
-        [object]$Automation,
+        [PSCustomObject]$Automation,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'ById')]
         [ValidateNotNullOrEmpty()]
@@ -27,7 +27,7 @@ function Get-Action1AutomationConfiguration {
         }
         if (
             $automationObject -isnot [System.Collections.IDictionary] -and
-            $automationObject -isnot [PSCustomObject]
+            $automationObject -isnot [System.Management.Automation.PSCustomObject]
         ) {
             throw 'Automation must be one automation object returned by Get-Action1Automation.'
         }
@@ -42,7 +42,7 @@ function Get-Action1AutomationConfiguration {
         if ($nested) {
             if (
                 $source.configuration -isnot [System.Collections.IDictionary] -and
-                $source.configuration -isnot [PSCustomObject]
+                $source.configuration -isnot [System.Management.Automation.PSCustomObject]
             ) {
                 throw 'The automation configuration must be a dictionary or PSCustomObject.'
             }

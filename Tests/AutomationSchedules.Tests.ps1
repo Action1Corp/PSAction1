@@ -195,10 +195,21 @@ InModuleScope PSAction1 {
             }
         }
 
-        It 'accepts dictionaries and copies only timing fields without retaining the source' {
-            $manual = @{
+        It 'accepts <Kind> timing and copies only timing fields without retaining the source' -TestCases @(
+            @{ Kind = 'PSCustomObject' }
+            @{ Kind = 'dictionary' }
+            @{ Kind = 'ordered dictionary' }
+        ) {
+            param($Kind)
+            $manual = [ordered]@{
                 retry_minutes = '1500'; settings = 'DISABLED'; settings_timezone = 'UTC'
                 extra = 'ignored'
+            }
+            if ($Kind -eq 'PSCustomObject') {
+                $manual = [pscustomobject]$manual
+            }
+            elseif ($Kind -eq 'dictionary') {
+                $manual = @{} + $manual
             }
             $body = New-Action1AutomationConfiguration @scheduleParams -Schedule $manual
             $body.retry_minutes | Should Be '1500'
@@ -281,7 +292,9 @@ InModuleScope PSAction1 {
                 'Test-Action1AutomationSchedule'
             ) | Should Be $false
             $configuration = Get-Command New-Action1AutomationConfiguration
-            $configuration.Parameters['Schedule'].ParameterType | Should Be ([object])
+            $configuration.Parameters['Schedule'].ParameterType | Should Be ([PSCustomObject])
+            (Get-Command Test-Action1AutomationSchedule).Parameters['Schedule'].ParameterType |
+                Should Be ([PSCustomObject])
             $configuration.Parameters.ContainsKey('Settings') | Should Be $false
             $configuration.Parameters.ContainsKey('SettingsTimezone') | Should Be $false
             foreach ($set in $command.ParameterSets) {

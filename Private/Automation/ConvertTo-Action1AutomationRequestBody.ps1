@@ -25,7 +25,7 @@ function ConvertTo-Action1AutomationRequestBody {
     $apiVersion = Get-Action1ApiVersion -ErrorAction Stop
     if (
         $Configuration -isnot [System.Collections.IDictionary] -and
-        $Configuration -isnot [PSCustomObject]
+        $Configuration -isnot [System.Management.Automation.PSCustomObject]
     ) {
         throw 'AutomationConfiguration must be a dictionary or PSCustomObject.'
     }
@@ -46,7 +46,7 @@ function ConvertTo-Action1AutomationRequestBody {
         }
         if (
             $endpoint -isnot [System.Collections.IDictionary] -and
-            $endpoint -isnot [PSCustomObject]
+            $endpoint -isnot [System.Management.Automation.PSCustomObject]
         ) {
             throw 'Each endpoint reference must be a dictionary or PSCustomObject.'
         }

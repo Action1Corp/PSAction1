@@ -14,12 +14,12 @@ function Update-Action1Automation {
         [string]$AutomationId,
 
         [ValidateNotNullOrEmpty()]
-        [object]$AutomationConfiguration,
+        [PSCustomObject]$AutomationConfiguration,
 
         [Parameter(Mandatory = $true)]
         [AllowEmptyCollection()]
         [ValidateNotNull()]
-        [object[]]$Endpoints,
+        [PSCustomObject[]]$Endpoints,
 
         [switch]$Force
     )

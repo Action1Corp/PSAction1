@@ -20,7 +20,7 @@ function New-Action1AutomationRebootAction {
 
         [Parameter(Mandatory = $true, ParameterSetName = 'Reboot')]
         [ValidateNotNull()]
-        [object]$RebootOptions,
+        [PSCustomObject]$RebootOptions,
 
         [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$ActionId = (New-Guid).Guid

@@ -14,7 +14,7 @@ Describe 'Get-Action1AutomationEndpoints public contract' {
         $command = Get-Command Get-Action1AutomationEndpoints -Module PSAction1
         $command.DefaultParameterSet | Should Be 'ByAutomation'
         ($command.ParameterSets.Name | Sort-Object) -join ',' | Should Be 'ByAutomation,ById'
-        $command.Parameters['Automation'].ParameterType | Should Be ([object])
+        $command.Parameters['Automation'].ParameterType | Should Be ([PSCustomObject])
         $metadata = $command.Parameters['Automation'].ParameterSets['ByAutomation']
         $metadata.IsMandatory | Should Be $true
         $metadata.Position | Should Be 0

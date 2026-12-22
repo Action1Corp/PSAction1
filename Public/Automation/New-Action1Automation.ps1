@@ -11,12 +11,12 @@ function New-Action1Automation {
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
-        [object]$AutomationConfiguration,
+        [PSCustomObject]$AutomationConfiguration,
 
         [Parameter(Mandatory = $true)]
         [AllowEmptyCollection()]
         [ValidateNotNull()]
-        [object[]]$Endpoints,
+        [PSCustomObject[]]$Endpoints,
 
         [switch]$Force
     )

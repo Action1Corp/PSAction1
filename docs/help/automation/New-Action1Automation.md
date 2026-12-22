@@ -14,7 +14,7 @@ Creates an automation in the current Action1 organization.
 ## SYNTAX
 
 ```
-New-Action1Automation [-AutomationConfiguration] <Object> [-Endpoints] <Object[]> [-Force] [-WhatIf] [-Confirm]
+New-Action1Automation [-AutomationConfiguration] <PSCustomObject> [-Endpoints] <PSCustomObject[]> [-Force] [-WhatIf] [-Confirm]
  [<CommonParameters>]
 ```
 
@@ -199,7 +199,7 @@ fields. Use **Stop-Action1AutomationInstance** to stop a running execution.
 
 ### -AutomationConfiguration
 
-Specifies configuration fields directly as a dictionary or PSCustomObject, normally
+Specifies configuration fields directly as a PSCustomObject or dictionary, normally
 returned by **New-Action1AutomationConfiguration**. Excludes endpoints, signatures,
 and the configuration wrapper used in ETP request bodies. The configuration version
 and organization must match the request URI. Configure signing credentials with
@@ -208,7 +208,7 @@ the supplied configuration unchanged.
 
 
 ```yaml
-Type: Object
+Type: PSCustomObject
 Parameter Sets: (All)
 Aliases:
 
@@ -237,14 +237,14 @@ Accept wildcard characters: False
 
 ### -Endpoints
 
-The complete array of endpoint and endpoint-group references, built with
+The complete PSCustomObject array of endpoint and endpoint-group references, built with
 **New-Action1AutomationEndpoint** or extracted with
 **Get-Action1AutomationEndpoints**. Pass the collection separately from
-AutomationConfiguration. An empty array is accepted only for an automation with DISABLED timing;
+AutomationConfiguration. Dictionary entries are also supported. An empty array is accepted only for an automation with DISABLED timing;
 null collections, null entries, and malformed references are rejected.
 
 ```yaml
-Type: Object[]
+Type: PSCustomObject[]
 Parameter Sets: (All)
 Aliases:
 

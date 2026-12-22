@@ -42,7 +42,7 @@ function New-Action1AutomationRunScriptAction {
         [Parameter()]
         [AllowEmptyCollection()]
         [ValidateNotNull()]
-        [object[]]$ScriptParameters,
+        [PSCustomObject[]]$ScriptParameters,
 
         [Parameter()]
         [AllowEmptyString()]
@@ -65,7 +65,7 @@ function New-Action1AutomationRunScriptAction {
 
         [Parameter()]
         [ValidateNotNull()]
-        [object]$RebootOptions,
+        [PSCustomObject]$RebootOptions,
 
         [ValidateScript({ -not [string]::IsNullOrWhiteSpace($_) })]
         [string]$ActionId = (New-Guid).Guid

@@ -12,7 +12,7 @@ function Get-Action1AutomationEndpoints {
         [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true,
             ParameterSetName = 'ByAutomation')]
         [ValidateNotNull()]
-        [object]$Automation,
+        [PSCustomObject]$Automation,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'ById')]
         [ValidateNotNullOrEmpty()]
@@ -27,7 +27,7 @@ function Get-Action1AutomationEndpoints {
         }
         if (
             $automationObject -isnot [System.Collections.IDictionary] -and
-            $automationObject -isnot [PSCustomObject]
+            $automationObject -isnot [System.Management.Automation.PSCustomObject]
         ) {
             throw 'Automation must be one automation object returned by Get-Action1Automation.'
         }
@@ -44,7 +44,7 @@ function Get-Action1AutomationEndpoints {
         $targets = @(foreach ($endpoint in $source.endpoints) {
             if (
                 $endpoint -isnot [System.Collections.IDictionary] -and
-                $endpoint -isnot [PSCustomObject]
+                $endpoint -isnot [System.Management.Automation.PSCustomObject]
             ) {
                 throw 'Each endpoint reference must be a dictionary or PSCustomObject.'
             }

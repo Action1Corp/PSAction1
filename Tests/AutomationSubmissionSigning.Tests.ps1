@@ -160,8 +160,8 @@ InModuleScope PSAction1 {
             param($CommandName)
 
             $command = Get-Command $CommandName
-            $command.Parameters['AutomationConfiguration'].ParameterType | Should Be ([object])
-            $command.Parameters['Endpoints'].ParameterType | Should Be ([object[]])
+            $command.Parameters['AutomationConfiguration'].ParameterType | Should Be ([PSCustomObject])
+            $command.Parameters['Endpoints'].ParameterType | Should Be ([PSCustomObject[]])
             $command.Parameters['Endpoints'].ParameterSets.Values.IsMandatory | Should Be $true
             (Get-Command New-Action1AutomationConfiguration).Parameters.ContainsKey('Endpoints') |
                 Should Be $false

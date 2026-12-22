@@ -52,7 +52,7 @@ New-Action1AutomationSchedule -EveryMinutes <Int32> -Date <DateTime> -At <TimeSp
 Returns one PSCustomObject. RunNow returns the string properties `retry_minutes`
 and `start_time`, using the current UTC time in yyyy-MM-dd_HH-mm-ss format.
 Timing for a saved automation returns three string properties: `retry_minutes`, `settings`,
-and `settings_timezone`. Pass the result to the Schedule parameter of
+and `settings_timezone`. Pass this PSCustomObject directly to the Schedule parameter of
 **New-Action1AutomationConfiguration**. All supported schedule kinds can be used
 with any automation action type. Construction requires no region, credentials,
 organization, signing, or API request, and does not support WhatIf or Confirm.
@@ -85,8 +85,8 @@ hours remaining; one reconnecting at 12:00 does not start. RetryMinutes is
 independent of EveryMinutes, which controls recurrence. Both are positive Int32
 values; neither is derived from the other.
 
-The same private validator checks builder output, manually supplied Schedule
-objects, and the final inherited schedule in the configuration builder. It rejects
+The same private validator accepts PSCustomObject timing and checks builder output,
+manually supplied timing, and the final schedule in the configuration builder. It rejects
 malformed expressions, impossible dates, invalid times, duplicate weekdays,
 unsupported timezones, and missing or incorrectly typed fields. Past dates are
 allowed for rebuilding existing definitions. A monthly day 31 is allowed without

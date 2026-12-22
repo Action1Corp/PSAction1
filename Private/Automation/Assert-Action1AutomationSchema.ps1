@@ -41,7 +41,7 @@ function Assert-Action1AutomationSchema {
             'array' { $validType = $value -is [array] }
             'object' {
                 $validType = $value -is [System.Collections.IDictionary] -or
-                    $value -is [PSCustomObject]
+                    $value -is [System.Management.Automation.PSCustomObject]
             }
             default { throw "Unsupported Automation field type '$($schema.type)'." }
         }

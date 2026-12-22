@@ -15,7 +15,7 @@ Builds an unsigned configuration with actions and timing for saving or running a
 
 ### CreateSchedule (Default)
 ```
-New-Action1AutomationConfiguration -Name <String> -Actions <PSCustomObject[]> -Schedule <Object> [<CommonParameters>]
+New-Action1AutomationConfiguration -Name <String> -Actions <PSCustomObject[]> -Schedule <PSCustomObject> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -32,7 +32,8 @@ with any of these commands; each returns one [PSCustomObject]:
 - **New-Action1AutomationUpdateRingAction**
 
 Collect mixed actions in a [PSCustomObject[]] array and pass it to
-Actions. Their order is preserved. All timing must be supplied through Schedule.
+Actions. Their order is preserved. Supply timing through Schedule as one
+PSCustomObject returned by **New-Action1AutomationSchedule**.
 For run-now timing, use
 **New-Action1AutomationSchedule -RunNow -RetryMinutes** and pass its result as
 Schedule. Other schedule kinds build configurations for saved automations.
@@ -218,7 +219,9 @@ Accept wildcard characters: False
 
 ### -Schedule
 
-Timing returned by New-Action1AutomationSchedule, or a dictionary or PSCustomObject.
+One PSCustomObject containing timing returned by New-Action1AutomationSchedule,
+or constructed manually with `[pscustomobject]@{ ... }`. Existing dictionary inputs
+are normalized to PSCustomObject before their timing fields are read.
 RunNow requires retry_minutes and a valid UTC start_time in yyyy-MM-dd_HH-mm-ss
 format, with no settings or settings_timezone fields. The ETP configuration copies
 both fields; the default API copies only retry_minutes. Schedule timing for a saved automation
@@ -227,7 +230,7 @@ Required for every configuration. Mixed timing fields are rejected.
 DISABLED prepares timing that prevents execution when the automation is saved.
 
 ```yaml
-Type: Object
+Type: PSCustomObject
 Parameter Sets: CreateSchedule
 Aliases:
 
