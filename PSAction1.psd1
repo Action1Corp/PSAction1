@@ -17,7 +17,7 @@
     RootModule        = 'PSAction1.psm1'
 
     # Version number of this module.
-    ModuleVersion     = '1.10.16'
+    ModuleVersion     = '2.0.17'
 
     # Supported PSEditions
     # CompatiblePSEditions = @()
@@ -231,33 +231,56 @@
 
             # ReleaseNotes of this module
             ReleaseNotes = @'
+New features:
+    ETP support
+    NA3 region support
+    EU2 region support
 New cmdlets:
-    Endpoint:
-    'Export-Action1EndpointsJson'
+    Automation:
+        'Get-Action1AutomationInstances'
+        'Get-Action1AutomationInstance'
+        'Get-Action1AutomationInstanceEndpointsResults'
+        'Get-Action1AutomationInstanceEndpointDetails'
+        'Get-Action1Automation'
+        'Get-Action1AutomationConfiguration'
+        'Get-Action1AutomationActions'
+        'Get-Action1AutomationActionFilters'
+        'Get-Action1AutomationSchedule'
+        'Get-Action1AutomationEndpoints'
+        'Get-Action1Automations'
+        'Get-Action1AutomationDeploymentStatuses'
+        'New-Action1AutomationConfiguration'
+        'New-Action1AutomationDeploySoftwareAction'
+        'New-Action1AutomationDeployUpdateAction'
+        'New-Action1AutomationRunScriptAction'
+        'New-Action1AutomationRebootAction'
+        'New-Action1AutomationUninstallSoftwareAction'
+        'New-Action1AutomationUpdateRingAction'
+        'New-Action1AutomationActionFilter'
+        'New-Action1AutomationEndpoint'
+        'New-Action1AutomationSchedule'
+        'New-Action1Automation'
+        'Update-Action1Automation'
+        'Remove-Action1Automation'
+        'Start-Action1Automation'
+        'Stop-Action1AutomationInstance'
 
-    EndpointGroup:
-    'Get-Action1EndpointGroup'
-    'Get-Action1EndpointGroupMembers'
-    'Get-Action1EndpointGroups'
-    'New-Action1EndpointGroup'
-    'Update-Action1EndpointGroup'
-    'Remove-Action1EndpointGroup'
-    'Add-Action1EndpointGroupMembers'
-    'Remove-Action1EndpointGroupMembers'
-    'Export-Action1EndpointGroupsJson'
-    'Export-Action1EndpointGroupMembersJson'
-    
-    User:
-    'Get-Action1User'
-    'Get-Action1UserRoles'
-    'Get-Action1Users'
-    'New-Action1User'
-    'Update-Action1User'
-    'Remove-Action1User'
-    'Export-Action1UserRolesJson'
-    'Export-Action1UsersJson'
-Support new UnitedKingdom(UK) region.
-Update CVEId validation pattern.
+    Script:
+        'Get-Action1Scripts'
+        'Get-Action1Script'
+        'Get-Action1ScriptConfiguration'
+        'New-Action1Script'
+        'New-Action1ScriptConfiguration'
+        'New-Action1ScriptParam'
+        'Update-Action1Script'
+        'Remove-Action1Script'
+
+    Configuration:
+        'Set-Action1Sign'
+        'Set-Action1Region'
+        'Get-Action1Region'
+        'Get-Action1Regions'
+        'Test-Action1ETP'
 '@
 
         } # End of PSData hashtable
