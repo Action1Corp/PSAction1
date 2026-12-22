@@ -13,10 +13,11 @@ Builds an automation action that configures an update ring.
 
 ## SYNTAX
 
-### UpdateRing (Default)
-
 ```
-New-Action1AutomationUpdateRingAction -Name <string> -Scope <string> [-DisplaySummary <string>] [-Filters <PSCustomObject[]>] [-ExcludedUpdates <PSCustomObject[]>] [-RequireUpdateApproval <bool>] [-AutomaticApproveUpdates <bool>] [-AutomaticInstallDelayDays <int>] [-RebootOptions <PSCustomObject>] [-ActionId <string>] [<CommonParameters>]
+New-Action1AutomationUpdateRingAction -Name <String> [-DisplaySummary <String>] -Scope <String>
+ [-Filters <PSObject[]>] [-ExcludedUpdates <PSObject[]>] [-RequireUpdateApproval <Boolean>]
+ [-AutomaticApproveUpdates <Boolean>] [-AutomaticInstallDelayDays <Int32>] [-RebootOptions <PSObject>]
+ [-ActionId <String>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -166,7 +167,7 @@ Accept wildcard characters: False
 A PSCustomObject array of excluded package/version selections for DeployUpdate or UpdateRing. Each entry maps one package ID to a version string; dictionaries are also supported. An explicitly empty array is allowed and preserved.
 
 ```yaml
-Type: PSCustomObject[]
+Type: PSObject[]
 Parameter Sets: (All)
 Aliases:
 
@@ -189,7 +190,7 @@ and update_vendors preserve free text, including asterisks and other symbols.
 Unknown names retain structural validation. Filter ordering and contents are preserved.
 
 ```yaml
-Type: PSCustomObject[]
+Type: PSObject[]
 Parameter Sets: (All)
 Aliases:
 
@@ -206,7 +207,7 @@ A nonempty, non-whitespace display name for this action.
 
 ```yaml
 Type: String
-Parameter Sets: UpdateRing
+Parameter Sets: (All)
 Aliases:
 
 Required: True
@@ -221,7 +222,7 @@ Accept wildcard characters: False
 Reboot behavior for this action. Supply a PSCustomObject or dictionary with auto_reboot as yes or no. Optional show_message also accepts yes or no. If show_message is yes, provide nonempty message_text and a nonnegative integer timeout. Optional message_text must be a string; timeout must be an Int32 or Int64. A copy is returned with canonical lowercase yes/no values; extra option fields are preserved.
 
 ```yaml
-Type: PSCustomObject
+Type: PSObject
 Parameter Sets: (All)
 Aliases:
 
@@ -254,7 +255,7 @@ Required for DeployUpdate and UpdateRing. MatchingFilters is normalized to that 
 
 ```yaml
 Type: String
-Parameter Sets: UpdateRing
+Parameter Sets: (All)
 Aliases:
 
 Required: True
@@ -265,8 +266,7 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters. For more information, see about_CommonParameters.
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 

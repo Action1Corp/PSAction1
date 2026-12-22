@@ -13,10 +13,9 @@ Builds an automation action that deploys selected software packages.
 
 ## SYNTAX
 
-### DeploySoftware (Default)
-
 ```
-New-Action1AutomationDeploySoftwareAction -Name <string> -Packages <PSCustomObject[]> [-DisplaySummary <string>] [-RebootOptions <PSCustomObject>] [-ActionId <string>] [<CommonParameters>]
+New-Action1AutomationDeploySoftwareAction -Name <String> [-DisplaySummary <String>] -Packages <PSObject[]>
+ [-RebootOptions <PSObject>] [-ActionId <String>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -129,7 +128,7 @@ A nonempty, non-whitespace display name for this action.
 
 ```yaml
 Type: String
-Parameter Sets: DeploySoftware
+Parameter Sets: (All)
 Aliases:
 
 Required: True
@@ -144,8 +143,8 @@ Accept wildcard characters: False
 A nonempty PSCustomObject array of package ID-to-version mappings. Dictionary entries are also supported. Each entry must contain exactly one nonempty package ID mapped to a nonempty string version. Numeric versions are rejected. Supplied objects and ordering are preserved. Use valid package IDs and versions from your Action1 software repository; uninstall selections may use '*' for all versions.
 
 ```yaml
-Type: PSCustomObject[]
-Parameter Sets: DeploySoftware
+Type: PSObject[]
+Parameter Sets: (All)
 Aliases:
 
 Required: True
@@ -160,7 +159,7 @@ Accept wildcard characters: False
 Reboot behavior for this action. Supply a PSCustomObject or dictionary with auto_reboot as yes or no. Optional show_message also accepts yes or no. If show_message is yes, provide nonempty message_text and a nonnegative integer timeout. Optional message_text must be a string; timeout must be an Int32 or Int64. A copy is returned with canonical lowercase yes/no values; extra option fields are preserved.
 
 ```yaml
-Type: PSCustomObject
+Type: PSObject
 Parameter Sets: (All)
 Aliases:
 
@@ -172,8 +171,7 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters. For more information, see about_CommonParameters.
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 

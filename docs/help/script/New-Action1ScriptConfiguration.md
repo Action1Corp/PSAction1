@@ -15,8 +15,8 @@ Builds an unsigned Action1 script request body locally.
 
 ```
 New-Action1ScriptConfiguration -Name <String> [-Id <String>] [-Description <String>] [-Platform <String>]
- [-Language <String>] -ScriptText <String> [-RebootExitCodes <Int32[]>]
- [-ScriptParams <PSObject[]>] [<CommonParameters>]
+ [-Language <String>] -ScriptText <String> [-RebootExitCodes <Int32[]>] [-ScriptParams <PSObject[]>]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION

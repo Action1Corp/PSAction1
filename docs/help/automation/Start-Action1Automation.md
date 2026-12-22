@@ -14,7 +14,7 @@ Runs an automation immediately, creating an automation instance in the current o
 ## SYNTAX
 
 ```
-Start-Action1Automation [-AutomationConfiguration] <PSCustomObject> [-Endpoints] <PSCustomObject[]> [-Force] [-WhatIf]
+Start-Action1Automation [-AutomationConfiguration] <PSObject> [-Endpoints] <PSObject[]> [-Force] [-WhatIf]
  [-Confirm] [<CommonParameters>]
 ```
 
@@ -222,7 +222,7 @@ the supplied configuration unchanged.
 
 
 ```yaml
-Type: PSCustomObject
+Type: PSObject
 Parameter Sets: (All)
 Aliases:
 
@@ -258,7 +258,7 @@ AutomationConfiguration. Dictionary entries are also supported. At least one tar
 null entries, and malformed references are rejected.
 
 ```yaml
-Type: PSCustomObject[]
+Type: PSObject[]
 Parameter Sets: (All)
 Aliases:
 

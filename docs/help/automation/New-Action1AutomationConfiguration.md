@@ -13,9 +13,9 @@ Builds an unsigned configuration with actions and timing for saving or running a
 
 ## SYNTAX
 
-### CreateSchedule (Default)
 ```
-New-Action1AutomationConfiguration -Name <String> -Actions <PSCustomObject[]> -Schedule <PSCustomObject> [<CommonParameters>]
+New-Action1AutomationConfiguration -Name <String> -Actions <PSObject[]> -Schedule <PSObject>
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -210,7 +210,7 @@ target array separate from the configuration throughout the flow.
 Nonempty PSCustomObject array of automation actions, built with the dedicated DeploySoftware, DeployUpdate, RunScript, Reboot, UninstallSoftware, or UpdateRing action builder. Null entries and malformed actions are rejected. Order and existing action IDs are preserved.
 
 ```yaml
-Type: PSCustomObject[]
+Type: PSObject[]
 Parameter Sets: (All)
 Aliases:
 
@@ -250,8 +250,8 @@ Required for every configuration. Mixed timing fields are rejected.
 DISABLED prepares timing that prevents execution when the automation is saved.
 
 ```yaml
-Type: PSCustomObject
-Parameter Sets: CreateSchedule
+Type: PSObject
+Parameter Sets: (All)
 Aliases:
 
 Required: True

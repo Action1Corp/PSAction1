@@ -13,10 +13,9 @@ Builds an automation action that reboots endpoints.
 
 ## SYNTAX
 
-### Reboot (Default)
-
 ```
-New-Action1AutomationRebootAction -Name <string> -RebootOptions <PSCustomObject> [-DisplaySummary <string>] [-ActionId <string>] [<CommonParameters>]
+New-Action1AutomationRebootAction -Name <String> [-DisplaySummary <String>] -RebootOptions <PSObject>
+ [-ActionId <String>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -132,7 +131,7 @@ A nonempty, non-whitespace display name for this action.
 
 ```yaml
 Type: String
-Parameter Sets: Reboot
+Parameter Sets: (All)
 Aliases:
 
 Required: True
@@ -147,8 +146,8 @@ Accept wildcard characters: False
 Reboot behavior for this action. Supply a PSCustomObject or dictionary with auto_reboot as yes or no. Optional show_message also accepts yes or no. If show_message is yes, provide nonempty message_text and a nonnegative integer timeout. Optional message_text must be a string; timeout must be an Int32 or Int64. A copy is returned with canonical lowercase yes/no values; extra option fields are preserved.
 
 ```yaml
-Type: PSCustomObject
-Parameter Sets: Reboot
+Type: PSObject
+Parameter Sets: (All)
 Aliases:
 
 Required: True
@@ -159,8 +158,7 @@ Accept wildcard characters: False
 ```
 
 ### CommonParameters
-
-This cmdlet supports the common parameters. For more information, see about_CommonParameters.
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
 ## INPUTS
 

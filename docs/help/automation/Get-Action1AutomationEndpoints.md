@@ -15,7 +15,7 @@ Extracts endpoint and endpoint-group references from a saved automation for reus
 
 ### ByAutomation (Default)
 ```
-Get-Action1AutomationEndpoints [-Automation] <PSCustomObject> [<CommonParameters>]
+Get-Action1AutomationEndpoints [-Automation] <PSObject> [<CommonParameters>]
 ```
 
 ### ById
@@ -144,7 +144,7 @@ resource root, outside the configuration property in an ETP response. Accepts
 pipeline input by value. Cannot be combined with AutomationId.
 
 ```yaml
-Type: PSCustomObject
+Type: PSObject
 Parameter Sets: ByAutomation
 Aliases:
 

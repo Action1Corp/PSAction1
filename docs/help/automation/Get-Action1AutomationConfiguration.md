@@ -15,7 +15,7 @@ Extracts the configuration of a saved automation for inspection, updates, or reu
 
 ### ByAutomation (Default)
 ```
-Get-Action1AutomationConfiguration [-Automation] <PSCustomObject> [<CommonParameters>]
+Get-Action1AutomationConfiguration [-Automation] <PSObject> [<CommonParameters>]
 ```
 
 ### ById
@@ -190,7 +190,7 @@ One AutomationSchedule PSCustomObject or dictionary returned by
 Get-Action1Automation. Accepts pipeline input by value. Cannot be combined with AutomationId.
 
 ```yaml
-Type: PSCustomObject
+Type: PSObject
 Parameter Sets: ByAutomation
 Aliases:
 

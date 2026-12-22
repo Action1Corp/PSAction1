@@ -14,8 +14,8 @@ Creates an automation in the current Action1 organization.
 ## SYNTAX
 
 ```
-New-Action1Automation [-AutomationConfiguration] <PSCustomObject> [-Endpoints] <PSCustomObject[]> [-Force] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+New-Action1Automation [-AutomationConfiguration] <PSObject> [-Endpoints] <PSObject[]> [-Force] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -231,7 +231,7 @@ the supplied configuration unchanged.
 
 
 ```yaml
-Type: PSCustomObject
+Type: PSObject
 Parameter Sets: (All)
 Aliases:
 
@@ -267,7 +267,7 @@ AutomationConfiguration. Dictionary entries are also supported. An empty array i
 null collections, null entries, and malformed references are rejected.
 
 ```yaml
-Type: PSCustomObject[]
+Type: PSObject[]
 Parameter Sets: (All)
 Aliases:
 

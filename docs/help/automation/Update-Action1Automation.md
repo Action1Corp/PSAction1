@@ -14,8 +14,8 @@ Updates a saved automation in the current Action1 organization.
 ## SYNTAX
 
 ```
-Update-Action1Automation [-AutomationId] <String> [[-AutomationConfiguration] <PSCustomObject>] [-Endpoints] <PSCustomObject[]>
- [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-Action1Automation [-AutomationId] <String> [[-AutomationConfiguration] <PSObject>]
+ [-Endpoints] <PSObject[]> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -194,7 +194,7 @@ the supplied configuration unchanged.
 
 
 ```yaml
-Type: PSCustomObject
+Type: PSObject
 Parameter Sets: (All)
 Aliases:
 
@@ -248,7 +248,7 @@ null collections, null entries, and malformed references are rejected. For an
 update, this is the complete replacement target collection.
 
 ```yaml
-Type: PSCustomObject[]
+Type: PSObject[]
 Parameter Sets: (All)
 Aliases:
 
