@@ -285,8 +285,8 @@ InModuleScope PSAction1 {
         It 'supports API 4 run-now and schedule builders without exporting the helper' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             $script:Action1_Default_Org_Id = $signatureConfig.organization_id
-            $action = New-Action1AutomationAction -Name 'Synthetic action' `
-                -TemplateId custom -Parameters @{ value = 42 }
+            $action = New-Action1AutomationRunScriptAction -Name 'Synthetic action' `
+                -ScriptId synthetic_script
             $target = New-Action1AutomationEndpoint -Id ALL -Type EndpointGroup
             $builderParams = @{
                 Name = 'Synthetic automation'

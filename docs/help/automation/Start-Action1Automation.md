@@ -27,7 +27,7 @@ running or completed execution. Supply configuration and targets; this command
 has no automation ID parameter and does not look up a saved automation.
 
 Build an action filter with **New-Action1AutomationActionFilter**, an action with
-**New-Action1AutomationAction**, RunNow timing with
+**New-Action1AutomationDeployUpdateAction**, RunNow timing with
 **New-Action1AutomationSchedule -RunNow**, and configuration with
 **New-Action1AutomationConfiguration**. Build target references separately with
 **New-Action1AutomationEndpoint**. To reuse a saved automation, retrieve it with
@@ -78,8 +78,8 @@ Configuration must match the configured API version and organization.
 ```powershell
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
-$action = New-Action1AutomationAction -Name 'Security updates' `
-    -ActionType DeployUpdate -Scope MatchingFilters -Filters @($filter) `
+$action = New-Action1AutomationDeployUpdateAction -Name 'Security updates' `
+    -Scope MatchingFilters -Filters @($filter) `
     -RebootOptions @{ auto_reboot = 'no' }
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
@@ -324,7 +324,12 @@ The command reports an error if the request helper returns a null response.
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
 [Set-Action1Sign](../configuration/Set-Action1Sign.md)
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
-[New-Action1AutomationAction](New-Action1AutomationAction.md)
+[New-Action1AutomationDeploySoftwareAction](New-Action1AutomationDeploySoftwareAction.md)
+[New-Action1AutomationDeployUpdateAction](New-Action1AutomationDeployUpdateAction.md)
+[New-Action1AutomationRunScriptAction](New-Action1AutomationRunScriptAction.md)
+[New-Action1AutomationRebootAction](New-Action1AutomationRebootAction.md)
+[New-Action1AutomationUninstallSoftwareAction](New-Action1AutomationUninstallSoftwareAction.md)
+[New-Action1AutomationUpdateRingAction](New-Action1AutomationUpdateRingAction.md)
 [New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
 [Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
 [Stop-Action1AutomationInstance](Stop-Action1AutomationInstance.md)

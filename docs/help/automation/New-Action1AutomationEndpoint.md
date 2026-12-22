@@ -63,12 +63,9 @@ $automationEndpoints = @(foreach ($endpoint in $endpoints) {
 
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
-$action = New-Action1AutomationAction -Name 'Security updates' `
-    -TemplateId deploy_update -Parameters @{
-        scope = 'MatchingFilters'
-        filters = @($filter)
-        reboot_options = @{ auto_reboot = 'no' }
-    }
+$action = New-Action1AutomationDeployUpdateAction -Name 'Security updates' `
+    -Scope MatchingFilters -Filters @($filter) `
+    -RebootOptions @{ auto_reboot = 'no' }
 
 $runName = 'Documentation run ' + [guid]::NewGuid().ToString('N')
 $configuration = New-Action1AutomationConfiguration -Name $runName `
@@ -210,7 +207,12 @@ It does not require credentials, a region, or a default organization.
 [Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
 [New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
-[New-Action1AutomationAction](New-Action1AutomationAction.md)
+[New-Action1AutomationDeploySoftwareAction](New-Action1AutomationDeploySoftwareAction.md)
+[New-Action1AutomationDeployUpdateAction](New-Action1AutomationDeployUpdateAction.md)
+[New-Action1AutomationRunScriptAction](New-Action1AutomationRunScriptAction.md)
+[New-Action1AutomationRebootAction](New-Action1AutomationRebootAction.md)
+[New-Action1AutomationUninstallSoftwareAction](New-Action1AutomationUninstallSoftwareAction.md)
+[New-Action1AutomationUpdateRingAction](New-Action1AutomationUpdateRingAction.md)
 [Start-Action1Automation](Start-Action1Automation.md)
 [New-Action1Automation](New-Action1Automation.md)
 [Get-Action1Endpoints](../endpoint/Get-Action1Endpoints.md)

@@ -14,7 +14,7 @@ InModuleScope PSAction1 {
     Describe 'Automation errors stop construction under every error action' {
         It 'stops <Scenario> with <Mode> without an enclosing catch' -TestCases @(
             foreach ($scenario in @(
-                'Filter', 'RawAction', 'TypedAction', 'Configuration', 'Schedule',
+                'Filter', 'RebootAction', 'UpdateAction', 'Configuration', 'Schedule',
                 'Endpoint', 'MissingTemplate', 'NestedActionType', 'DuplicateWeekdays'
             )) {
                 foreach ($mode in @('Continue', 'SilentlyContinue', 'Ignore', 'Stop')) {
@@ -37,11 +37,11 @@ switch ($Scenario) {
     'Filter' {
         $result = New-Action1AutomationActionFilter -Name update_types -Values invalid -Operator include @options
     }
-    'RawAction' {
-        $result = New-Action1AutomationAction -Name Invalid -TemplateId reboot -Parameters 42 @options
+    'RebootAction' {
+        $result = New-Action1AutomationRebootAction -Name Invalid -RebootOptions 42 @options
     }
-    'TypedAction' {
-        $result = New-Action1AutomationAction -Name Invalid -ActionType RunScript @options
+    'UpdateAction' {
+        $result = New-Action1AutomationDeployUpdateAction -Name Invalid -Scope MatchingFilters @options
     }
     'Configuration' {
         $actions = @(@{ name = 'Invalid'; template_id = 'reboot'; params = 42 })
@@ -56,10 +56,10 @@ switch ($Scenario) {
     }
     'MissingTemplate' {
         & (Get-Module PSAction1) { $script:ModuleRoot = [IO.Path]::GetTempPath() }
-        $result = New-Action1AutomationAction -Name Invalid -TemplateId reboot -Parameters @{} @options
+        $result = New-Action1AutomationRebootAction -Name Invalid -RebootOptions @{ auto_reboot = 'yes' } @options
     }
     'NestedActionType' {
-        $result = New-Action1AutomationAction -Name Invalid -TemplateId run_script -Parameters @{ run_script_id = 42 } @options
+        $result = New-Action1AutomationRunScriptAction -Name Invalid -ScriptId synthetic -ScriptParameters @(@{ name = 'Value'; type = 'String'; value = 42 }) @options
     }
     'DuplicateWeekdays' {
         $result = New-Action1AutomationSchedule -Weekly -DaysOfWeek Mon,Mon -At '12:00:00' -RetryMinutes 60 @options

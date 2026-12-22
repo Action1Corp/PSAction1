@@ -53,8 +53,8 @@ Raw filter objects require string name and operator fields and an array of
 strings for values. Numbers, Booleans, null entries, and a scalar values field
 are rejected when validating actions or configurations.
 
-Use the returned object with the typed Filters parameter or inside the raw
-Parameters dictionary of **New-Action1AutomationAction**, then place the action
+Use the returned object with Filters on **New-Action1AutomationDeployUpdateAction**
+or **New-Action1AutomationUpdateRingAction**, then place the action
 in a configuration for a saved automation or a run-now execution. Filters select
 action content; endpoint references select targets. Submit the configuration with
 **Start-Action1Automation** or **New-Action1Automation**. Use
@@ -79,8 +79,8 @@ creation and run-now workflows.
 ```powershell
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
-$action = New-Action1AutomationAction -Name 'Security updates' `
-    -ActionType DeployUpdate -Scope MatchingFilters -Filters @($filter) `
+$action = New-Action1AutomationDeployUpdateAction -Name 'Security updates' `
+    -Scope MatchingFilters -Filters @($filter) `
     -RebootOptions @{ auto_reboot = 'no' }
 
 $endpoints = @(Get-Action1Endpoints -Status Connected -ErrorAction Stop)
@@ -111,7 +111,7 @@ if ($automations.Count -eq 0) {
 $source = Get-Action1Automation `
     -AutomationId $automations[0].id -ErrorAction Stop
 $stored = Get-Action1AutomationConfiguration -Automation $source
-$sourceActions = @($stored.actions | Where-Object { $null -ne $_ })
+$sourceActions = @($stored.actions | Where-Object { $_.template_id -eq 'deploy_update' })
 if ($sourceActions.Count -eq 0) {
     Write-Error 'The source automation has no actions.'
     return
@@ -125,13 +125,8 @@ if ($sourceFilters.Count -eq 0) {
 $sourceFilter = $sourceFilters[0]
 $filter = New-Action1AutomationActionFilter -Name $sourceFilter.name `
     -Values @($sourceFilter.values) -Operator $sourceFilter.operator
-$parameters = @{}
-foreach ($property in $sourceAction.params.PSObject.Properties) {
-    $parameters[$property.Name] = $property.Value
-}
-$parameters.filters = @($filter)
-$rebuiltAction = New-Action1AutomationAction -Name $sourceAction.name `
-    -TemplateId $sourceAction.template_id -Parameters $parameters
+$rebuiltAction = New-Action1AutomationDeployUpdateAction -Name $sourceAction.name `
+    -Scope $sourceAction.params.scope -Filters @($filter)
 $configuration = New-Action1AutomationConfiguration -Name $stored.name `
     -Actions @($rebuiltAction) `
     -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 10)
@@ -139,8 +134,8 @@ $configuration = New-Action1AutomationConfiguration -Name $stored.name `
 
 There is no ExistingFilter parameter. This example passes the retrieved filter
 fields explicitly and replaces the first action with a rebuilt action containing
-only that filter. It copies the parameter properties into a new dictionary before
-replacing filters; it does not edit the retrieved parameter object in place.
+only that filter and its stored scope. Supply other optional settings explicitly
+if needed. It does not edit the retrieved parameter object in place.
 
 ### Example 3: Build an explicit exclusion filter
 
@@ -162,8 +157,8 @@ $vendorFilter = New-Action1AutomationActionFilter -Name update_vendors `
     -Values '*Oracle*', 'Example & Co.' -Operator exclude
 $severityFilter = New-Action1AutomationActionFilter -Name update_security_severities `
     -Values Critical, Important -Operator include
-$action = New-Action1AutomationAction -Name 'Filtered updates' `
-    -ActionType DeployUpdate -Scope MatchingFilters `
+$action = New-Action1AutomationDeployUpdateAction -Name 'Filtered updates' `
+    -Scope MatchingFilters `
     -Filters @($nameFilter, $vendorFilter, $severityFilter)
 ```
 
@@ -259,7 +254,12 @@ the chosen action and API version.
 ## RELATED LINKS
 
 [New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)
-[New-Action1AutomationAction](New-Action1AutomationAction.md)
+[New-Action1AutomationDeploySoftwareAction](New-Action1AutomationDeploySoftwareAction.md)
+[New-Action1AutomationDeployUpdateAction](New-Action1AutomationDeployUpdateAction.md)
+[New-Action1AutomationRunScriptAction](New-Action1AutomationRunScriptAction.md)
+[New-Action1AutomationRebootAction](New-Action1AutomationRebootAction.md)
+[New-Action1AutomationUninstallSoftwareAction](New-Action1AutomationUninstallSoftwareAction.md)
+[New-Action1AutomationUpdateRingAction](New-Action1AutomationUpdateRingAction.md)
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
 [Start-Action1Automation](Start-Action1Automation.md)
 [New-Action1Automation](New-Action1Automation.md)

@@ -227,7 +227,7 @@ InModuleScope PSAction1 {
                 foreach ($wrongValue in @($null, 0, $false, @('text'), @{})) {
                     $argument.$field = $wrongValue
                     { Test-Action1AutomationAction -Action $action -ErrorAction Stop } | Should Throw
-                    { New-Action1AutomationAction -Name Invalid -ActionType RunScript `
+                    { New-Action1AutomationRunScriptAction -Name Invalid  `
                             -ScriptId synthetic_script -ScriptParameters @($argument) -ErrorAction Stop } | Should Throw
                 }
                 $argument.PSObject.Properties.Remove($field)
@@ -289,8 +289,8 @@ InModuleScope PSAction1 {
 
         It 'stops <Command> when its validator throws' -TestCases @(
             @{
-                Command = 'New-Action1AutomationAction'; Validator = 'Test-Action1AutomationAction'
-                Arguments = @{ Name = 'Invalid'; TemplateId = 'reboot'; Parameters = @{} }
+                Command = 'New-Action1AutomationRebootAction'; Validator = 'Test-Action1AutomationAction'
+                Arguments = @{ Name = 'Invalid'; RebootOptions = @{ auto_reboot = 'yes' } }
             }
             @{
                 Command = 'New-Action1AutomationActionFilter'; Validator = 'Test-Action1AutomationActionFilter'

@@ -113,8 +113,8 @@ InModuleScope PSAction1 {
                 New-Action1AutomationEndpoint -Id named_group -Type EndpointGroup
                 New-Action1AutomationEndpoint -Id ALL -Type EndpointGroup
             )
-            $action = New-Action1AutomationAction -Name Test -TemplateId run_script `
-                -Parameters @{ run_script_id = 'synthetic_script' }
+            $action = New-Action1AutomationRunScriptAction -Name Test `
+                -ScriptId synthetic_script
             $configuration = New-Action1AutomationConfiguration -Name Test -Actions @($action) `
                 -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 60)
             $body = ConvertTo-Action1AutomationRequestBody -Configuration $configuration `
@@ -148,7 +148,7 @@ InModuleScope PSAction1 {
                 Mixed { @($endpoint, $group) }
             }
             $references = @($references)
-            $action = New-Action1AutomationAction -Name Test -TemplateId reboot -Parameters @{}
+            $action = New-Action1AutomationRebootAction -Name Test -RebootOptions @{ auto_reboot = 'yes' }
             foreach ($scheduled in @($false, $true)) {
                 $options = @{ Schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60 }
                 if ($scheduled) {

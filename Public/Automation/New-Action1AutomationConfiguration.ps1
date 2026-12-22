@@ -15,7 +15,7 @@ function New-Action1AutomationConfiguration {
 
         [Parameter(Mandatory = $true, ParameterSetName = 'CreateSchedule')]
         [ValidateNotNullOrEmpty()]
-        [object[]]$Actions,
+        [PSCustomObject[]]$Actions,
 
         [Parameter(Mandatory = $true, ParameterSetName = 'CreateSchedule')]
         [ValidateNotNull()]
@@ -117,7 +117,7 @@ function New-Action1AutomationConfiguration {
             Write-Error 'Configuration type must be AutomationScheduleConfiguration.' -ErrorAction $ErrorActionPreference
             return
         }
-        $config.actions = @(foreach ($action in $config.actions) {
+        $config.actions = [PSCustomObject[]]@(foreach ($action in $config.actions) {
             $actionObject = [pscustomobject]$action
             if ($actionObject.PSObject.Properties.Name -contains 'id') {
                 $action

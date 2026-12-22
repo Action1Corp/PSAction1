@@ -134,8 +134,8 @@ Its maintenance window remains 1500 minutes. Disabled and weekdays default to UT
 ```powershell
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
-$action = New-Action1AutomationAction -Name 'Security updates' `
-    -ActionType DeployUpdate -Scope MatchingFilters -Filters @($filter) `
+$action = New-Action1AutomationDeployUpdateAction -Name 'Security updates' `
+    -Scope MatchingFilters -Filters @($filter) `
     -RebootOptions @{ auto_reboot = 'no' }
 $schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 480
 $endpointId = Read-Host 'Target endpoint GUID'
@@ -173,7 +173,7 @@ replacing schedule timing; omitted assignments leave the stored values in place.
 ### Example 5: Build explicit RunNow timing and preview execution
 
 ```powershell
-$action = New-Action1AutomationAction -Name Reboot -TemplateId reboot -Parameters @{}
+$action = New-Action1AutomationRebootAction -Name Reboot -RebootOptions @{ auto_reboot = 'yes' }
 $endpointId = Read-Host 'Target endpoint GUID'
 $targets = @(New-Action1AutomationEndpoint -Id $endpointId -Type Endpoint)
 $timing = New-Action1AutomationSchedule -RunNow -RetryMinutes 60
@@ -426,7 +426,12 @@ behavior around daylight-saving changes or missing monthly days.
 ## RELATED LINKS
 
 [New-Action1AutomationConfiguration](New-Action1AutomationConfiguration.md)
-[New-Action1AutomationAction](New-Action1AutomationAction.md)
+[New-Action1AutomationDeploySoftwareAction](New-Action1AutomationDeploySoftwareAction.md)
+[New-Action1AutomationDeployUpdateAction](New-Action1AutomationDeployUpdateAction.md)
+[New-Action1AutomationRunScriptAction](New-Action1AutomationRunScriptAction.md)
+[New-Action1AutomationRebootAction](New-Action1AutomationRebootAction.md)
+[New-Action1AutomationUninstallSoftwareAction](New-Action1AutomationUninstallSoftwareAction.md)
+[New-Action1AutomationUpdateRingAction](New-Action1AutomationUpdateRingAction.md)
 [New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
 [New-Action1Automation](New-Action1Automation.md)
 [Start-Action1Automation](Start-Action1Automation.md)

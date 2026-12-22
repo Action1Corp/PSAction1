@@ -15,14 +15,24 @@ Builds an unsigned configuration with actions and timing for saving or running a
 
 ### CreateSchedule (Default)
 ```
-New-Action1AutomationConfiguration -Name <String> -Actions <Object[]> -Schedule <Object> [<CommonParameters>]
+New-Action1AutomationConfiguration -Name <String> -Actions <PSCustomObject[]> -Schedule <Object> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
 Creates one configuration object for **Start-Action1Automation**,
 **New-Action1Automation**, or **Update-Action1Automation**. Build actions first
-with **New-Action1AutomationAction**. All timing must be supplied through Schedule.
+with any of these commands; each returns one [PSCustomObject]:
+
+- **New-Action1AutomationDeploySoftwareAction**
+- **New-Action1AutomationDeployUpdateAction**
+- **New-Action1AutomationRunScriptAction**
+- **New-Action1AutomationRebootAction**
+- **New-Action1AutomationUninstallSoftwareAction**
+- **New-Action1AutomationUpdateRingAction**
+
+Collect mixed actions in a [PSCustomObject[]] array and pass it to
+Actions. Their order is preserved. All timing must be supplied through Schedule.
 For run-now timing, use
 **New-Action1AutomationSchedule -RunNow -RetryMinutes** and pass its result as
 Schedule. Other schedule kinds build configurations for saved automations.
@@ -75,8 +85,8 @@ are integers. Invalid types write an error and return no configuration by defaul
 ```powershell
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
-$action = New-Action1AutomationAction -Name 'Security updates' `
-    -ActionType DeployUpdate -Scope MatchingFilters -Filters @($filter) `
+$action = New-Action1AutomationDeployUpdateAction -Name 'Security updates' `
+    -Scope MatchingFilters -Filters @($filter) `
     -RebootOptions @{ auto_reboot = 'no' }
 $schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
 $endpointId = Read-Host 'Target endpoint GUID'
@@ -110,7 +120,7 @@ New-Action1Automation -AutomationConfiguration $configuration `
 The getter handles both flat and nested automation responses. Only the selected
 actions are reused. Timing is explicit, and ETP receives a new configuration GUID
 and the current default organization. Rebuild individual actions with
-New-Action1AutomationAction if they need new IDs. Extra source fields are not inherited.
+the relevant dedicated action builder if they need new IDs. Extra source fields are not inherited.
 
 ### Example 3: Change a stored configuration manually and preview an update
 
@@ -152,14 +162,34 @@ for this update. The replacement uses the configured default organization and
 does not inherit extension fields. Use the same organization and API version as
 the retrieved automation.
 
+### Example 5: Create actions of different types
+
+The dedicated action builder pages provide creation examples for all six action types:
+
+- [Deploy selected software packages](New-Action1AutomationDeploySoftwareAction.md#example-1-build-this-action-locally).
+- [Deploy updates selected by filters](New-Action1AutomationDeployUpdateAction.md#example-1-build-this-action-locally).
+- [Run a library script with arguments](New-Action1AutomationRunScriptAction.md#example-1-build-this-action-locally).
+- [Reboot with a user message and timeout](New-Action1AutomationRebootAction.md#example-1-build-this-action-locally).
+- [Uninstall selected software](New-Action1AutomationUninstallSoftwareAction.md#example-1-build-this-action-locally).
+- [Configure an update ring with approval and installation delay settings](New-Action1AutomationUpdateRingAction.md#example-1-build-this-action-locally).
+
+For a script supplied as text, see
+[Build an inline PowerShell action](New-Action1AutomationRunScriptAction.md#example-4-build-an-inline-powershell-action).
+
+Each builder returns one [PSCustomObject]. See
+[Combine different action types in a configuration](New-Action1AutomationRunScriptAction.md#example-2-combine-different-action-types-in-a-configuration)
+for collecting actions in a [PSCustomObject[]] array and passing it to Actions in
+the desired order. Each builder page also includes Example 3 for rebuilding a
+selected stored action and choosing whether to retain its ActionId for an update.
+
 ## PARAMETERS
 
 ### -Actions
 
-Nonempty array of automation actions, usually built with New-Action1AutomationAction. Null entries and malformed actions are rejected. Order and existing action IDs are preserved.
+Nonempty PSCustomObject array of automation actions, built with the dedicated DeploySoftware, DeployUpdate, RunScript, Reboot, UninstallSoftware, or UpdateRing action builder. Null entries and malformed actions are rejected. Order and existing action IDs are preserved.
 
 ```yaml
-Type: Object[]
+Type: PSCustomObject[]
 Parameter Sets: (All)
 Aliases:
 
@@ -238,7 +268,12 @@ through an API request. This local builder has no WhatIf or Confirm parameters.
 
 [Get-Action1AutomationConfiguration](Get-Action1AutomationConfiguration.md)
 [Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
-[New-Action1AutomationAction](New-Action1AutomationAction.md)
+[New-Action1AutomationDeploySoftwareAction](New-Action1AutomationDeploySoftwareAction.md)
+[New-Action1AutomationDeployUpdateAction](New-Action1AutomationDeployUpdateAction.md)
+[New-Action1AutomationRunScriptAction](New-Action1AutomationRunScriptAction.md)
+[New-Action1AutomationRebootAction](New-Action1AutomationRebootAction.md)
+[New-Action1AutomationUninstallSoftwareAction](New-Action1AutomationUninstallSoftwareAction.md)
+[New-Action1AutomationUpdateRingAction](New-Action1AutomationUpdateRingAction.md)
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
 [New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
 [New-Action1AutomationSchedule](New-Action1AutomationSchedule.md)

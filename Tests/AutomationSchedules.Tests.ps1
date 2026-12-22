@@ -17,8 +17,7 @@ InModuleScope PSAction1 {
             $script:Action1_DebugEnabled = $false
             $script:scheduleParams = @{
                 Name = 'Synthetic automation'
-                Actions = @(New-Action1AutomationAction -Name Reboot -TemplateId reboot `
-                    -Parameters @{})
+                Actions = @(New-Action1AutomationRebootAction -Name Reboot -RebootOptions @{ auto_reboot = 'yes' })
             }
             $script:validSchedule = [pscustomobject]@{
                 retry_minutes = '1500'
@@ -231,8 +230,9 @@ InModuleScope PSAction1 {
                     'deploy_package', 'deploy_update', 'reboot', 'run_script',
                     'uninstall_program', 'update_ring'
                 )) {
-                    $scheduleParams.Actions = @(New-Action1AutomationAction -Name Test `
-                        -TemplateId $templateId -Parameters @{})
+                    $scheduleParams.Actions = @([pscustomobject]@{
+                        name = 'Synthetic action'; template_id = $templateId; params = @{}
+                    })
                     foreach ($schedule in $schedules) {
                         $body = New-Action1AutomationConfiguration @scheduleParams `
                             -Schedule $schedule

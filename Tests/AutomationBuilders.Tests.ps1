@@ -15,9 +15,9 @@ InModuleScope PSAction1 {
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
             $script:Action1_Default_Org_Id = '11111111-1111-1111-1111-111111111111'
             $script:Action1_DebugEnabled = $false
-            $script:builderAction = New-Action1AutomationAction -Name 'Run script' `
-                -TemplateId run_script -Parameters @{ run_script_id = 'synthetic_script' } `
-                -ActionId 'existing_action'
+            $script:builderAction = New-Action1AutomationRunScriptAction -Name 'Run script' `
+                -ScriptId synthetic_script `
+               -ActionId 'existing_action'
             $script:builderTarget = New-Action1AutomationEndpoint -Id 'synthetic_group' `
                 -Type EndpointGroup
             $script:builderParams = @{
@@ -198,20 +198,13 @@ InModuleScope PSAction1 {
             { New-Action1AutomationConfiguration @builderParams -ErrorAction Stop } | Should Throw
         }
 
-        It 'retains nested parameter references and types without JSON conversion' {
-            $parameters = @{
-                nested = @{ values = @('one') }
-                Count  = 'custom'
-                token  = [guid]'44444444-4444-4444-4444-444444444444'
-            }
-            $action = New-Action1AutomationAction -Name Custom -TemplateId custom_template `
-                -Parameters $parameters
+        It 'retains package references and generates an action identity without JSON conversion' {
+            $packages = @(@{ synthetic_package = 'Latest' })
+            $action = New-Action1AutomationDeploySoftwareAction -Name Deploy -Packages $packages
             (Test-Guid $action.id) | Should Be $true
-            $action.template_id | Should Be 'custom_template'
-            $action.params.Count | Should Be 'custom'
-            [object]::ReferenceEquals($action.params.nested, $parameters.nested) |
-                Should Be $true
-            ($action.params.token -is [guid]) | Should Be $true
+            $action.template_id | Should Be 'deploy_package'
+            [object]::ReferenceEquals($action.params.packages[0], $packages[0]) | Should Be $true
+            $packages[0].synthetic_package | Should Be 'Latest'
         }
 
         It 'accepts dictionary actions and filters without overwriting existing IDs' {
@@ -231,22 +224,22 @@ InModuleScope PSAction1 {
             }
         }
 
-        It 'rejects raw JSON or scalar action parameters' {
-            {
-                New-Action1AutomationAction -Name Test -TemplateId run_script `
-                    -Parameters '{"run_script_id":"script"}' -ErrorAction Stop
-            } | Should Throw
-            {
-                New-Action1AutomationAction -Name Test -TemplateId run_script -Parameters 42 -ErrorAction Stop
-            } | Should Throw
+        It 'rejects raw JSON or scalar reboot options' {
+            foreach ($options in @('{"auto_reboot":"yes"}', 42)) {
+                { New-Action1AutomationRebootAction -Name Test -RebootOptions $options -ErrorAction Stop } |
+                    Should Throw
+            }
         }
 
         It 'constructs shared action templates without a configured region or extra defaults' {
             $script:Action1_BaseURI = ''
-            foreach ($templateId in @('run_script', 'deploy_update', 'deploy_package')) {
-                $action = New-Action1AutomationAction -Name Test -TemplateId $templateId `
-                    -Parameters @{}
-                $action.template_id | Should Be $templateId
+            $actions = @(
+                New-Action1AutomationRunScriptAction -Name Script -ScriptId synthetic_script
+                New-Action1AutomationDeployUpdateAction -Name Update -Scope All
+                New-Action1AutomationDeploySoftwareAction -Name Deploy -Packages @(@{ synthetic = '1' })
+            )
+            ($actions.template_id -join ',') | Should Be 'run_script,deploy_update,deploy_package'
+            foreach ($action in $actions) {
                 $action.params.reboot_options | Should BeNullOrEmpty
                 $action.params.automatic_approve_updates | Should BeNullOrEmpty
             }
@@ -268,8 +261,8 @@ InModuleScope PSAction1 {
             { New-Action1AutomationActionFilter -Name test -Values one -Operator equals -ErrorAction Stop } |
                 Should Throw
             {
-                New-Action1AutomationAction -Name Test -TemplateId deploy_update `
-                    -Parameters @{ filters = @(@{name='test';values=@(42);operator='include'}) } -ErrorAction Stop
+                New-Action1AutomationDeployUpdateAction -Name Test -Scope MatchingFilters `
+                    -Filters @(@{name='test';values=@(42);operator='include'}) -ErrorAction Stop
             } | Should Throw
         }
 
@@ -448,8 +441,8 @@ InModuleScope PSAction1 {
         It 'serializes API 3 unchanged and signs API 4 for run-now POST and schedule POST/PATCH' {
             foreach ($version in @('3.0', '4.0')) {
                 $script:Action1_BaseURI = "https://example.invalid/api/$version"
-                $action = New-Action1AutomationAction -Name Test -TemplateId run_script `
-                    -Parameters @{ run_script_id = 'synthetic_script' }
+                $action = New-Action1AutomationRunScriptAction -Name Test `
+                    -ScriptId synthetic_script
                 $target = New-Action1AutomationEndpoint -Id synthetic_group -Type EndpointGroup
                 $common = @{Name='Test';Actions=@($action);RetryMinutes=60}
                 $body = New-Action1AutomationConfiguration -Name $common.Name `

@@ -15,8 +15,8 @@ InModuleScope PSAction1 {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             $script:Action1_Default_Org_Id = '11111111-1111-1111-1111-111111111111'
             $script:Action1_DebugEnabled = $false
-            $script:operationAction = New-Action1AutomationAction -Name Reboot `
-                -TemplateId reboot -Parameters @{}
+            $script:operationAction = New-Action1AutomationRebootAction -Name Reboot `
+                -RebootOptions @{ auto_reboot = 'yes' }
             $script:operationTargets = @(New-Action1AutomationEndpoint -Id ALL -Type EndpointGroup)
             Mock Initialize-Action1DefaultOrg { $true }
             Mock Add-Action1Signature { throw 'Invalid configurations must not reach signing.' }

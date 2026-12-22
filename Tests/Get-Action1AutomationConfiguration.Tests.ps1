@@ -218,7 +218,7 @@ InModuleScope PSAction1 {
         }
 
         It 'builds new run and schedule identities from explicitly selected stored fields' {
-            $action = New-Action1AutomationAction -Name Reboot -TemplateId reboot -Parameters @{}
+            $action = New-Action1AutomationRebootAction -Name Reboot -RebootOptions @{ auto_reboot = 'yes' }
             $original = New-Action1AutomationConfiguration -Name Original -Actions @($action) `
                 -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 60)
             $source = @{ type = 'AutomationSchedule'; configuration = $original; endpoints = @() }

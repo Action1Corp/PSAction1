@@ -53,8 +53,8 @@ InModuleScope PSAction1 {
                 type = 'AutomationScheduleConfiguration'
                 organization_id = $script:Action1_Default_Org_Id
                 name = 'Synthetic conversion'
-                actions = @(New-Action1AutomationAction -Name Reboot `
-                    -TemplateId reboot -Parameters @{})
+                actions = @(New-Action1AutomationRebootAction -Name Reboot `
+                    -RebootOptions @{ auto_reboot = 'yes' })
                 retry_minutes = '75'
                 extension = [pscustomobject]@{ retained = 'custom value' }
             }
@@ -134,8 +134,8 @@ InModuleScope PSAction1 {
             $script:Action1_BaseURI = 'https://example.invalid/api/3.0'
             $configuration = @{
                 name = 'Legacy RunNow'
-                actions = @(New-Action1AutomationAction -Name Reboot `
-                    -TemplateId reboot -Parameters @{})
+                actions = @(New-Action1AutomationRebootAction -Name Reboot `
+                    -RebootOptions @{ auto_reboot = 'yes' })
                 retry_minutes = 75
             }
             { Start-Action1Automation -AutomationConfiguration $configuration `

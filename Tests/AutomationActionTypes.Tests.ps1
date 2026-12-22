@@ -10,7 +10,7 @@ $modulePath = Join-Path (Split-Path $PSScriptRoot -Parent) 'PSAction1.psd1'
 Import-Module $modulePath -Force -ErrorAction Stop
 
 InModuleScope PSAction1 {
-    Describe 'Typed automation actions' {
+    Describe 'Dedicated automation action builders' {
         BeforeEach {
             $script:Action1_BaseURI = ''
             $script:Action1_Default_Org_Id = '11111111-1111-1111-1111-111111111111'
@@ -53,8 +53,8 @@ InModuleScope PSAction1 {
             }
         ) {
             param($ActionType, $TemplateId, $Arguments)
-            $actions = @(New-Action1AutomationAction -Name 'Synthetic action' `
-                -ActionType $ActionType -ActionId 'existing_action' @Arguments)
+            $actions = @(& "New-Action1Automation${ActionType}Action" -Name 'Synthetic action' `
+                -ActionId 'existing_action' @Arguments)
             $actions.Count | Should Be 1
             $action = $actions[0]
             ($action -is [PSCustomObject]) | Should Be $true
@@ -75,8 +75,8 @@ InModuleScope PSAction1 {
                 foreach ($count in @(1, 2)) {
                     $packages = @(@{ synthetic_package = '*' })
                     if ($count -eq 2) { $packages += [pscustomobject]@{ other_package = 'Latest' } }
-                    $action = New-Action1AutomationAction -Name Packages `
-                        -ActionType $actionType -Packages $packages
+                    $action = & "New-Action1Automation${actionType}Action" -Name Packages `
+                         -Packages $packages
                     $json = $action | ConvertTo-Json -Depth 20 | ConvertFrom-Json
                     ($json.params.packages -is [array]) | Should Be $true
                     $json.params.packages.Count | Should Be $count
@@ -96,7 +96,7 @@ InModuleScope PSAction1 {
             param($ActionType)
             $filter = New-Action1AutomationActionFilter -Name update_names `
                 -Values '*synthetic*' -Operator include
-            $action = New-Action1AutomationAction -Name Updates -ActionType $ActionType `
+            $action = & "New-Action1Automation${ActionType}Action" -Name Updates `
                 -Scope matchingfilters -Filters @($filter) `
                 -ExcludedUpdates @(@{ synthetic_package = 'Latest' }) `
                 -RequireUpdateApproval $false -AutomaticApproveUpdates $true `
@@ -117,7 +117,7 @@ InModuleScope PSAction1 {
             $json.params.PSObject.Properties.Name -contains 'display_summary' | Should Be $true
             $json.params.reboot_options.auto_reboot | Should Be 'no'
 
-            $action = New-Action1AutomationAction -Name Updates -ActionType $ActionType `
+            $action = & "New-Action1Automation${ActionType}Action" -Name Updates `
                 -Scope MatchingFilters -Filters @($filter) `
                 -RequireUpdateApproval $true -AutomaticApproveUpdates $false `
                 -ExcludedUpdates @()
@@ -132,8 +132,8 @@ InModuleScope PSAction1 {
 
         It 'builds a library script with invocation values and a condition script' {
             $arguments = @(@{ name = 'Force'; type = 'String'; value = 'No' })
-            $action = New-Action1AutomationAction -Name 'Library script' `
-                -ActionType runscript -ScriptId synthetic_script `
+            $action = New-Action1AutomationRunScriptAction -Name 'Library script' `
+                 -ScriptId synthetic_script `
                 -ScriptParameters $arguments -ConditionScriptText 'exit 0' `
                 -ConditionScriptFileName '' -ConditionScriptLanguage powershell `
                 -RebootExitCodes '' -DisplaySummary 'Synthetic summary' `
@@ -161,7 +161,7 @@ InModuleScope PSAction1 {
             @{ Platform = 'Mac'; Language = 'Bash'; ExpectedLanguage = 'Bash' }
         ) {
             param($Platform, $Language, $ExpectedLanguage)
-            $action = New-Action1AutomationAction -Name Inline -ActionType RunScript `
+            $action = New-Action1AutomationRunScriptAction -Name Inline `
                 -ScriptText 'synthetic script text' -ScriptFileName '' `
                 -ScriptLanguage $Language -Platform $Platform -ScriptParameters @()
             $action.params.run_script_text | Should Be 'synthetic script text'
@@ -176,7 +176,7 @@ InModuleScope PSAction1 {
         }
 
         It 'preserves empty and numeric text script argument values as strings' {
-            $action = New-Action1AutomationAction -Name Arguments -ActionType RunScript `
+            $action = New-Action1AutomationRunScriptAction -Name Arguments `
                 -ScriptId synthetic_script -ScriptParameters @(
                     @{ name = 'Empty'; type = 'String'; value = '' }
                     @{ name = 'Zero'; type = 'Int'; value = '0' }
@@ -194,11 +194,11 @@ InModuleScope PSAction1 {
         It 'supplies fresh empty script arguments and action identities on each build' {
             Push-Location $TestDrive
             try {
-                $first = New-Action1AutomationAction -Name Script `
-                    -ActionType RunScript -ScriptId synthetic_script
+                $first = New-Action1AutomationRunScriptAction -Name Script `
+                     -ScriptId synthetic_script
                 $first.params.run_script_params += @{ name = 'First'; type = 'String'; value = '' }
-                $second = New-Action1AutomationAction -Name Script `
-                    -ActionType RunScript -ScriptId synthetic_script
+                $second = New-Action1AutomationRunScriptAction -Name Script `
+                     -ScriptId synthetic_script
                 $second.params.run_script_params.Count | Should Be 0
                 (Test-Guid $first.id) | Should Be $true
                 (Test-Guid $second.id) | Should Be $true
@@ -214,8 +214,8 @@ InModuleScope PSAction1 {
                     auto_reboot = 'YES'; show_message = 'YES'; message_text = 'Save work.'; timeout = 240
                 }
             )) {
-                $action = New-Action1AutomationAction -Name Reboot `
-                    -ActionType Reboot -RebootOptions $options -DisplaySummary 'Maintenance'
+                $action = New-Action1AutomationRebootAction -Name Reboot `
+                     -RebootOptions $options -DisplaySummary 'Maintenance'
                 $action.params.reboot_options.auto_reboot | Should BeExactly 'yes'
                 $action.params.reboot_options.show_message | Should BeExactly 'yes'
                 $action.params.reboot_options.message_text | Should Be 'Save work.'
@@ -227,13 +227,6 @@ InModuleScope PSAction1 {
         }
 
         It 'rejects invalid typed arguments: <Label>' -TestCases @(
-            @{ Label = 'unknown type'; Arguments = @{ ActionType = 'Unknown' } }
-            @{ Label = 'null type'; Arguments = @{ ActionType = $null } }
-            @{ Label = 'missing packages'; Arguments = @{ ActionType = 'DeploySoftware' } }
-            @{ Label = 'missing uninstall selection'; Arguments = @{ ActionType = 'UninstallSoftware' } }
-            @{ Label = 'missing update scope'; Arguments = @{ ActionType = 'DeployUpdate' } }
-            @{ Label = 'missing ring scope'; Arguments = @{ ActionType = 'UpdateRing' } }
-            @{ Label = 'missing reboot options'; Arguments = @{ ActionType = 'Reboot' } }
             @{ Label = 'empty package list'; Arguments = @{ ActionType = 'DeploySoftware'; Packages = @() } }
             @{ Label = 'null package'; Arguments = @{ ActionType = 'DeploySoftware'; Packages = @($null) } }
             @{ Label = 'scalar package'; Arguments = @{ ActionType = 'DeploySoftware'; Packages = @('id') } }
@@ -248,14 +241,11 @@ InModuleScope PSAction1 {
             @{ Label = 'empty filters'; Arguments = @{ ActionType = 'DeployUpdate'; Scope = 'MatchingFilters'; Filters = @() } }
             @{ Label = 'malformed filter'; Arguments = @{ ActionType = 'UpdateRing'; Scope = 'MatchingFilters'; Filters = @(@{ name = 'update_types'; values = @('Security Updates'); operator = 'equals' }) } }
             @{ Label = 'invalid excluded update'; Arguments = @{ ActionType = 'UpdateRing'; Scope = 'MatchingFilters'; Filters = @(@{ name = 'update_types'; values = @('Security Updates'); operator = 'include' }); ExcludedUpdates = @(@{ id = $null }) } }
-            @{ Label = 'negative installation delay'; Arguments = @{ ActionType = 'UpdateRing'; AutomaticInstallDelayDays = -1 } }
-            @{ Label = 'missing script source'; Arguments = @{ ActionType = 'RunScript' } }
+            @{ Label = 'negative installation delay'; Arguments = @{ ActionType = 'UpdateRing'; Scope = 'All'; AutomaticInstallDelayDays = -1 } }
             @{ Label = 'both script sources'; Arguments = @{ ActionType = 'RunScript'; ScriptId = 'id'; ScriptText = 'exit 0' } }
             @{ Label = 'blank script ID'; Arguments = @{ ActionType = 'RunScript'; ScriptId = ' ' } }
             @{ Label = 'blank script text'; Arguments = @{ ActionType = 'RunScript'; ScriptText = ' ' } }
             @{ Label = 'inline metadata with library ID'; Arguments = @{ ActionType = 'RunScript'; ScriptId = 'id'; ScriptFileName = '' } }
-            @{ Label = 'missing inline language'; Arguments = @{ ActionType = 'RunScript'; ScriptText = 'exit 0'; Platform = 'Windows' } }
-            @{ Label = 'missing inline platform'; Arguments = @{ ActionType = 'RunScript'; ScriptText = 'exit 0'; ScriptLanguage = 'PowerShell' } }
             @{ Label = 'Windows with Bash'; Arguments = @{ ActionType = 'RunScript'; ScriptText = 'exit 0'; ScriptLanguage = 'Bash'; Platform = 'Windows' } }
             @{ Label = 'Linux with PowerShell'; Arguments = @{ ActionType = 'RunScript'; ScriptText = 'exit 0'; ScriptLanguage = 'PowerShell'; Platform = 'Linux' } }
             @{ Label = 'missing condition language'; Arguments = @{ ActionType = 'RunScript'; ScriptId = 'id'; ConditionScriptText = 'exit 0' } }
@@ -278,47 +268,67 @@ InModuleScope PSAction1 {
             param($Label, $Arguments)
             $invalidArguments = $Arguments.Clone()
             $invalidArguments['Name'] = "Invalid: $Label"
-            { New-Action1AutomationAction @invalidArguments -ErrorAction Stop } | Should Throw
+            $commandName = "New-Action1Automation$($invalidArguments.ActionType)Action"
+            $invalidArguments.Remove('ActionType')
+            { & $commandName @invalidArguments -ErrorAction Stop } | Should Throw
         }
 
-        It 'keeps the existing raw interface permissive for known and future templates' {
-            foreach ($templateId in @(
-                'deploy_package', 'deploy_update', 'run_script', 'reboot',
-                'uninstall_program', 'update_ring', 'future_template'
-            )) {
-                $action = New-Action1AutomationAction -Name Raw `
-                    -TemplateId $templateId -Parameters @{} -ActionId 'legacy_action'
-                $action.template_id | Should Be $templateId
-                $action.id | Should Be 'legacy_action'
-                $action.params.reboot_options | Should BeNullOrEmpty
-            }
-            $options = @{ custom = @('preserve') }
-            $action = New-Action1AutomationAction -Name Raw -TemplateId future_template `
-                -Parameters @{ extension = $options }
-            [object]::ReferenceEquals($action.params.extension, $options) | Should Be $true
+        It 'declares PSCustomObject action types in the configuration builder and private validator' {
+            $builder = Get-Command New-Action1AutomationConfiguration -Module PSAction1
+            $validator = Get-Command Test-Action1AutomationAction
+            $builder.Parameters['Actions'].ParameterType | Should Be ([PSCustomObject[]])
+            $validator.Parameters['Action'].ParameterType | Should Be ([PSCustomObject])
         }
 
-        It 'uses typed actions in ordered run-now and scheduled configurations for <Version>' -TestCases @(
+        It 'preserves one PSCustomObject action and its nested data in API <Version>' -TestCases @(
             @{ Version = '3.0' }
             @{ Version = '4.0' }
         ) {
             param($Version)
             $script:Action1_BaseURI = "https://example.invalid/api/$Version"
-            $actions = @(
-                New-Action1AutomationAction -Name Prepare -ActionType RunScript -ScriptId synthetic_script
-                New-Action1AutomationAction -Name Ring -ActionType UpdateRing `
+            $filter = New-Action1AutomationActionFilter -Name update_types `
+                -Values 'Security Updates' -Operator include
+            $action = New-Action1AutomationDeployUpdateAction -Name 'Synthetic updates' `
+                -Scope MatchingFilters -Filters @($filter) `
+                -RebootOptions @{ auto_reboot = 'no' }
+            $sourceJson = $action | ConvertTo-Json -Depth 20 -Compress
+            $configuration = New-Action1AutomationConfiguration -Name 'Synthetic configuration' `
+                -Actions $action -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 60)
+            ($configuration.actions -is [PSCustomObject[]]) | Should Be $true
+            $configuration.actions.Count | Should Be 1
+            [object]::ReferenceEquals($configuration.actions[0], $action) | Should Be $true
+            ($action | ConvertTo-Json -Depth 20 -Compress) | Should BeExactly $sourceJson
+            $json = $configuration | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            ($json.actions -is [array]) | Should Be $true
+            $json.actions.Count | Should Be 1
+            $json.actions[0].params.filters[0].values[0] | Should Be 'Security Updates'
+            $json.actions[0].params.reboot_options.auto_reboot | Should Be 'no'
+            $validation = @(Test-Action1AutomationAction -Action $action)
+            $validation.Count | Should Be 1
+            $validation[0] | Should Be $true
+        }
+
+        It 'uses mixed PSCustomObject actions in ordered run-now and scheduled configurations for <Version>' -TestCases @(
+            @{ Version = '3.0' }
+            @{ Version = '4.0' }
+        ) {
+            param($Version)
+            $script:Action1_BaseURI = "https://example.invalid/api/$Version"
+            [PSCustomObject[]]$actions = @(
+                New-Action1AutomationRunScriptAction -Name Prepare -ScriptId synthetic_script
+                New-Action1AutomationUpdateRingAction -Name Ring `
                     -Scope MatchingFilters -Filters @(@{
                         name = 'update_sources'; values = @('Applications'); operator = 'include'
                     }) -RequireUpdateApproval $true -AutomaticApproveUpdates $false
-                New-Action1AutomationAction -Name Deploy -ActionType DeploySoftware `
+                New-Action1AutomationDeploySoftwareAction -Name Deploy `
                     -Packages @(@{ synthetic_package = '1' })
-                New-Action1AutomationAction -Name Update -ActionType DeployUpdate `
+                New-Action1AutomationDeployUpdateAction -Name Update `
                     -Scope MatchingFilters -Filters @(@{
                         name = 'update_types'; values = @('Security Updates'); operator = 'include'
                     })
-                New-Action1AutomationAction -Name Uninstall -ActionType UninstallSoftware `
+                New-Action1AutomationUninstallSoftwareAction -Name Uninstall `
                     -Packages @(@{ other_package = '*' })
-                New-Action1AutomationAction -Name Reboot -ActionType Reboot `
+                New-Action1AutomationRebootAction -Name Reboot `
                     -RebootOptions @{ auto_reboot = 'yes' }
             )
             $common = @{
@@ -330,6 +340,7 @@ InModuleScope PSAction1 {
             $scheduled = New-Action1AutomationConfiguration @common `
                 -Schedule (New-Action1AutomationSchedule -Disabled -RetryMinutes 60)
             foreach ($body in @($runNow, $scheduled)) {
+                ($body.actions -is [PSCustomObject[]]) | Should Be $true
                 $json = $body | ConvertTo-Json -Depth 30 | ConvertFrom-Json
                 $config = $json
                 ($config.actions -is [array]) | Should Be $true
@@ -344,68 +355,95 @@ InModuleScope PSAction1 {
             }
         }
 
-        It 'exports the existing command with Raw and Typed binding and no pipeline input' {
-            $command = Get-Command New-Action1AutomationAction -Module PSAction1
-            $command.DefaultParameterSet | Should Be 'Raw'
-            ($command.ParameterSets.Name | Sort-Object) -join ',' | Should Be 'Raw,Typed'
-            $command.Parameters['ActionType'].ParameterSets['Typed'].IsMandatory | Should Be $true
-            $command.Parameters['TemplateId'].ParameterSets['Raw'].IsMandatory | Should Be $true
-            $command.Parameters['Parameters'].ParameterSets['Raw'].IsMandatory | Should Be $true
-            foreach ($parameterName in @('Name', 'ActionId', 'TemplateId', 'Parameters', 'ActionType')) {
-                foreach ($metadata in $command.Parameters[$parameterName].ParameterSets.Values) {
+        It 'exports <ActionType> with only its relevant parameters and mandatory inputs' -TestCases @(
+            @{ ActionType = 'DeploySoftware'; Required = @('Name', 'Packages'); Dedicated = @('Packages') }
+            @{ ActionType = 'DeployUpdate'; Required = @('Name', 'Scope'); Dedicated = @('Scope', 'Filters', 'ExcludedUpdates', 'RequireUpdateApproval', 'AutomaticApproveUpdates', 'AutomaticInstallDelayDays') }
+            @{ ActionType = 'RunScript'; Required = @('Name', 'ScriptId'); Dedicated = @('ScriptId', 'ScriptText', 'ScriptFileName', 'ScriptLanguage', 'Platform', 'ScriptParameters', 'ConditionScriptText', 'ConditionScriptFileName', 'ConditionScriptLanguage', 'RebootExitCodes') }
+            @{ ActionType = 'Reboot'; Required = @('Name', 'RebootOptions'); Dedicated = @() }
+            @{ ActionType = 'UninstallSoftware'; Required = @('Name', 'Packages'); Dedicated = @('Packages') }
+            @{ ActionType = 'UpdateRing'; Required = @('Name', 'Scope'); Dedicated = @('Scope', 'Filters', 'ExcludedUpdates', 'RequireUpdateApproval', 'AutomaticApproveUpdates', 'AutomaticInstallDelayDays') }
+        ) {
+            param($ActionType, $Required, $Dedicated)
+            $command = Get-Command "New-Action1Automation${ActionType}Action" -Module PSAction1
+            $command.DefaultParameterSet | Should Be $ActionType
+            ($command.OutputType.Type -contains [PSCustomObject]) | Should Be $true
+            $expected = @('Name', 'DisplaySummary', 'RebootOptions', 'ActionId') + $Dedicated
+            foreach ($parameter in $command.Parameters.Values) {
+                if ($parameter.Name -in @('ActionType', 'TemplateId', 'Parameters')) {
+                    throw "Unexpected obsolete parameter: $($parameter.Name)"
+                }
+                foreach ($metadata in $parameter.ParameterSets.Values) {
                     $metadata.ValueFromPipeline | Should Be $false
                     $metadata.ValueFromPipelineByPropertyName | Should Be $false
                 }
             }
+            $actual = @($command.ParameterSets.Parameters | Where-Object {
+                -not [Management.Automation.PSCmdlet]::CommonParameters.Contains($_.Name) -and
+                -not [Management.Automation.PSCmdlet]::OptionalCommonParameters.Contains($_.Name)
+            } | Select-Object -ExpandProperty Name -Unique)
+            ($actual | Sort-Object) -join ',' | Should Be (($expected | Sort-Object) -join ',')
+            foreach ($parameterName in $Required) {
+                $set = $command.ParameterSets | Where-Object { $_.Name -eq $ActionType }
+                ($set.Parameters | Where-Object { $_.Name -eq $parameterName }).IsMandatory | Should Be $true
+            }
+            if ($ActionType -eq 'RunScript') {
+                ($command.ParameterSets.Name | Sort-Object) -join ',' | Should Be 'InlineScript,RunScript'
+                foreach ($parameterName in @('ScriptText', 'ScriptLanguage', 'Platform')) {
+                    $command.Parameters[$parameterName].ParameterSets['InlineScript'].IsMandatory | Should Be $true
+                }
+                $command.Parameters['ScriptId'].ParameterSets.ContainsKey('InlineScript') | Should Be $false
+                $command.Parameters['ScriptText'].ParameterSets.ContainsKey('RunScript') | Should Be $false
+            }
+            else {
+                $command.ParameterSets.Count | Should Be 1
+            }
+        }
+
+        It 'retires the generic builder and keeps construction helpers private' {
             $exports = (Get-Module PSAction1).ExportedCommands
+            $exports.ContainsKey('New-Action1AutomationAction') | Should Be $false
+            $exports.ContainsKey('New-Action1AutomationActionObject') | Should Be $false
             $exports.ContainsKey('ConvertTo-Action1AutomationActionParameters') | Should Be $false
         }
 
-        It 'executes all action help examples with synthetic sources and mocked getters' {
+        It 'executes every dedicated action help example with synthetic sources and mocked getters' {
             $script:Action1_BaseURI = 'https://example.invalid/api/4.0'
             $script:Action1_Default_Org_Id = '11111111-1111-1111-1111-111111111111'
-            $script:helpSource = [pscustomobject]@{
-                id = 'synthetic_schedule'
-                type = 'AutomationSchedule'
-                configuration = [pscustomobject]@{
-                    id = '22222222-2222-2222-2222-222222222222'
-                    type = 'AutomationScheduleConfiguration'
-                    organization_id = $script:Action1_Default_Org_Id
-                    name = 'Synthetic source'
-                    retry_minutes = '60'
-                    settings = 'DISABLED'
-                    settings_timezone = 'UTC'
-                    actions = @(
-                        New-Action1AutomationAction -Name Source -ActionType RunScript `
-                            -ScriptId synthetic_script
-                        New-Action1AutomationAction -Name Software -ActionType DeploySoftware `
-                            -Packages @(@{ synthetic_package = '1.0' })
-                    )
-                }
-                endpoints = @(New-Action1AutomationEndpoint -Id synthetic_group -Type EndpointGroup)
-            }
-            Mock Get-Action1Endpoints {
-                [pscustomobject]@{ id = '33333333-3333-3333-3333-333333333333' }
-            }
+            $script:helpActions = @(
+                New-Action1AutomationDeploySoftwareAction -Name Deploy -Packages @(@{ synthetic_package = '1.0' })
+                New-Action1AutomationDeployUpdateAction -Name Update -Scope All
+                New-Action1AutomationRunScriptAction -Name Script -ScriptId synthetic_script
+                New-Action1AutomationRebootAction -Name Reboot -RebootOptions @{ auto_reboot = 'yes' }
+                New-Action1AutomationUninstallSoftwareAction -Name Uninstall -Packages @(@{ synthetic_package = '*' })
+                New-Action1AutomationUpdateRingAction -Name Ring -Scope All
+            )
             Mock Get-Action1Automations { [pscustomobject]@{ id = 'synthetic_schedule' } }
-            Mock Get-Action1Automation { $script:helpSource }
-            $helpPath = Join-Path $script:ModuleRoot `
-                'docs\help\automation\New-Action1AutomationAction.md'
-            $help = Get-Content -LiteralPath $helpPath -Raw -Encoding UTF8
-            $examples = (($help -split '## EXAMPLES', 2)[1] -split '## PARAMETERS', 2)[0]
-            $blocks = [regex]::Matches($examples, '(?ms)^```powershell\r?\n(.*?)^```')
-            $blocks.Count | Should Be 6
-            foreach ($block in $blocks) {
-                . ([scriptblock]::Create($block.Groups[1].Value))
+            Mock Get-Action1Automation {
+                [pscustomobject]@{
+                    id = 'synthetic_schedule'; type = 'AutomationSchedule'
+                    configuration = [pscustomobject]@{
+                        id = '22222222-2222-2222-2222-222222222222'
+                        type = 'AutomationScheduleConfiguration'
+                        organization_id = $script:Action1_Default_Org_Id
+                        name = 'Synthetic source'; retry_minutes = '60'
+                        settings = 'DISABLED'; settings_timezone = 'UTC'; actions = $script:helpActions
+                    }
+                }
             }
-            $deployAction.params.packages[0].synthetic_package | Should Be '1.0'
-            $uninstallAction.params.packages[0].synthetic_package | Should Be '*'
-            $rebootAction.template_id | Should Be 'reboot'
-            $ringConfiguration.actions.Count | Should Be 2
-            $ringConfiguration.actions[0].template_id | Should Be 'run_script'
-            $ringConfiguration.actions[1].template_id | Should Be 'update_ring'
-            $ringConfiguration.actions[1].params.automatic_install_delay_days |
-                Should Be 0
+            foreach ($actionType in @('DeploySoftware', 'DeployUpdate', 'RunScript', 'Reboot', 'UninstallSoftware', 'UpdateRing')) {
+                $helpPath = Join-Path $script:ModuleRoot "docs\help\automation\New-Action1Automation${actionType}Action.md"
+                $help = Get-Content -LiteralPath $helpPath -Raw -Encoding UTF8
+                $examples = (($help -split '## EXAMPLES', 2)[1] -split '## PARAMETERS', 2)[0]
+                $blocks = [regex]::Matches($examples, '(?ms)^```powershell\r?\n(.*?)^```')
+                ($blocks.Count -ge 3) | Should Be $true
+                foreach ($block in $blocks) {
+                    . ([scriptblock]::Create($block.Groups[1].Value))
+                }
+                $rebuiltAction.template_id | Should Be ($script:Action1_AutomationActionTypes[$actionType].TemplateId)
+                $rebuiltAction.id | Should Not Be $sourceAction.id
+                $configuration.actions.Count | Should Be 2
+                $configuration.signatures | Should BeNullOrEmpty
+            }
             Assert-MockCalled Invoke-Action1ApiRequest -Times 0 -Exactly -Scope It
             Assert-MockCalled Invoke-WebRequest -Times 0 -Exactly -Scope It
             Assert-MockCalled New-Action1Signature -Times 0 -Exactly -Scope It

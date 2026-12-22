@@ -36,7 +36,7 @@ fields. Nested objects remain shared with the source, so scalar edits are the
 simplest way to preserve unrelated stored content.
 
 To replace the configuration, build filters, actions, and timing with
-**New-Action1AutomationActionFilter**, **New-Action1AutomationAction**, and
+**New-Action1AutomationActionFilter**, **New-Action1AutomationDeployUpdateAction**, and
 **New-Action1AutomationSchedule**, then call **New-Action1AutomationConfiguration**.
 For ETP updates, explicitly restore the stored configuration.id to the newly built
 configuration. That ID belongs to the signed configuration; the automation ID
@@ -96,8 +96,8 @@ $targets = @(Get-Action1AutomationEndpoints -Automation $automation)
 
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
-$action = New-Action1AutomationAction -Name 'Security updates' `
-    -ActionType DeployUpdate -Scope MatchingFilters -Filters @($filter) `
+$action = New-Action1AutomationDeployUpdateAction -Name 'Security updates' `
+    -Scope MatchingFilters -Filters @($filter) `
     -RebootOptions @{ auto_reboot = 'no' }
 $schedule = New-Action1AutomationSchedule -Disabled -RetryMinutes 60
 $replacement = New-Action1AutomationConfiguration -Name ($stored.name + ' Rebuilt') `
@@ -283,7 +283,12 @@ The command reports an error if the request helper returns a null response.
 [Set-Action1Sign](../configuration/Set-Action1Sign.md)
 [Get-Action1Automation](Get-Action1Automation.md)
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
-[New-Action1AutomationAction](New-Action1AutomationAction.md)
+[New-Action1AutomationDeploySoftwareAction](New-Action1AutomationDeploySoftwareAction.md)
+[New-Action1AutomationDeployUpdateAction](New-Action1AutomationDeployUpdateAction.md)
+[New-Action1AutomationRunScriptAction](New-Action1AutomationRunScriptAction.md)
+[New-Action1AutomationRebootAction](New-Action1AutomationRebootAction.md)
+[New-Action1AutomationUninstallSoftwareAction](New-Action1AutomationUninstallSoftwareAction.md)
+[New-Action1AutomationUpdateRingAction](New-Action1AutomationUpdateRingAction.md)
 [New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
 [Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
 [Remove-Action1Automation](Remove-Action1Automation.md)

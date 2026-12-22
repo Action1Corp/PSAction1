@@ -156,11 +156,11 @@ InModuleScope PSAction1 {
         ) {
             param($Label, $Filter)
             $arguments = @{
-                Name = "Invalid: $Label"; TemplateId = 'deploy_update'
-                Parameters = @{ filters = ,$Filter }
+                Name = "Invalid: $Label"; Scope = 'MatchingFilters'
+                Filters = ,$Filter
             }
             {
-                New-Action1AutomationAction @arguments -ErrorAction Stop
+                New-Action1AutomationDeployUpdateAction @arguments -ErrorAction Stop
             } | Should Throw
         }
 
@@ -186,6 +186,7 @@ InModuleScope PSAction1 {
             @{ ActionType = 'UpdateRing'; TemplateId = 'update_ring'; Version = '4.0' }
         ) {
             param($ActionType, $TemplateId, $Version)
+            $commandName = 'New-Action1Automation{0}Action' -f $ActionType
             $script:Action1_BaseURI = "https://example.invalid/api/$Version"
             $filter = @{ name = 'update_security_severities'; values = @('Critical'); operator = 'include' }
             $action = @{
@@ -200,16 +201,16 @@ InModuleScope PSAction1 {
             $filter.values = @('Critcal')
             $sourceJson = $source | ConvertTo-Json -Depth 30 -Compress
             $typedArguments = @{
-                Name = 'Invalid'; ActionType = $ActionType
+                Name = 'Invalid'
                 Scope = 'MatchingFilters'; Filters = @($filter)
             }
 
             {
-                New-Action1AutomationAction @typedArguments -ErrorAction Stop
+                & $commandName @typedArguments -ErrorAction Stop
             } | Should Throw
             {
-                New-Action1AutomationAction -Name Invalid -TemplateId $TemplateId `
-                    -Parameters $action.params -ErrorAction Stop
+                Test-Action1AutomationAction -Action $action `
+                    -ErrorAction Stop
             } | Should Throw
             { New-Action1AutomationConfiguration @arguments `
                     -Schedule (New-Action1AutomationSchedule -RunNow -RetryMinutes 60) -ErrorAction Stop } |
@@ -239,8 +240,8 @@ InModuleScope PSAction1 {
                 @{ name = 'future_filter'; values = @('any', '*value*'); operator = 'include' }
             )
             $filtersJson = $filters | ConvertTo-Json -Depth 10 -Compress
-            $action = New-Action1AutomationAction -Name Updates -TemplateId update_ring `
-                -Parameters @{ scope = 'MatchingFilters'; filters = $filters }
+            $action = New-Action1AutomationUpdateRingAction -Name Updates `
+                -Scope MatchingFilters -Filters $filters
             $arguments = @{
                 Name = 'Ordered filters'; Actions = @($action)
                 Schedule = New-Action1AutomationSchedule -RunNow -RetryMinutes 60

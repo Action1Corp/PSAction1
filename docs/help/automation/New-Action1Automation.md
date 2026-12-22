@@ -39,7 +39,7 @@ any start_time field, including null or empty values, are rejected. To run
 immediately, build a separate RunNow configuration and submit it with
 **Start-Action1Automation**.
 
-Build actions with **New-Action1AutomationAction** and any action filters with
+Build actions with **New-Action1AutomationDeployUpdateAction** and any action filters with
 **New-Action1AutomationActionFilter**. Filters select action content, such as
 updates; target references select endpoints. Build targets with
 **New-Action1AutomationEndpoint**, or extract them from an existing automation
@@ -79,8 +79,8 @@ The configuration must match the configured API version and organization.
 # Action filter: select the update content for the action.
 $filter = New-Action1AutomationActionFilter -Name update_types `
     -Values 'Security Updates' -Operator include
-$action = New-Action1AutomationAction -Name 'Security updates' `
-    -ActionType DeployUpdate -Scope MatchingFilters -Filters @($filter) `
+$action = New-Action1AutomationDeployUpdateAction -Name 'Security updates' `
+    -Scope MatchingFilters -Filters @($filter) `
     -RebootOptions @{ auto_reboot = 'no' }
 
 # Schedule: build timing settings without creating a remote resource.
@@ -328,7 +328,12 @@ The command reports an error if the request helper returns a null response.
 [Set-Action1DefaultOrg](../configuration/Set-Action1DefaultOrg.md)
 [Set-Action1Sign](../configuration/Set-Action1Sign.md)
 [New-Action1AutomationActionFilter](New-Action1AutomationActionFilter.md)
-[New-Action1AutomationAction](New-Action1AutomationAction.md)
+[New-Action1AutomationDeploySoftwareAction](New-Action1AutomationDeploySoftwareAction.md)
+[New-Action1AutomationDeployUpdateAction](New-Action1AutomationDeployUpdateAction.md)
+[New-Action1AutomationRunScriptAction](New-Action1AutomationRunScriptAction.md)
+[New-Action1AutomationRebootAction](New-Action1AutomationRebootAction.md)
+[New-Action1AutomationUninstallSoftwareAction](New-Action1AutomationUninstallSoftwareAction.md)
+[New-Action1AutomationUpdateRingAction](New-Action1AutomationUpdateRingAction.md)
 [New-Action1AutomationEndpoint](New-Action1AutomationEndpoint.md)
 [Get-Action1AutomationEndpoints](Get-Action1AutomationEndpoints.md)
 [Get-Action1Automation](Get-Action1Automation.md)

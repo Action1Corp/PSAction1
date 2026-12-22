@@ -11,37 +11,30 @@ function Test-Action1AutomationAction {
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNull()]
-        [object]$Action
+        [PSCustomObject]$Action
     )
 
     $null = Assert-Action1AutomationSchema -InputObject $Action -SchemaName Action -ErrorAction Stop
-    if (
-        $Action -isnot [System.Collections.IDictionary] -and
-        $Action -isnot [PSCustomObject]
-    ) {
-        throw 'Each action must be a dictionary or PSCustomObject.'
-    }
-    $actionObject = [pscustomobject]$Action
     foreach ($propertyName in @('name', 'template_id')) {
         if (
-            $actionObject.$propertyName -isnot [string] -or
-            [string]::IsNullOrWhiteSpace($actionObject.$propertyName)
+            $Action.$propertyName -isnot [string] -or
+            [string]::IsNullOrWhiteSpace($Action.$propertyName)
         ) {
             throw "Each action must have a nonempty $propertyName string."
         }
     }
-    if ($actionObject.PSObject.Properties.Name -contains 'id') {
-        if ($actionObject.id -isnot [string] -or [string]::IsNullOrWhiteSpace($actionObject.id)) {
+    if ($Action.PSObject.Properties.Name -contains 'id') {
+        if ($Action.id -isnot [string] -or [string]::IsNullOrWhiteSpace($Action.id)) {
             throw 'An action ID, when supplied, must be a nonempty string.'
         }
     }
     if (
-        $actionObject.params -isnot [System.Collections.IDictionary] -and
-        $actionObject.params -isnot [PSCustomObject]
+        $Action.params -isnot [System.Collections.IDictionary] -and
+        $Action.params -isnot [PSCustomObject]
     ) {
         throw 'Each action must have a params object.'
     }
-    $parameterObject = [pscustomobject]$actionObject.params
+    $parameterObject = [pscustomobject]$Action.params
     if ($parameterObject.PSObject.Properties.Name -contains 'filters') {
         if ($parameterObject.filters -isnot [array]) {
             throw 'Action filters must be an array.'
