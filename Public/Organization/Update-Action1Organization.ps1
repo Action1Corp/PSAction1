@@ -20,7 +20,6 @@ function Update-Action1Organization {
         [ValidateScript({
             Test-Guid -Guid $_ -Label 'OrgID'
         })]
-        [Alias('Org_ID')]
         [string]$OrgID,
 
         [Parameter(
@@ -29,7 +28,7 @@ function Update-Action1Organization {
             ValueFromPipeline = $true
         )]
         [AllowNull()]
-        [object]$OrganizationObject,
+        [PSCustomObject]$Organization,
 
         [Parameter(Mandatory = $false)]
         [ValidateNotNullOrEmpty()]
@@ -84,24 +83,36 @@ function Update-Action1Organization {
         }
 
         if ($PSCmdlet.ParameterSetName -eq 'ByOrganizationObject') {
-            $organizationIdentity = Get-Action1OrganizationIdentityFromObject `
-                -OrganizationObject $OrganizationObject
+            $organizationId = Get-FirstPropertyValue `
+                -InputObject $Organization `
+                -PropertyName @('id', 'OrgId', 'Org_ID')
+            $organizationName = Get-FirstPropertyValue `
+                -InputObject $Organization `
+                -PropertyName @('name', 'OrgName', 'Org_Name')
         }
         else {
-            $organizationIdentity = New-Action1OrganizationIdentity -Org_ID $OrgID
+            $organizationId = $OrgID.Trim()
+            $organizationName = $null
         }
 
-        if (-not $organizationIdentity.IsValid) {
-            Write-Action1Debug $organizationIdentity.ErrorMessage
-            Write-Error $organizationIdentity.ErrorMessage
+        try {
+            [void](Test-Guid `
+                -Guid $organizationId `
+                -Label "Organization ID '$organizationId'")
+        }
+        catch {
+            Write-Action1Debug $_.Exception.Message
+            Write-Error $_.Exception.Message
             return
         }
 
         $uriPathBuilder = Get-UriMapValue -Key 'U_Organization'
 
-        $uri = & $uriPathBuilder $organizationIdentity.Org_ID
+        $uri = & $uriPathBuilder $organizationId
         $path = "$Script:Action1_BaseURI{0}" -f $uri
-        $organizationLabel = $organizationIdentity.OrgLabel
+        $organizationLabel = New-Action1OrganizationLabel `
+            -OrgId $organizationId `
+            -OrgName $organizationName
 
         if (-not $PSCmdlet.ShouldProcess($organizationLabel, 'Update organization')) {
             Write-Action1Debug "Skipped updating $organizationLabel."

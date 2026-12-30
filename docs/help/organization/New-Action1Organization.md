@@ -26,9 +26,12 @@ organization with the specified name and description.
 The **-Description** parameter is optional and defaults to an empty string. The
 API body always includes the **description** property.
 
-This command prompts for confirmation before creating an organization. Use
-**-WhatIf** to preview the operation without sending the POST request. Use
-**-Force** to bypass confirmation prompts.
+This command has **ConfirmImpact = High** and prompts for confirmation with the
+default PowerShell confirmation preference. Use **-WhatIf** to preview the
+operation without sending the POST request. Use the named **-Force** switch to
+bypass confirmation prompts while still honoring **-WhatIf**.
+
+Confirmation and diagnostic messages identify the organization by its name.
 
 ## EXAMPLES
 
@@ -127,7 +130,7 @@ Accept wildcard characters: False
 
 ### -Name
 
-Specifies the organization name.
+Specifies the organization name. Empty and whitespace-only values are rejected.
 
 ```yaml
 Type: String
@@ -170,7 +173,9 @@ You cannot pipe input to this command.
 
 ### System.Object
 
-Returns the organization object returned by Action1.
+Returns the raw organization object returned by Action1. Skipped creation and
+null API responses do not produce output. A null API response also writes an
+error.
 
 ## NOTES
 
@@ -179,6 +184,6 @@ Requires permission to manage organizations in Action1.
 ## RELATED LINKS
 
 [Get-Action1Organization](Get-Action1Organization.md)
-[Get-Action1Organizations](../configuration/Get-Action1Organizations.md)
+[Get-Action1Organizations](Get-Action1Organizations.md)
 [Update-Action1Organization](Update-Action1Organization.md)
 [Remove-Action1Organization](Remove-Action1Organization.md)

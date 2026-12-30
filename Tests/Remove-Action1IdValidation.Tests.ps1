@@ -132,7 +132,6 @@ InModuleScope PSAction1 {
             }
             @{ CommandName = 'Remove-Action1User'; IdParameter = 'UserId' }
             @{ CommandName = 'Remove-Action1Organization'; IdParameter = 'OrgID' }
-            @{ CommandName = 'Remove-Action1Organization'; IdParameter = 'Org_ID' }
         ) {
             param($CommandName, $IdParameter, $OtherParameters)
 

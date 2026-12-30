@@ -14,21 +14,21 @@ function ConvertTo-Action1OrganizationItem {
         [object]$Organization
     )
 
-    $organizationId = ([string]$Organization.Org_ID).Trim()
-    $organizationName = [string]$Organization.Org_Name
+    $organizationId = ([string]$Organization.id).Trim()
+    $organizationName = [string]$Organization.name
     $organizationDescription = ''
 
-    if ($null -ne $Organization.Description) {
-        $organizationDescription = [string]$Organization.Description
+    if ($null -ne $Organization.description) {
+        $organizationDescription = [string]$Organization.description
     }
 
-    $organizationType = [string]$Organization.Type
+    $organizationType = [string]$Organization.type
 
     if ([string]::IsNullOrWhiteSpace($organizationType)) {
         $organizationType = 'Organization'
     }
 
-    $organizationEnterpriseId = [string]$Organization.EnterpriseId
+    $organizationEnterpriseId = [string]$Organization.enterprise_id
     $baseUriValue = ([string]$Script:Action1_BaseURI).TrimEnd('/')
     $selfUri = ''
 

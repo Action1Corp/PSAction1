@@ -30,7 +30,16 @@ organization and returns the organization object returned by Action1.
 
 The command accepts an organization ID in standard GUID format, or an
 organization name. When **-OrgName** is used, the command resolves the name with
-the same lookup behavior as `Set-Action1DefaultOrg -Org_Name`.
+the same lookup behavior as `Set-Action1DefaultOrg -OrgName`.
+
+Name lookup matches the raw `name` property case-insensitively and uses the raw
+`id` returned by `Get-Action1Organizations` before requesting the organization's
+details. Empty or whitespace-only names are rejected before lookup.
+
+The organization ID is trimmed and validated before the GET request is sent.
+If a name lookup returns an invalid ID, the command writes an error and does
+not request that organization's details. A missing or ambiguous name causes a
+terminating lookup error.
 
 ## EXAMPLES
 
@@ -62,7 +71,7 @@ The organization ID must use the standard GUID format, such as
 ```yaml
 Type: String
 Parameter Sets: ByOrgId
-Aliases: Org_ID
+Aliases:
 
 Required: True
 Position: 0
@@ -75,13 +84,13 @@ Accept wildcard characters: False
 
 Specifies the organization name.
 
-The command resolves the name by calling `Resolve-Action1OrganizationByName`.
+The command resolves **OrgName** against the available organizations' `name` property.
 If the name is not found or is not unique, the command writes a terminating error.
 
 ```yaml
 Type: String
 Parameter Sets: ByOrgName
-Aliases: Org_Name
+Aliases:
 
 Required: True
 Position: Named
@@ -101,9 +110,12 @@ This command does not accept pipeline input.
 
 ## OUTPUTS
 
-### System.Object
+### PSCustomObject
 
-Returns the organization object returned by Action1.
+Returns the raw organization object returned by Action1, preserving its API
+properties. The object can be passed directly to **Organization** on
+`Update-Action1Organization` or `Remove-Action1Organization`, including through
+the pipeline.
 
 ## NOTES
 
@@ -111,7 +123,7 @@ The requested GET endpoint was implemented as `/organizations/{orgId}`.
 
 ## RELATED LINKS
 
-[Get-Action1Organizations](../configuration/Get-Action1Organizations.md)
+[Get-Action1Organizations](Get-Action1Organizations.md)
 [New-Action1Organization](New-Action1Organization.md)
 [Update-Action1Organization](Update-Action1Organization.md)
 [Remove-Action1Organization](Remove-Action1Organization.md)

@@ -20,7 +20,7 @@ Remove-Action1Organization [-OrgID] <String> [-Force] [-WhatIf] [-Confirm] [<Com
 
 ### ByOrganizationObject
 ```
-Remove-Action1Organization -OrganizationObject <Object> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-Action1Organization -Organization <PSObject> [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,17 +28,29 @@ Remove-Action1Organization -OrganizationObject <Object> [-Force] [-WhatIf] [-Con
 `Remove-Action1Organization` calls the Action1 organizations API and removes an
 organization by ID.
 
+The organization ID is validated before the DELETE request is sent.
+
 The command accepts an organization ID in standard GUID format or an
-organization object with an **id**, **OrgID**, or **Org_ID** property. When the
+organization object with an **id**, **OrgId**, or **Org_ID** property. When the
 organization object includes **name**, **OrgName**, or **Org_Name**, the name is
 included in confirmation, debug, and error information.
+
+Use **Organization** to pass a **PSCustomObject** returned by
+`Get-Action1Organization` or `Get-Action1Organizations`.
+
+The command reads the ID and optional name directly from each input object and
+trims surrounding whitespace. A null object, missing ID, or invalid ID produces
+an error and an **Invalid** result without sending a DELETE request. Pipeline
+processing continues with later objects unless **-ErrorAction Stop** is used.
 
 The API fails when the specified organization still contains endpoints or when
 it is the last organization in the enterprise.
 
-This command supports PowerShell confirmation. Use **-WhatIf** to preview the
-delete operation without sending the DELETE request. Use **-Confirm** to prompt
-before sending the DELETE request. Use **-Force** to bypass confirmation prompts.
+This command has **ConfirmImpact = High** and prompts for confirmation with the
+default PowerShell confirmation preference. Use **-WhatIf** to preview the
+delete operation without sending the DELETE request. Use **-Confirm** to request
+confirmation explicitly. Use the named **-Force** switch to bypass confirmation
+prompts while still honoring **-WhatIf**.
 
 ## EXAMPLES
 
@@ -64,11 +76,21 @@ Shows what would be removed without sending the DELETE request.
 
 ```powershell
 Get-Action1Organizations |
-    Where-Object Org_Name -eq 'Test Lab' |
+    Where-Object name -eq 'Test Lab' |
     Remove-Action1Organization -Force
 ```
 
-Removes an organization by using the **Org_ID** property from the piped object.
+Removes an organization by using the raw **id** property from the piped object.
+
+### Example 4: Preview removal of a fetched organization
+
+```powershell
+Get-Action1Organization -OrgName 'Test Lab' |
+    Remove-Action1Organization -WhatIf
+```
+
+Uses the fetched organization directly and previews its removal without sending
+the DELETE request.
 
 ## PARAMETERS
 
@@ -114,7 +136,7 @@ The organization ID must use the standard GUID format, such as
 ```yaml
 Type: String
 Parameter Sets: ByOrgId
-Aliases: Org_ID
+Aliases:
 
 Required: True
 Position: 0
@@ -123,13 +145,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -OrganizationObject
+### -Organization
 
-Specifies an organization object. The object must include an **id** or
-**OrgID** or **Org_ID** property.
+Specifies a **PSCustomObject** organization, such as an object returned by
+`Get-Action1Organization`. The object must include an **id**, **OrgId**, or
+**Org_ID** property.
 
 ```yaml
-Type: Object
+Type: PSObject
 Parameter Sets: ByOrganizationObject
 Aliases:
 
@@ -161,17 +184,30 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-### System.Object
+### PSCustomObject
 
-You can pipe organization objects with an **id**, **OrgID**, or **Org_ID**
-property to this command.
+You can pipe organizations returned by `Get-Action1Organization` or
+`Get-Action1Organizations` to this command. Each object must include an **id**,
+**OrgId**, or **Org_ID** property.
 
 ## OUTPUTS
 
 ### PSCustomObject
 
-Returns an object containing **Org_ID**, **Org_Name**, **Status**, and
-**Response**.
+Returns one **PSCustomObject** per processed organization with these properties:
+
+* **OrgId**: The trimmed organization ID.
+* **OrgName**: The optional trimmed name read from the input object. This is
+  null when the command is called with **-OrgID**.
+* **Status**: **Removed** when deletion succeeds, **Skipped** when **-WhatIf**
+  or declined confirmation prevents deletion, **Invalid** for an invalid input
+  object or ID, or **Failed** when the API helper returns null.
+* **Response**: The raw DELETE response for **Removed**, otherwise null.
+
+The same property names are used for every status. Invalid input or a failed
+DELETE request also writes an error; **-ErrorAction Stop** terminates the command
+before the corresponding result is emitted. An invalid value supplied directly
+to **-OrgID** fails parameter validation before processing and produces no result.
 
 ## NOTES
 
@@ -180,6 +216,6 @@ Requires permission to manage organizations in Action1.
 ## RELATED LINKS
 
 [Get-Action1Organization](Get-Action1Organization.md)
-[Get-Action1Organizations](../configuration/Get-Action1Organizations.md)
+[Get-Action1Organizations](Get-Action1Organizations.md)
 [New-Action1Organization](New-Action1Organization.md)
 [Update-Action1Organization](Update-Action1Organization.md)

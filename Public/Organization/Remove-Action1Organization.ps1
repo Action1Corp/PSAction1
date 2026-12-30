@@ -11,6 +11,7 @@ function Remove-Action1Organization {
         ConfirmImpact = 'High',
         DefaultParameterSetName = 'ByOrgId'
     )]
+    [OutputType([PSCustomObject])]
     param(
         [Parameter(
             Mandatory = $true,
@@ -21,7 +22,6 @@ function Remove-Action1Organization {
         [ValidateScript({
             Test-Guid -Guid $_ -Label 'OrgID'
         })]
-        [Alias('Org_ID')]
         [string]$OrgID,
 
         [Parameter(
@@ -30,27 +30,37 @@ function Remove-Action1Organization {
             ValueFromPipeline = $true
         )]
         [AllowNull()]
-        [object]$OrganizationObject,
+        [PSCustomObject]$Organization,
 
         [switch]$Force
     )
 
     process {
         if ($PSCmdlet.ParameterSetName -eq 'ByOrganizationObject') {
-            $organizationIdentity = Get-Action1OrganizationIdentityFromObject `
-                -OrganizationObject $OrganizationObject
+            $organizationId = Get-FirstPropertyValue `
+                -InputObject $Organization `
+                -PropertyName @('id', 'OrgId', 'Org_ID')
+            $organizationName = Get-FirstPropertyValue `
+                -InputObject $Organization `
+                -PropertyName @('name', 'OrgName', 'Org_Name')
         }
         else {
-            $organizationIdentity = New-Action1OrganizationIdentity -Org_ID $OrgID
+            $organizationId = $OrgID.Trim()
+            $organizationName = $null
         }
 
-        if (-not $organizationIdentity.IsValid) {
-            Write-Action1Debug $organizationIdentity.ErrorMessage
-            Write-Error $organizationIdentity.ErrorMessage
+        try {
+            [void](Test-Guid `
+                -Guid $organizationId `
+                -Label "Organization ID '$organizationId'")
+        }
+        catch {
+            Write-Action1Debug $_.Exception.Message
+            Write-Error $_.Exception.Message
 
             [pscustomobject]@{
-                Org_ID   = $organizationIdentity.Org_ID
-                Org_Name = $organizationIdentity.Org_Name
+                OrgId    = $organizationId
+                OrgName  = $organizationName
                 Status   = 'Invalid'
                 Response = $null
             }
@@ -59,9 +69,11 @@ function Remove-Action1Organization {
 
         $uriPathBuilder = Get-UriMapValue -Key 'D_Organization'
 
-        $uri = & $uriPathBuilder $organizationIdentity.Org_ID
+        $uri = & $uriPathBuilder $organizationId
         $path = "$Script:Action1_BaseURI{0}" -f $uri
-        $organizationLabel = $organizationIdentity.OrgLabel
+        $organizationLabel = New-Action1OrganizationLabel `
+            -OrgId $organizationId `
+            -OrgName $organizationName
 
         if ($Force) {
             $ConfirmPreference = 'None'
@@ -71,8 +83,8 @@ function Remove-Action1Organization {
             Write-Action1Debug "Skipped deleting $organizationLabel."
 
             [pscustomobject]@{
-                Org_ID   = $organizationIdentity.Org_ID
-                Org_Name = $organizationIdentity.Org_Name
+                OrgId    = $organizationId
+                OrgName  = $organizationName
                 Status   = 'Skipped'
                 Response = $null
             }
@@ -91,8 +103,8 @@ function Remove-Action1Organization {
             Write-Error "Failed to delete $organizationLabel."
 
             [pscustomobject]@{
-                Org_ID   = $organizationIdentity.Org_ID
-                Org_Name = $organizationIdentity.Org_Name
+                OrgId    = $organizationId
+                OrgName  = $organizationName
                 Status   = 'Failed'
                 Response = $null
             }
@@ -102,8 +114,8 @@ function Remove-Action1Organization {
         Write-Action1Debug "$organizationLabel was deleted successfully."
 
         [pscustomobject]@{
-            Org_ID   = $organizationIdentity.Org_ID
-            Org_Name = $organizationIdentity.Org_Name
+            OrgId    = $organizationId
+            OrgName  = $organizationName
             Status   = 'Removed'
             Response = $response
         }

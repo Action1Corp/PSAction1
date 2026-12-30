@@ -63,7 +63,7 @@ Set-Action1Region -Region "NorthAmerica"
 ### Step 3: Specify organization to work with
 
 ```powershell
-Set-Action1DefaultOrg -Org_ID "org-12345"
+Set-Action1DefaultOrg -Org_ID "88c8b425-871e-4ff6-9afc-00df8592c6db"
 ```
 
 ### Step 4: Verify access
@@ -117,7 +117,7 @@ To convert an existing string secret yourself, use
 Sets the Action1 organization.
 
 ```powershell
-Set-Action1DefaultOrg -Org_ID "org-12345"
+Set-Action1DefaultOrg -Org_ID "88c8b425-871e-4ff6-9afc-00df8592c6db"
 ```
 
 Configures Action1 organization to interact with.

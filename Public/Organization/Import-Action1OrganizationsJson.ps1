@@ -285,16 +285,20 @@ function Import-Action1OrganizationsJson {
                 -Status "Processing $processedCount of $totalCount" `
                 -PercentComplete $percentComplete
 
-            $identity = Get-Action1OrganizationIdentityFromObject `
-                -OrganizationObject $item
+            $sourceObjectId = Get-FirstPropertyValue `
+                -InputObject $item `
+                -PropertyName @('id', 'OrgId', 'Org_ID')
 
-            if (-not $identity.IsValid) {
+            try {
+                [void](Test-Guid `
+                    -Guid $sourceObjectId `
+                    -Label "Organization ID '$sourceObjectId'")
+            }
+            catch {
                 $failedCount++
-                Write-Error $identity.ErrorMessage
+                Write-Error $_.Exception.Message
                 continue
             }
-
-            $sourceObjectId = $identity.Org_ID
 
             if ($mappedSourceIds.ContainsKey($sourceObjectId)) {
                 $skippedCount++
@@ -304,12 +308,14 @@ function Import-Action1OrganizationsJson {
                 continue
             }
 
-            $organizationName = $identity.Org_Name
+            $organizationName = Get-FirstPropertyValue `
+                -InputObject $item `
+                -PropertyName @('name', 'OrgName', 'Org_Name')
             $organizationDescription = Get-FirstPropertyValue `
                 -InputObject $item `
                 -PropertyName @('description', 'Description')
 
-            $targetLabel = New-Action1OrganizationLabel -Org_Name $organizationName
+            $targetLabel = New-Action1OrganizationLabel -OrgName $organizationName
 
             if ([string]::IsNullOrWhiteSpace($targetLabel)) {
                 $targetLabel = "source organization '$sourceObjectId'"

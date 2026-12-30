@@ -26,14 +26,16 @@ Get-Action1Organizations [-AsPages] [-Limit <Int32>] [<CommonParameters>]
 ## DESCRIPTION
 
 `Get-Action1Organizations` calls the Action1 organizations endpoint and returns
-a sorted object list containing organization names, IDs, descriptions, types,
-and enterprise IDs.
+the organization objects returned by Action1 without changing their properties.
 
-Results are sorted by organization name, then organization ID.
+By default, the command retrieves all API pages and streams individual
+organization objects to the pipeline in API response order. Properties such as
+`name`, `id`, `description`, `type`, and `enterprise_id`, along with any
+additional API fields, are preserved. An empty collection produces no objects.
 
 Use **AsPages** to return one object per API page. Page mode is intended for
 export commands that need to process large result sets incrementally. In page
-mode, each page object contains normalized organization objects in the
+mode, each page object contains the original organization objects in the
 **Items** property and preserves the API page order.
 
 ## EXAMPLES
@@ -46,26 +48,44 @@ PS C:\> Get-Action1Organizations
 
 Returns organization details available to the current account.
 
+### Example 2: Read organization IDs and names
+
+```powershell
+$organizations = @(Get-Action1Organizations)
+$organizations | Select-Object id, name, enterprise_id
+```
+
+Collects the raw organization objects in an array and displays selected API
+properties.
+
+### Example 3: Process organization pages
+
+```powershell
+Get-Action1Organizations -AsPages -Limit 50 | ForEach-Object {
+    $_.Items
+}
+```
+
+Processes the raw organization objects page by page.
+
 ## PARAMETERS
 
 ### -AsPages
 
 Returns one object per API page instead of a flattened organization list.
 
-Each page object's **Items** property contains normalized organization objects
-with `Org_Name`, `Org_ID`, `Description`, `Type`, and `EnterpriseId`
-properties.
+Each page object's **Items** property contains the original organization objects,
+including `name`, `id`, `description`, `type`, `enterprise_id`, and any other
+properties returned by Action1.
 
 This switch changes only the output format; the command still retrieves all
 available pages. Without **Limit**, it requests 200 items per page. **Limit**
 controls the requested page size, not the total number of returned items.
 
-**AsPage** remains available as an alias.
-
 ```yaml
 Type: SwitchParameter
 Parameter Sets: AsPage
-Aliases: AsPage
+Aliases:
 
 Required: False
 Position: Named
@@ -107,13 +127,18 @@ You cannot pipe input to this command.
 
 ### PSCustomObject
 
-Each object contains `Org_Name`, `Org_ID`, `Description`, `Type`, and
-`EnterpriseId` properties.
+Returns the raw organization objects, including `name`, `id`, `description`,
+`type`, `enterprise_id`, and any additional API properties. Objects retain API
+response order.
 
 When **AsPages** is used, each page object contains `Items`, `PageNumber`,
-`From`, `Limit`, `TotalItems`, and `NextPage` properties.
+`From`, `Limit`, `TotalItems`, and `NextPage` properties. **Items** contains
+the original organization objects.
 
 ## NOTES
+
+Scripts that previously used `Org_Name`, `Org_ID`, or `EnterpriseId` from this
+command must use the API property names `name`, `id`, and `enterprise_id`.
 
 ## RELATED LINKS
 
