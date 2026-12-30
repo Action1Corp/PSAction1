@@ -36,6 +36,10 @@ Export-Action1OrganizationsJson [[-Path] <String>] [-OrgNames <String[]>] [-Page
 optionally filters each returned page by organization ID or organization
 name, and exports the selected organizations to a JSON file.
 
+Filtering and duplicate detection use the raw `id` and `name` properties in
+each page's **Items** collection. Raw organization fields are written using
+the export schema described below.
+
 The command writes a single JSON object with the following top-level
 properties:
 

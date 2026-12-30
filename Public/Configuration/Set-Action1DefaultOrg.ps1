@@ -29,16 +29,16 @@ function Set-Action1DefaultOrg {
     switch ($PSCmdlet.ParameterSetName) {
         'ById' {
             Write-Action1Debug "Resolving default organization by ID '$OrgId'."
-            $organization = Resolve-Action1OrganizationById -Org_ID $OrgId
-            $Script:Action1_Default_Org_Id = $organization.Org_ID
-            $Script:Action1_Default_Org_Name = $organization.Org_Name
+            $organization = Resolve-Action1Organization -OrgId $OrgId
+            $Script:Action1_Default_Org_Id = $organization.id
+            $Script:Action1_Default_Org_Name = $organization.name
         }
 
         'ByName' {
             Write-Action1Debug "Resolving default organization by name '$OrgName'."
-            $organization = Resolve-Action1OrganizationByName -Org_Name $OrgName
-            $Script:Action1_Default_Org_Id = $organization.Org_ID
-            $Script:Action1_Default_Org_Name = $organization.Org_Name
+            $organization = Resolve-Action1Organization -OrgName $OrgName
+            $Script:Action1_Default_Org_Id = $organization.id
+            $Script:Action1_Default_Org_Name = $organization.name
         }
     }
 

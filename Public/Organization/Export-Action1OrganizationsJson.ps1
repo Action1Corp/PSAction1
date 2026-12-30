@@ -92,12 +92,12 @@ function Export-Action1OrganizationsJson {
         )
 
         if ($PSCmdlet.ParameterSetName -eq 'ByOrgIds') {
-            $organizationId = ([string]$Organization.Org_ID).Trim()
+            $organizationId = ([string]$Organization.id).Trim()
             return ($orgIdsToMatch -icontains $organizationId)
         }
 
         if ($PSCmdlet.ParameterSetName -eq 'ByOrgNames') {
-            $organizationName = ([string]$Organization.Org_Name).Trim()
+            $organizationName = ([string]$Organization.name).Trim()
             return ($orgNamesToMatch -icontains $organizationName)
         }
 
@@ -137,7 +137,7 @@ function Export-Action1OrganizationsJson {
         )
 
         foreach ($organization in $organizationsToExport) {
-            $organizationId = ([string]$organization.Org_ID).Trim()
+            $organizationId = ([string]$organization.id).Trim()
 
             if (-not [string]::IsNullOrWhiteSpace($organizationId)) {
                 if ($exportedOrganizationIds.ContainsKey($organizationId)) {

@@ -1609,6 +1609,7 @@ Add-Action1EndpointGroupMembers `
     </command:details>
     <maml:description>
       <maml:para>`Export-Action1OrganizationsJson` calls `Get-Action1Organizations -AsPages`, optionally filters each returned page by organization ID or organization name, and exports the selected organizations to a JSON file.</maml:para>
+      <maml:para>Filtering and duplicate detection use the raw `id` and `name` properties in each page's Items collection. Raw organization fields are written using the export schema described below.</maml:para>
       <maml:para>The command writes a single JSON object with the following top-level properties:</maml:para>
       <maml:para>* `schema`</maml:para>
       <maml:para>* `datetime`</maml:para>
@@ -6674,12 +6675,14 @@ True</dev:code>
     </command:details>
     <maml:description>
       <maml:para>`Get-Action1Organization` calls the Action1 organizations API for a specific organization and returns the organization object returned by Action1.</maml:para>
-      <maml:para>The command accepts an organization ID in standard GUID format, or an organization name. When -OrgName is used, the command resolves the name with the same lookup behavior as `Set-Action1DefaultOrg -Org_Name`.</maml:para>
+      <maml:para>The command accepts an organization ID in standard GUID format, or an organization name. When -OrgName is used, the command resolves the name with the same lookup behavior as `Set-Action1DefaultOrg -OrgName`.</maml:para>
+      <maml:para>Name lookup matches the raw `name` property case-insensitively and uses the raw `id` returned by `Get-Action1Organizations` before requesting the organization's details. Empty or whitespace-only names are rejected before lookup.</maml:para>
+      <maml:para>The organization ID is trimmed and validated before the GET request is sent. If a name lookup returns an invalid ID, the command writes an error and does not request that organization's details. A missing or ambiguous name causes a terminating lookup error.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
         <maml:name>Get-Action1Organization</maml:name>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="Org_ID">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>OrgID</maml:name>
           <maml:description>
             <maml:para>Specifies the organization ID.</maml:para>
@@ -6695,11 +6698,11 @@ True</dev:code>
       </command:syntaxItem>
       <command:syntaxItem>
         <maml:name>Get-Action1Organization</maml:name>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Org_Name">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OrgName</maml:name>
           <maml:description>
             <maml:para>Specifies the organization name.</maml:para>
-            <maml:para>The command resolves the name by calling `Resolve-Action1OrganizationByName`. If the name is not found or is not unique, the command writes a terminating error.</maml:para>
+            <maml:para>The command resolves OrgName against the available organizations' `name` property. If the name is not found or is not unique, the command writes a terminating error.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -6711,7 +6714,7 @@ True</dev:code>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="Org_ID">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>OrgID</maml:name>
         <maml:description>
           <maml:para>Specifies the organization ID.</maml:para>
@@ -6724,11 +6727,11 @@ True</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="Org_Name">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>OrgName</maml:name>
         <maml:description>
           <maml:para>Specifies the organization name.</maml:para>
-          <maml:para>The command resolves the name by calling `Resolve-Action1OrganizationByName`. If the name is not found or is not unique, the command writes a terminating error.</maml:para>
+          <maml:para>The command resolves OrgName against the available organizations' `name` property. If the name is not found or is not unique, the command writes a terminating error.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -6751,10 +6754,10 @@ True</dev:code>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>System.Object</maml:name>
+          <maml:name>PSCustomObject</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>Returns the organization object returned by Action1.</maml:para>
+          <maml:para>Returns the raw organization object returned by Action1, preserving its API properties. The object can be passed directly to Organization on `Update-Action1Organization` or `Remove-Action1Organization`, including through the pipeline.</maml:para>
         </maml:description>
       </command:returnValue>
     </command:returnValues>
@@ -6808,19 +6811,19 @@ True</dev:code>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>`Get-Action1Organizations` calls the Action1 organizations endpoint and returns a sorted object list containing organization names, IDs, descriptions, types, and enterprise IDs.</maml:para>
-      <maml:para>Results are sorted by organization name, then organization ID.</maml:para>
-      <maml:para>Use AsPages to return one object per API page. Page mode is intended for export commands that need to process large result sets incrementally. In page mode, each page object contains normalized organization objects in the Items property and preserves the API page order.</maml:para>
+      <maml:para>`Get-Action1Organizations` calls the Action1 organizations endpoint and returns the organization objects returned by Action1 without changing their properties.</maml:para>
+      <maml:para>By default, the command retrieves all API pages and streams individual organization objects to the pipeline in API response order. Properties such as `name`, `id`, `description`, `type`, and `enterprise_id`, along with any additional API fields, are preserved. An empty collection produces no objects.</maml:para>
+      <maml:para>Use AsPages to return one object per API page. Page mode is intended for export commands that need to process large result sets incrementally. In page mode, each page object contains the original organization objects in the Items property and preserves the API page order.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
         <maml:name>Get-Action1Organizations</maml:name>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="AsPage">
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AsPages</maml:name>
           <maml:description>
             <maml:para>Returns one object per API page instead of a flattened organization list.</maml:para>
-            <maml:para>Each page object's Items property contains normalized organization objects with `Org_Name`, `Org_ID`, `Description`, `Type`, and `EnterpriseId` properties.</maml:para>
-            <maml:para>This switch changes only the output format; the command still retrieves all available pages. Without Limit , it requests 200 items per page. Limit controls the requested page size, not the total number of returned items. AsPage remains available as an alias.</maml:para>
+            <maml:para>Each page object's Items property contains the original organization objects, including `name`, `id`, `description`, `type`, `enterprise_id`, and any other properties returned by Action1.</maml:para>
+            <maml:para>This switch changes only the output format; the command still retrieves all available pages. Without Limit , it requests 200 items per page. Limit controls the requested page size, not the total number of returned items.</maml:para>
           </maml:description>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
@@ -6845,12 +6848,12 @@ True</dev:code>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="AsPage">
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>AsPages</maml:name>
         <maml:description>
           <maml:para>Returns one object per API page instead of a flattened organization list.</maml:para>
-          <maml:para>Each page object's Items property contains normalized organization objects with `Org_Name`, `Org_ID`, `Description`, `Type`, and `EnterpriseId` properties.</maml:para>
-          <maml:para>This switch changes only the output format; the command still retrieves all available pages. Without Limit , it requests 200 items per page. Limit controls the requested page size, not the total number of returned items. AsPage remains available as an alias.</maml:para>
+          <maml:para>Each page object's Items property contains the original organization objects, including `name`, `id`, `description`, `type`, `enterprise_id`, and any other properties returned by Action1.</maml:para>
+          <maml:para>This switch changes only the output format; the command still retrieves all available pages. Without Limit , it requests 200 items per page. Limit controls the requested page size, not the total number of returned items.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -6890,14 +6893,14 @@ True</dev:code>
           <maml:name>PSCustomObject</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>Each object contains `Org_Name`, `Org_ID`, `Description`, `Type`, and `EnterpriseId` properties.</maml:para>
-          <maml:para>When AsPages is used, each page object contains `Items`, `PageNumber`, `From`, `Limit`, `TotalItems`, and `NextPage` properties.</maml:para>
+          <maml:para>Returns the raw organization objects, including `name`, `id`, `description`, `type`, `enterprise_id`, and any additional API properties. Objects retain API response order.</maml:para>
+          <maml:para>When AsPages is used, each page object contains `Items`, `PageNumber`, `From`, `Limit`, `TotalItems`, and `NextPage` properties. Items contains the original organization objects.</maml:para>
         </maml:description>
       </command:returnValue>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
-        <maml:para></maml:para>
+        <maml:para>Scripts that previously used `Org_Name`, `Org_ID`, or `EnterpriseId` from this command must use the API property names `name`, `id`, and `enterprise_id`.</maml:para>
       </maml:alert>
     </maml:alertSet>
     <command:examples>
@@ -6906,6 +6909,23 @@ True</dev:code>
         <dev:code>PS C:\&gt; Get-Action1Organizations</dev:code>
         <dev:remarks>
           <maml:para>Returns organization details available to the current account.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>---------- Example 2: Read organization IDs and names ----------</maml:title>
+        <dev:code>$organizations = @(Get-Action1Organizations)
+$organizations | Select-Object id, name, enterprise_id</dev:code>
+        <dev:remarks>
+          <maml:para>Collects the raw organization objects in an array and displays selected API properties.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>------------ Example 3: Process organization pages ------------</maml:title>
+        <dev:code>Get-Action1Organizations -AsPages -Limit 50 | ForEach-Object {
+    $_.Items
+}</dev:code>
+        <dev:remarks>
+          <maml:para>Processes the raw organization objects page by page.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -13477,7 +13497,8 @@ New-Action1EndpointGroup -EndpointGroupDefinition $endpointGroupDefinition -Forc
     <maml:description>
       <maml:para>`New-Action1Organization` calls the Action1 organizations API and creates a new organization with the specified name and description.</maml:para>
       <maml:para>The -Description parameter is optional and defaults to an empty string. The API body always includes the description property.</maml:para>
-      <maml:para>This command prompts for confirmation before creating an organization. Use -WhatIf to preview the operation without sending the POST request. Use -Force to bypass confirmation prompts.</maml:para>
+      <maml:para>This command has ConfirmImpact = High and prompts for confirmation with the default PowerShell confirmation preference. Use -WhatIf to preview the operation without sending the POST request. Use the named -Force switch to bypass confirmation prompts while still honoring -WhatIf .</maml:para>
+      <maml:para>Confirmation and diagnostic messages identify the organization by its name.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
@@ -13485,7 +13506,7 @@ New-Action1EndpointGroup -EndpointGroupDefinition $endpointGroupDefinition -Forc
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
-            <maml:para>Specifies the organization name.</maml:para>
+            <maml:para>Specifies the organization name. Empty and whitespace-only values are rejected.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -13583,7 +13604,7 @@ New-Action1EndpointGroup -EndpointGroupDefinition $endpointGroupDefinition -Forc
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>Name</maml:name>
         <maml:description>
-          <maml:para>Specifies the organization name.</maml:para>
+          <maml:para>Specifies the organization name. Empty and whitespace-only values are rejected.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -13621,7 +13642,7 @@ New-Action1EndpointGroup -EndpointGroupDefinition $endpointGroupDefinition -Forc
           <maml:name>System.Object</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>Returns the organization object returned by Action1.</maml:para>
+          <maml:para>Returns the raw organization object returned by Action1. Skipped creation and null API responses do not produce output. A null API response also writes an error.</maml:para>
         </maml:description>
       </command:returnValue>
     </command:returnValues>
@@ -17138,14 +17159,17 @@ Remove-Action1Endpoints -EndpointObjects $endpoints</dev:code>
     </command:details>
     <maml:description>
       <maml:para>`Remove-Action1Organization` calls the Action1 organizations API and removes an organization by ID.</maml:para>
-      <maml:para>The command accepts an organization ID in standard GUID format or an organization object with an id , OrgID , or Org_ID property. When the organization object includes name , OrgName , or Org_Name , the name is included in confirmation, debug, and error information.</maml:para>
+      <maml:para>The organization ID is validated before the DELETE request is sent.</maml:para>
+      <maml:para>The command accepts an organization ID in standard GUID format or an organization object with an id , OrgId , or Org_ID property. When the organization object includes name , OrgName , or Org_Name , the name is included in confirmation, debug, and error information.</maml:para>
+      <maml:para>Use Organization to pass a PSCustomObject returned by `Get-Action1Organization` or `Get-Action1Organizations`.</maml:para>
+      <maml:para>The command reads the ID and optional name directly from each input object and trims surrounding whitespace. A null object, missing ID, or invalid ID produces an error and an Invalid result without sending a DELETE request. Pipeline processing continues with later objects unless -ErrorAction Stop is used.</maml:para>
       <maml:para>The API fails when the specified organization still contains endpoints or when it is the last organization in the enterprise.</maml:para>
-      <maml:para>This command supports PowerShell confirmation. Use -WhatIf to preview the delete operation without sending the DELETE request. Use -Confirm to prompt before sending the DELETE request. Use -Force to bypass confirmation prompts.</maml:para>
+      <maml:para>This command has ConfirmImpact = High and prompts for confirmation with the default PowerShell confirmation preference. Use -WhatIf to preview the delete operation without sending the DELETE request. Use -Confirm to request confirmation explicitly. Use the named -Force switch to bypass confirmation prompts while still honoring -WhatIf .</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
         <maml:name>Remove-Action1Organization</maml:name>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="Org_ID">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>OrgID</maml:name>
           <maml:description>
             <maml:para>Specifies the organization ID.</maml:para>
@@ -17217,13 +17241,13 @@ Remove-Action1Endpoints -EndpointObjects $endpoints</dev:code>
           <dev:defaultValue>False</dev:defaultValue>
         </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
-          <maml:name>OrganizationObject</maml:name>
+          <maml:name>Organization</maml:name>
           <maml:description>
-            <maml:para>Specifies an organization object. The object must include an id or OrgID or Org_ID property.</maml:para>
+            <maml:para>Specifies a PSCustomObject organization, such as an object returned by `Get-Action1Organization`. The object must include an id , OrgId , or Org_ID property.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
           <dev:type>
-            <maml:name>Object</maml:name>
+            <maml:name>PSObject</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -17266,7 +17290,7 @@ Remove-Action1Endpoints -EndpointObjects $endpoints</dev:code>
         </dev:type>
         <dev:defaultValue>False</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="Org_ID">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>OrgID</maml:name>
         <maml:description>
           <maml:para>Specifies the organization ID.</maml:para>
@@ -17280,13 +17304,13 @@ Remove-Action1Endpoints -EndpointObjects $endpoints</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
-        <maml:name>OrganizationObject</maml:name>
+        <maml:name>Organization</maml:name>
         <maml:description>
-          <maml:para>Specifies an organization object. The object must include an id or OrgID or Org_ID property.</maml:para>
+          <maml:para>Specifies a PSCustomObject organization, such as an object returned by `Get-Action1Organization`. The object must include an id , OrgId , or Org_ID property.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
         <dev:type>
-          <maml:name>Object</maml:name>
+          <maml:name>PSObject</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -17307,10 +17331,10 @@ Remove-Action1Endpoints -EndpointObjects $endpoints</dev:code>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>System.Object</maml:name>
+          <maml:name>PSCustomObject</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>You can pipe organization objects with an id , OrgID , or Org_ID property to this command.</maml:para>
+          <maml:para>You can pipe organizations returned by `Get-Action1Organization` or `Get-Action1Organizations` to this command. Each object must include an id , OrgId , or Org_ID property.</maml:para>
         </maml:description>
       </command:inputType>
     </command:inputTypes>
@@ -17320,7 +17344,8 @@ Remove-Action1Endpoints -EndpointObjects $endpoints</dev:code>
           <maml:name>PSCustomObject</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>Returns an object containing Org_ID , Org_Name , Status , and Response .</maml:para>
+          <maml:para>Returns one PSCustomObject per processed organization with these properties:  OrgId *: The trimmed organization ID.  OrgName *: The optional trimmed name read from the input object. This is   null when the command is called with -OrgID .  Status : Removed when deletion succeeds, Skipped when -WhatIf *   or declined confirmation prevents deletion, Invalid for an invalid input   object or ID, or Failed when the API helper returns null.  Response : The raw DELETE response for Removed *, otherwise null.</maml:para>
+          <maml:para>The same property names are used for every status. Invalid input or a failed DELETE request also writes an error; -ErrorAction Stop terminates the command before the corresponding result is emitted. An invalid value supplied directly to -OrgID fails parameter validation before processing and produces no result.</maml:para>
         </maml:description>
       </command:returnValue>
     </command:returnValues>
@@ -17349,10 +17374,18 @@ Remove-Action1Endpoints -EndpointObjects $endpoints</dev:code>
       <command:example>
         <maml:title>----- Example 3: Remove an organization from the pipeline -----</maml:title>
         <dev:code>Get-Action1Organizations |
-    Where-Object Org_Name -eq 'Test Lab' |
+    Where-Object name -eq 'Test Lab' |
     Remove-Action1Organization -Force</dev:code>
         <dev:remarks>
-          <maml:para>Removes an organization by using the Org_ID property from the piped object.</maml:para>
+          <maml:para>Removes an organization by using the raw id property from the piped object.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>----- Example 4: Preview removal of a fetched organization -----</maml:title>
+        <dev:code>Get-Action1Organization -OrgName 'Test Lab' |
+    Remove-Action1Organization -WhatIf</dev:code>
+        <dev:remarks>
+          <maml:para>Uses the fetched organization directly and previews its removal without sending the DELETE request.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -18018,6 +18051,7 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
       <maml:para>The first unnamed argument binds to `OrgName`. To select an organization by ID, specify `-OrgId` or its alias `-Org_ID`.</maml:para>
       <maml:para>When `-OrgId` is used, the command resolves the organization by ID and stores both the organization ID and organization name as the default organization context.</maml:para>
       <maml:para>When `-OrgName` is used, the command retrieves the available organizations, searches for an organization with the specified name, and stores both the matching organization's ID and name as the default organization context.</maml:para>
+      <maml:para>Both OrgId and OrgName lookups use the raw `id` and `name` properties returned by `Get-Action1Organizations`.</maml:para>
       <maml:para>The default organization value is stored only for the duration of the current PowerShell session.</maml:para>
     </maml:description>
     <command:syntax>
@@ -18027,6 +18061,7 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
           <maml:name>OrgId</maml:name>
           <maml:description>
             <maml:para>Specifies the Action1 organization ID to use as the default organization for subsequent module commands.</maml:para>
+            <maml:para>The organization ID must use the standard GUID format, such as `88c8b425-871e-4ff6-9afc-00df8592c6db`. Invalid IDs are rejected before lookup.</maml:para>
             <maml:para>The command resolves the ID through the API and stores the matching organization ID and name.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
@@ -18043,6 +18078,7 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
           <maml:name>OrgName</maml:name>
           <maml:description>
             <maml:para>Specifies the Action1 organization name to resolve and use as the default organization.</maml:para>
+            <maml:para>The name cannot be empty or contain only whitespace.</maml:para>
             <maml:para>The command searches the available organizations for an exact name match. The name must match exactly and must identify a single organization.</maml:para>
             <maml:para>If no organization is found, the command returns a terminating error.</maml:para>
             <maml:para>If multiple organizations have the same name, the command returns a terminating error and instructs the user to specify the organization ID with `-OrgId`.</maml:para>
@@ -18062,6 +18098,7 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
         <maml:name>OrgId</maml:name>
         <maml:description>
           <maml:para>Specifies the Action1 organization ID to use as the default organization for subsequent module commands.</maml:para>
+          <maml:para>The organization ID must use the standard GUID format, such as `88c8b425-871e-4ff6-9afc-00df8592c6db`. Invalid IDs are rejected before lookup.</maml:para>
           <maml:para>The command resolves the ID through the API and stores the matching organization ID and name.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
@@ -18075,6 +18112,7 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
         <maml:name>OrgName</maml:name>
         <maml:description>
           <maml:para>Specifies the Action1 organization name to resolve and use as the default organization.</maml:para>
+          <maml:para>The name cannot be empty or contain only whitespace.</maml:para>
           <maml:para>The command searches the available organizations for an exact name match. The name must match exactly and must identify a single organization.</maml:para>
           <maml:para>If no organization is found, the command returns a terminating error.</maml:para>
           <maml:para>If multiple organizations have the same name, the command returns a terminating error and instructs the user to specify the organization ID with `-OrgId`.</maml:para>
@@ -18156,7 +18194,7 @@ Set-Action1Credentials -APIKey $apiKeyText -Secret $secret</dev:code>
     </command:examples>
     <command:relatedLinks>
       <maml:navigationLink>
-        <maml:linkText>Set-Action1DefaultOrg</maml:linkText>
+        <maml:linkText>Get-Action1Organizations</maml:linkText>
         <maml:uri></maml:uri>
       </maml:navigationLink>
       <maml:navigationLink>
@@ -21844,15 +21882,18 @@ Update-Action1EndpointGroup `
     </command:details>
     <maml:description>
       <maml:para>`Update-Action1Organization` calls the Action1 organizations API and updates settings for a specific organization.</maml:para>
-      <maml:para>The command accepts an organization ID in standard GUID format or an organization object with an id , OrgID , or Org_ID property. When the organization object includes name , OrgName , or Org_Name , the name is included in confirmation, debug, and error information.</maml:para>
+      <maml:para>The organization ID is validated before the PATCH request is sent.</maml:para>
+      <maml:para>The command accepts an organization ID in standard GUID format or an organization object with an id , OrgId , or Org_ID property. When the organization object includes name , OrgName , or Org_Name , the name is included in confirmation, debug, and error information.</maml:para>
+      <maml:para>Use Organization to pass a PSCustomObject returned by `Get-Action1Organization` or `Get-Action1Organizations`.</maml:para>
+      <maml:para>The command reads the ID and optional name directly from each input object and trims surrounding whitespace. A null object, missing ID, or invalid ID produces an error without sending a PATCH request. Pipeline processing continues with later objects unless -ErrorAction Stop is used.</maml:para>
       <maml:para>Specify at least one value to update: -Name or -Description . You can specify both parameters in the same command.</maml:para>
       <maml:para>The PATCH request body includes only the update parameters that you specify. For example, when you specify only -Name , the request body contains only name . When you specify both -Name and -Description , the request body contains both name and description .</maml:para>
-      <maml:para>This command supports PowerShell confirmation. Use -WhatIf to preview the update without sending the PATCH request. Use -Confirm to prompt before sending the PATCH request. Use -Force to bypass confirmation prompts.</maml:para>
+      <maml:para>This command supports PowerShell confirmation. Use -WhatIf to preview the update without sending the PATCH request. Use -Confirm to prompt before sending the PATCH request. Use the named -Force switch to bypass confirmation prompts while still honoring -WhatIf .</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem>
         <maml:name>Update-Action1Organization</maml:name>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="Org_ID">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>OrgID</maml:name>
           <maml:description>
             <maml:para>Specifies the organization ID.</maml:para>
@@ -21879,7 +21920,7 @@ Update-Action1EndpointGroup `
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Description</maml:name>
           <maml:description>
-            <maml:para>Specifies the new organization description.</maml:para>
+            <maml:para>Specifies the new organization description. Empty and whitespace-only values are rejected.</maml:para>
             <maml:para>Specify -Description , -Name , or both. The command writes an error when neither parameter is specified.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
@@ -21903,7 +21944,7 @@ Update-Action1EndpointGroup `
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
-            <maml:para>Specifies the new organization name.</maml:para>
+            <maml:para>Specifies the new organization name. Empty and whitespace-only values are rejected.</maml:para>
             <maml:para>Specify -Name , -Description , or both. The command writes an error when neither parameter is specified.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
@@ -21941,7 +21982,7 @@ Update-Action1EndpointGroup `
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Description</maml:name>
           <maml:description>
-            <maml:para>Specifies the new organization description.</maml:para>
+            <maml:para>Specifies the new organization description. Empty and whitespace-only values are rejected.</maml:para>
             <maml:para>Specify -Description , -Name , or both. The command writes an error when neither parameter is specified.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
@@ -21965,7 +22006,7 @@ Update-Action1EndpointGroup `
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
-            <maml:para>Specifies the new organization name.</maml:para>
+            <maml:para>Specifies the new organization name. Empty and whitespace-only values are rejected.</maml:para>
             <maml:para>Specify -Name , -Description , or both. The command writes an error when neither parameter is specified.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
@@ -21976,13 +22017,13 @@ Update-Action1EndpointGroup `
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
-          <maml:name>OrganizationObject</maml:name>
+          <maml:name>Organization</maml:name>
           <maml:description>
-            <maml:para>Specifies an organization object. The object must include an id or OrgID or Org_ID property.</maml:para>
+            <maml:para>Specifies a PSCustomObject organization, such as an object returned by `Get-Action1Organization`. The object must include an id , OrgId , or Org_ID property.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
           <dev:type>
-            <maml:name>Object</maml:name>
+            <maml:name>PSObject</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -22016,7 +22057,7 @@ Update-Action1EndpointGroup `
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Description</maml:name>
         <maml:description>
-          <maml:para>Specifies the new organization description.</maml:para>
+          <maml:para>Specifies the new organization description. Empty and whitespace-only values are rejected.</maml:para>
           <maml:para>Specify -Description , -Name , or both. The command writes an error when neither parameter is specified.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
@@ -22041,7 +22082,7 @@ Update-Action1EndpointGroup `
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Name</maml:name>
         <maml:description>
-          <maml:para>Specifies the new organization name.</maml:para>
+          <maml:para>Specifies the new organization name. Empty and whitespace-only values are rejected.</maml:para>
           <maml:para>Specify -Name , -Description , or both. The command writes an error when neither parameter is specified.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
@@ -22051,7 +22092,7 @@ Update-Action1EndpointGroup `
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="Org_ID">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>OrgID</maml:name>
         <maml:description>
           <maml:para>Specifies the organization ID.</maml:para>
@@ -22065,13 +22106,13 @@ Update-Action1EndpointGroup `
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
-        <maml:name>OrganizationObject</maml:name>
+        <maml:name>Organization</maml:name>
         <maml:description>
-          <maml:para>Specifies an organization object. The object must include an id or OrgID or Org_ID property.</maml:para>
+          <maml:para>Specifies a PSCustomObject organization, such as an object returned by `Get-Action1Organization`. The object must include an id , OrgId , or Org_ID property.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
         <dev:type>
-          <maml:name>Object</maml:name>
+          <maml:name>PSObject</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -22092,10 +22133,10 @@ Update-Action1EndpointGroup `
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>System.Object</maml:name>
+          <maml:name>PSCustomObject</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>You can pipe organization objects with an id , OrgID , or Org_ID property to this command.</maml:para>
+          <maml:para>You can pipe organizations returned by `Get-Action1Organization` or `Get-Action1Organizations` to this command. Each object must include an id , OrgId , or Org_ID property.</maml:para>
         </maml:description>
       </command:inputType>
     </command:inputTypes>
@@ -22105,7 +22146,7 @@ Update-Action1EndpointGroup `
           <maml:name>System.Object</maml:name>
         </dev:type>
         <maml:description>
-          <maml:para>Returns the updated organization object returned by Action1.</maml:para>
+          <maml:para>Returns the raw updated organization object returned by Action1 for each successful PATCH request. Skipped or invalid input and null API responses do not produce output. API failures also write an error.</maml:para>
         </maml:description>
       </command:returnValue>
     </command:returnValues>
@@ -22136,10 +22177,10 @@ Update-Action1EndpointGroup `
       <command:example>
         <maml:title>-- Example 3: Update an organization object from the pipeline --</maml:title>
         <dev:code>Get-Action1Organizations |
-    Where-Object Org_Name -eq 'Accounting' |
+    Where-Object name -eq 'Accounting' |
     Update-Action1Organization -Description 'Accounting department'</dev:code>
         <dev:remarks>
-          <maml:para>Updates an organization by using the Org_ID property from the piped object.</maml:para>
+          <maml:para>Updates an organization by using the raw id property from the piped object.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
@@ -22160,6 +22201,15 @@ Update-Action1EndpointGroup `
     -Force</dev:code>
         <dev:remarks>
           <maml:para>Updates the organization description without prompting for confirmation.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>----------- Example 6: Update a fetched organization -----------</maml:title>
+        <dev:code>$organization = Get-Action1Organization -OrgName 'Accounting'
+Update-Action1Organization -Organization $organization `
+    -Description 'Accounting department' -WhatIf</dev:code>
+        <dev:remarks>
+          <maml:para>Uses the fetched organization directly and previews its update without sending the PATCH request.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

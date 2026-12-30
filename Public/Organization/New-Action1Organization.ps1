@@ -26,7 +26,7 @@ function New-Action1Organization {
         [switch]$Force
     )
 
-    $organizationLabel = New-Action1OrganizationLabel -Org_Name $Name
+    $organizationLabel = New-Action1OrganizationLabel -OrgName $Name
 
     if ($Force) {
         $ConfirmPreference = 'None'

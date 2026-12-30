@@ -54,8 +54,8 @@ InModuleScope PSAction1 {
             $script:savedDefaultOrgName = $script:Action1_Default_Org_Name
             Mock Get-Action1Organizations {
                 [pscustomobject]@{
-                    Org_ID = 'synthetic-id'
-                    Org_Name = 'Synthetic Organization'
+                    id = '11111111-1111-1111-1111-111111111111'
+                    name = 'Synthetic Organization'
                 }
             }
             Mock Invoke-Action1ApiRequest { throw 'Tests must not call the API.' }
@@ -73,7 +73,7 @@ InModuleScope PSAction1 {
             $output = @(Set-Action1DefaultOrg 'Synthetic Organization')
 
             $output.Count | Should Be 0
-            Get-Action1DefaultOrgId | Should Be 'synthetic-id'
+            Get-Action1DefaultOrgId | Should Be '11111111-1111-1111-1111-111111111111'
             Get-Action1DefaultOrgName | Should Be 'Synthetic Organization'
             Assert-MockCalled Get-Action1Organizations -Times 1 -Exactly -Scope It
 
@@ -84,8 +84,8 @@ InModuleScope PSAction1 {
         }
 
         It 'accepts the explicit <ParameterName> parameter' -TestCases @(
-            @{ ParameterName = 'Org_ID'; Value = 'synthetic-id' }
-            @{ ParameterName = 'OrgId'; Value = 'synthetic-id' }
+            @{ ParameterName = 'Org_ID'; Value = '11111111-1111-1111-1111-111111111111' }
+            @{ ParameterName = 'OrgId'; Value = '11111111-1111-1111-1111-111111111111' }
             @{ ParameterName = 'Org_Name'; Value = 'Synthetic Organization' }
             @{ ParameterName = 'OrgName'; Value = 'Synthetic Organization' }
         ) {
@@ -96,9 +96,24 @@ InModuleScope PSAction1 {
             $output = @(Set-Action1DefaultOrg @arguments)
 
             $output.Count | Should Be 0
-            Get-Action1DefaultOrgId | Should Be 'synthetic-id'
+            Get-Action1DefaultOrgId | Should Be '11111111-1111-1111-1111-111111111111'
             Get-Action1DefaultOrgName | Should Be 'Synthetic Organization'
             Assert-MockCalled Get-Action1Organizations -Times 1 -Exactly -Scope It
+        }
+
+        It 'rejects invalid -<ParameterName> before retrieving organizations' -TestCases @(
+            @{ ParameterName = 'OrgId'; Value = 'invalid' }
+            @{ ParameterName = 'Org_ID'; Value = 'invalid' }
+            @{ ParameterName = 'OrgName'; Value = ' ' }
+            @{ ParameterName = 'Org_Name'; Value = ' ' }
+        ) {
+            param($ParameterName, $Value)
+
+            $arguments = @{}
+            $arguments[$ParameterName] = $Value
+
+            { Set-Action1DefaultOrg @arguments } | Should Throw
+            Assert-MockCalled Get-Action1Organizations -Times 0 -Exactly -Scope It
         }
     }
 }

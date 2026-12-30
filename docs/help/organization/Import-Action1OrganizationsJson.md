@@ -25,6 +25,18 @@ Import-Action1OrganizationsJson [-Path] <String> [-MapPath <String>] [-MapIndexP
 current Action1 target enterprise, and records created target objects in a JSON
 migration map.
 
+Confirmation messages identify each organization by its name when available.
+
+Source items are read as **PSCustomObject** values. They can use `id` and
+`name` or `OrgId` and `OrgName` properties.
+Legacy input properties with underscores remain accepted.
+
+The command reads each source ID and name directly from the source item and
+trims surrounding whitespace. Source IDs must use standard GUID format. A
+missing, empty, or invalid source ID increments **Failed** and writes an error
+without creating that organization. Processing continues with later source
+items unless **-ErrorAction Stop** is used.
+
 The source JSON file must contain these top-level properties:
 
 * `schema`
@@ -130,8 +142,10 @@ source export, tenant, or region. If the mapping header is wrong, the import
 stops before processing source items.
 
 The command prompts for confirmation before creating each organization. Use
-**WhatIf** to preview organization creation without sending API requests or
-writing the map or index files. Use **Force** to bypass confirmation prompts.
+**WhatIf** to preview organization creation without sending creation requests or
+writing the map or index files. Use the named **-Force** switch to bypass
+confirmation prompts while still honoring **-WhatIf**. Reading the target
+enterprise metadata can still make API requests during a preview.
 If you answer **No** or **No to All** at the confirmation prompt, the declined
 source items are counted as skipped.
 

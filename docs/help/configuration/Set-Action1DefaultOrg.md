@@ -40,6 +40,9 @@ When `-OrgId` is used, the command resolves the organization by ID and stores bo
 
 When `-OrgName` is used, the command retrieves the available organizations, searches for an organization with the specified name, and stores both the matching organization's ID and name as the default organization context.
 
+Both **OrgId** and **OrgName** lookups use the raw `id` and `name` properties returned by
+`Get-Action1Organizations`.
+
 The default organization value is stored only for the duration of the current PowerShell session.
 
 ## EXAMPLES
@@ -94,6 +97,9 @@ Binds the first unnamed argument to `OrgName` and sets the default organization 
 
 Specifies the Action1 organization ID to use as the default organization for subsequent module commands.
 
+The organization ID must use the standard GUID format, such as
+`88c8b425-871e-4ff6-9afc-00df8592c6db`. Invalid IDs are rejected before lookup.
+
 The command resolves the ID through the API and stores the matching organization ID and name.
 
 ```yaml
@@ -111,6 +117,8 @@ Accept wildcard characters: False
 ### -OrgName
 
 Specifies the Action1 organization name to resolve and use as the default organization.
+
+The name cannot be empty or contain only whitespace.
 
 The command searches the available organizations for an exact name match. The name must match exactly and must identify a single organization.
 
@@ -157,9 +165,9 @@ The default organization value is stored in a script scope variable and is avail
 
 ## RELATED LINKS
 
-[Set-Action1DefaultOrg](Set-Action1DefaultOrg.md)
+[Get-Action1Organizations](../organization/Get-Action1Organizations.md)
 [Get-Action1DefaultOrgId](Get-Action1DefaultOrgId.md)
 [Get-Action1DefaultOrgName](Get-Action1DefaultOrgName.md)
 [Set-Action1Credentials](Set-Action1Credentials.md)
 [Set-Action1Region](Set-Action1Region.md)
-[about_PSAction1](about_PSAction1.md)
+[about_PSAction1](../about_PSAction1.md)

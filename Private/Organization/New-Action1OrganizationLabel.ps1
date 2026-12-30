@@ -15,30 +15,30 @@ function New-Action1OrganizationLabel {
         [Parameter(Mandatory = $false)]
         [AllowNull()]
         [AllowEmptyString()]
-        [string]$Org_ID,
+        [string]$OrgId,
 
         [Parameter(Mandatory = $false)]
         [AllowNull()]
         [AllowEmptyString()]
-        [string]$Org_Name
+        [string]$OrgName
     )
 
     if (
-        [string]::IsNullOrWhiteSpace($Org_ID) -and
-        [string]::IsNullOrWhiteSpace($Org_Name)
+        [string]::IsNullOrWhiteSpace($OrgId) -and
+        [string]::IsNullOrWhiteSpace($OrgName)
     ) {
         return $null
     }
 
-    if ([string]::IsNullOrWhiteSpace($Org_ID)) {
-        return "organization with name '$($Org_Name.Trim())'"
+    if ([string]::IsNullOrWhiteSpace($OrgId)) {
+        return "organization with name '$($OrgName.Trim())'"
     }
 
-    $organizationLabel = "organization with id '$($Org_ID.Trim())'"
+    $organizationLabel = "organization with id '$($OrgId.Trim())'"
 
-    if (-not [string]::IsNullOrWhiteSpace($Org_Name)) {
+    if (-not [string]::IsNullOrWhiteSpace($OrgName)) {
         $organizationLabel = (
-            "$organizationLabel and name '$($Org_Name.Trim())'"
+            "$organizationLabel and name '$($OrgName.Trim())'"
         )
     }
 

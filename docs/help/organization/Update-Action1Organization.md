@@ -21,8 +21,8 @@ Update-Action1Organization [-OrgID] <String> [-Name <String>] [-Description <Str
 
 ### ByOrganizationObject
 ```
-Update-Action1Organization -OrganizationObject <Object> [-Name <String>] [-Description <String>] [-Force]
- [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-Action1Organization -Organization <PSObject> [-Name <String>] [-Description <String>] [-Force] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -30,10 +30,20 @@ Update-Action1Organization -OrganizationObject <Object> [-Name <String>] [-Descr
 `Update-Action1Organization` calls the Action1 organizations API and updates
 settings for a specific organization.
 
+The organization ID is validated before the PATCH request is sent.
+
 The command accepts an organization ID in standard GUID format or an
-organization object with an **id**, **OrgID**, or **Org_ID** property. When the
+organization object with an **id**, **OrgId**, or **Org_ID** property. When the
 organization object includes **name**, **OrgName**, or **Org_Name**, the name is
 included in confirmation, debug, and error information.
+
+Use **Organization** to pass a **PSCustomObject** returned by
+`Get-Action1Organization` or `Get-Action1Organizations`.
+
+The command reads the ID and optional name directly from each input object and
+trims surrounding whitespace. A null object, missing ID, or invalid ID produces
+an error without sending a PATCH request. Pipeline processing continues with
+later objects unless **-ErrorAction Stop** is used.
 
 Specify at least one value to update: **-Name** or **-Description**. You can
 specify both parameters in the same command.
@@ -45,7 +55,8 @@ contains both **name** and **description**.
 
 This command supports PowerShell confirmation. Use **-WhatIf** to preview the
 update without sending the PATCH request. Use **-Confirm** to prompt before
-sending the PATCH request. Use **-Force** to bypass confirmation prompts.
+sending the PATCH request. Use the named **-Force** switch to bypass confirmation
+prompts while still honoring **-WhatIf**.
 
 ## EXAMPLES
 
@@ -73,11 +84,11 @@ Updates the description of the specified organization.
 
 ```powershell
 Get-Action1Organizations |
-    Where-Object Org_Name -eq 'Accounting' |
+    Where-Object name -eq 'Accounting' |
     Update-Action1Organization -Description 'Accounting department'
 ```
 
-Updates an organization by using the **Org_ID** property from the piped object.
+Updates an organization by using the raw **id** property from the piped object.
 
 ### Example 4: Preview an organization update
 
@@ -101,6 +112,17 @@ Update-Action1Organization `
 
 Updates the organization description without prompting for confirmation.
 
+### Example 6: Update a fetched organization
+
+```powershell
+$organization = Get-Action1Organization -OrgName 'Accounting'
+Update-Action1Organization -Organization $organization `
+    -Description 'Accounting department' -WhatIf
+```
+
+Uses the fetched organization directly and previews its update without sending
+the PATCH request.
+
 ## PARAMETERS
 
 ### -Confirm
@@ -121,7 +143,8 @@ Accept wildcard characters: False
 
 ### -Description
 
-Specifies the new organization description.
+Specifies the new organization description. Empty and whitespace-only values
+are rejected.
 
 Specify **-Description**, **-Name**, or both. The command writes an error when
 neither parameter is specified.
@@ -156,7 +179,8 @@ Accept wildcard characters: False
 
 ### -Name
 
-Specifies the new organization name.
+Specifies the new organization name. Empty and whitespace-only values are
+rejected.
 
 Specify **-Name**, **-Description**, or both. The command writes an error when
 neither parameter is specified.
@@ -183,7 +207,7 @@ The organization ID must use the standard GUID format, such as
 ```yaml
 Type: String
 Parameter Sets: ByOrgId
-Aliases: Org_ID
+Aliases:
 
 Required: True
 Position: 0
@@ -192,13 +216,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -OrganizationObject
+### -Organization
 
-Specifies an organization object. The object must include an **id** or
-**OrgID** or **Org_ID** property.
+Specifies a **PSCustomObject** organization, such as an object returned by
+`Get-Action1Organization`. The object must include an **id**, **OrgId**, or
+**Org_ID** property.
 
 ```yaml
-Type: Object
+Type: PSObject
 Parameter Sets: ByOrganizationObject
 Aliases:
 
@@ -230,16 +255,19 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-### System.Object
+### PSCustomObject
 
-You can pipe organization objects with an **id**, **OrgID**, or **Org_ID**
-property to this command.
+You can pipe organizations returned by `Get-Action1Organization` or
+`Get-Action1Organizations` to this command. Each object must include an **id**,
+**OrgId**, or **Org_ID** property.
 
 ## OUTPUTS
 
 ### System.Object
 
-Returns the updated organization object returned by Action1.
+Returns the raw updated organization object returned by Action1 for each
+successful PATCH request. Skipped or invalid input and null API responses do
+not produce output. API failures also write an error.
 
 ## NOTES
 
@@ -248,6 +276,6 @@ Requires permission to manage organizations in Action1.
 ## RELATED LINKS
 
 [Get-Action1Organization](Get-Action1Organization.md)
-[Get-Action1Organizations](../configuration/Get-Action1Organizations.md)
+[Get-Action1Organizations](Get-Action1Organizations.md)
 [New-Action1Organization](New-Action1Organization.md)
 [Remove-Action1Organization](Remove-Action1Organization.md)
